@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board · WAKKU HOME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Noto+Serif+KR:wght@400;700;900&family=Black+Han+Sans&family=Notable&family=Dela+Gothic+One&family=Jua&family=Gamja+Flower&family=Hi+Melody&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/quiple/galmuri@v2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="../assets/editor.css">
+<link rel="stylesheet" href="../assets/comments.css">
+<link rel="stylesheet" href="../album/album.css">
+<link rel="stylesheet" href="../skins/content.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="grid" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="logo" href="../themes/mono/poster.html">◢ WAKKU</a>
+  <nav><a href="../themes/mono/poster.html">HOME</a><a href="index.html" class="cur">BOARD</a><a href="../guestbook/index.html">GUESTBOOK</a><span>ALBUM</span></nav>
+</header>
+
+<main class="wrap">
+  <p class="crumb">BOARD</p>
+  <div class="head">
+    <h1>게시판</h1>
+    <div class="admin" id="admin"></div>
+  </div>
+  <section id="view" aria-live="polite"></section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<button class="top" id="top" type="button" aria-label="맨 위로">▲ TOP</button>
+<div class="ruler" id="ruler" aria-hidden="true"><div class="thumb" id="thumb"><i id="pct">0%</i></div></div>
+
+<script src="../assets/bg.js"></script>
+<script src="../assets/ruler.js"></script>
+<script src="../assets/filepicker.js"></script>
+<script src="../assets/codeeditor.js"></script>
+<script src="../assets/resizer.js"></script>
+<script src="../assets/richeditor.js"></script>
+<script src="../assets/activity.js"></script>
+<script src="../assets/comments.js"></script>
+<script src="../assets/share.js"></script>
+<script src="board.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+/* 뮤직 플레이어 — 각진 HUD, 푸른 톤, 둥근 모서리 없음 */
+:root{--ink:#e8ecff;--line:color-mix(in srgb,var(--ink) 16%,transparent);--mono:'Chakra Petch','Pretendard Variable','Malgun Gothic',ui-monospace,monospace}
+.mp-tab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:30;width:30px;height:64px;align-items:center;justify-content:center;
+  font:600 16px var(--mono);color:var(--bg,#05060f);background:var(--pt,#33fff8);border:1px solid var(--pt,#33fff8);border-left:0;cursor:pointer;box-shadow:0 0 14px rgba(var(--pt-rgb,51,255,248),.45);transition:left .25s}
+.mp-tab:hover{filter:brightness(1.15)}
+.mp-tab.open{left:300px}
+.mp-panel{box-sizing:border-box;position:fixed;left:-310px;top:0;bottom:0;width:300px;z-index:29;display:flex;flex-direction:column;gap:10px;padding:70px 14px 14px;
+  background:color-mix(in srgb,var(--bg,#080c22) 94%,transparent);border-right:1px solid var(--line);backdrop-filter:blur(10px);transition:left .25s;color:var(--ink);font:400 13px/1.5 var(--mono)}
+.mp-panel.open{left:0}
+.mp-headrow{display:flex;align-items:center;justify-content:space-between}
+.mp-head{font:600 11px var(--mono);letter-spacing:.2em;color:var(--pt,#33fff8)}
+.mp-skins{display:flex;gap:3px}
+.mp-panel .mp-skins button{padding:1px 6px;font-size:10px;letter-spacing:.08em}
+/* 앨범아트 — 스킨별로 하나만 보여요. --art = 곡 썸네일, .on = 실제 재생 중 */
+.mp-art{flex:none;height:170px;position:relative}
+.mp-art>*{display:none}
+.mp-art[data-skin=lp] .mp-lp,.mp-art[data-skin=cover] .mp-cover,.mp-art[data-skin=tape] .mp-tape{display:flex}
+.mp-now{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:3em;line-height:1.35}
+.mp-title{font:600 15px 'Pretendard Variable','Pretendard',sans-serif;color:var(--ink)}
+.mp-artist{font-size:12px;color:color-mix(in srgb,var(--ink) 60%,transparent)}
+/* LP판 — 판 자체가 원이라 여기만 둥글게 둬요 */
+.mp-lp{position:relative;height:100%;justify-content:center;align-items:center}
+.mp-disc{position:relative;width:156px;height:156px;border-radius:50%;animation:mp-spin 5s linear infinite;animation-play-state:paused;
+  background:repeating-radial-gradient(circle,#0a0c14 0 2px,#161a2b 3px 4px);box-shadow:0 10px 28px rgba(0,0,0,.65),0 0 0 1px var(--line),0 0 22px rgba(var(--pt-rgb,51,255,248),.12)}
+.mp-art.on .mp-disc{animation-play-state:running}
+.mp-disc::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(transparent 0 18%,rgba(255,255,255,.1) 25%,transparent 32% 68%,rgba(255,255,255,.1) 75%,transparent 82%)}
+.mp-label{position:absolute;inset:31%;border-radius:50%;background:#1a2036 var(--art) center/auto 138% no-repeat;box-shadow:0 0 0 2px rgba(0,0,0,.7)}
+.mp-label::after{content:'';position:absolute;inset:44%;border-radius:50%;background:var(--bg,#05060f);box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.mp-arm{position:absolute;left:calc(50% + 94px);top:12px;width:5px;height:120px;transform-origin:50% 9px;transform:rotate(2deg);transition:transform .8s ease-in-out;
+  background:linear-gradient(90deg,#7c86a6,#eef2ff 50%,#7c86a6);box-shadow:2px 3px 5px rgba(0,0,0,.45)}
+/* 톤암은 테마와 상관없이 은색 금속. 멈추면 판 밖에 쉬고, 재생 중엔 판 바깥쪽 홈 위로 내려와요 */
+.mp-arm::before{content:'';position:absolute;left:-7px;top:0;width:19px;height:19px;border-radius:50%;box-sizing:border-box;
+  background:radial-gradient(circle,#2a3046 0 3px,#dfe5f7 3.5px 6px,#8d97b6 7px);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.mp-arm::after{content:'';position:absolute;left:-3px;bottom:-4px;width:11px;height:16px;transform:rotate(-18deg);
+  background:linear-gradient(90deg,#8d97b6,#f2f5ff 50%,#8d97b6);border-bottom:3px solid #2a3046;box-shadow:1px 3px 5px rgba(0,0,0,.5)}
+.mp-art.on .mp-arm{transform:rotate(24deg)}
+/* 앨범 커버: 재생 중엔 커지고 밝게, 멈추면 작아지고 어둡게 */
+.mp-cover{position:relative;width:166px;height:166px;margin:0 auto;background:#1a2036 var(--art) center/auto 135% no-repeat;
+  transform:scale(.9);filter:brightness(.6) saturate(.7);transition:transform .5s,filter .5s,box-shadow .5s;box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 0 1px var(--line)}
+.mp-art.on .mp-cover{transform:none;filter:none;box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 0 1px var(--line),0 0 30px rgba(var(--pt-rgb,51,255,248),.25)}
+.mp-eq{position:absolute;left:8px;bottom:8px;height:18px;display:flex;align-items:flex-end;gap:2px;padding:3px;background:rgba(5,6,15,.6)}
+.mp-eq i{width:3px;height:100%;background:var(--pt,#33fff8);transform-origin:bottom;transform:scaleY(.25);animation:mp-eq .9s ease-in-out infinite alternate;animation-play-state:paused}
+.mp-eq i:nth-child(2){animation-delay:-.3s}.mp-eq i:nth-child(3){animation-delay:-.6s}.mp-eq i:nth-child(4){animation-delay:-.15s}
+.mp-art.on .mp-eq i{animation-play-state:running}
+@keyframes mp-eq{to{transform:scaleY(1)}}
+@keyframes mp-spin{to{transform:rotate(360deg)}}
+.mp-bar{flex:none;height:6px;background:var(--line);cursor:pointer}
+.mp-bar i{display:block;height:100%;width:0;background:var(--pt,#33fff8)}
+.mp-empty{padding:12px 4px;color:color-mix(in srgb,var(--ink) 55%,transparent);font-size:12px}
+.mp-panel [hidden]{display:none!important}
+.mp-sub{font:600 10px var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--ink) 55%,transparent);margin-top:4px}
+.mp-pls{display:flex;gap:4px}
+.mp-pls select{flex:1;min-width:0;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--bg,#080c22) 80%,#fff 4%);border:1px solid var(--line);padding:4px 6px;border-radius:0}
+.mp-addbtn{flex:none}
+.mp-nameform{display:flex;gap:4px}.mp-nameform[hidden]{display:none}
+.mp-nameform input{flex:1;min-width:0;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);padding:4px 6px;border-radius:0}
+.mp-nameform input:focus{outline:none;border-color:var(--pt,#33fff8)}
+.mp-nameform button:not([type=button]){color:var(--pt,#33fff8);border-color:var(--pt,#33fff8)}
+.mp-ed{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.mp-ed label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.mp-ed input{font:inherit;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);padding:5px 7px;border-radius:0}
+.mp-ed input:focus{outline:none;border-color:var(--pt,#33fff8)}
+.mp-thumbrow{display:flex;gap:8px;align-items:flex-start}
+.mp-thumbrow img{flex:none;width:64px;height:64px;object-fit:cover;background:var(--line)}
+.mp-thumbrow>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mp-ed .mp-file{display:inline-block;align-self:flex-start;border:1px solid var(--line);padding:3px 8px;cursor:pointer;color:var(--ink);font-size:12px}
+.mp-ed .mp-file:hover{border-color:var(--pt,#33fff8)}
+.mp-edbtns{display:flex;gap:6px}
+.mp-edbtns button:first-child{color:var(--pt,#33fff8);border-color:var(--pt,#33fff8)}
+.mp-msg{min-height:1.5em;color:var(--pt2,#7aa5ff);font-size:12px}
+.mp-yt{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:2147483000}
+@media (max-width:480px){.mp-panel{width:86vw;left:-90vw}.mp-tab.open{left:86vw}}
+
+/* ---- 버튼: 기본은 테두리 없는 아이콘, 재생 버튼만 강조 */
+.mp-panel button{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;padding:3px 8px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.mp-panel button:hover{color:var(--pt,#33fff8)}
+.mp-panel button.on{color:var(--pt,#33fff8)}
+.mp-ctl{display:flex;align-items:center;justify-content:center;gap:4px}
+.mp-ctl button{font-size:15px;width:34px;height:30px;padding:0;color:color-mix(in srgb,var(--ink) 70%,transparent)}
+.mp-ctl .mp-play{width:42px;height:34px;color:var(--bg,#05060f);background:var(--ink);border-color:var(--ink)}
+.mp-ctl .mp-play:hover{background:var(--pt,#33fff8);border-color:var(--pt,#33fff8);color:var(--bg,#05060f)}
+.mp-tools{display:flex}
+.mp-tools button{width:26px;padding:0;color:color-mix(in srgb,var(--ink) 55%,transparent)}
+.mp-panel .mp-skins button{border-color:var(--line)}
+.mp-panel .mp-skins button.on{border-color:var(--pt,#33fff8)}
+.mp-addbtn{color:color-mix(in srgb,var(--ink) 60%,transparent)!important;border:1px dashed var(--line)!important;padding:6px!important}
+.mp-addbtn:hover{color:var(--pt,#33fff8)!important;border-color:var(--pt,#33fff8)!important}
+/* ---- 곡 목록: 게시판 목록처럼 줄 + 구분선, 지나가면 살짝 밝아지고 들어가요 */
+.mp-list{flex:1;overflow:auto;list-style:none;padding:0;margin:0;border-top:1px solid var(--line);scrollbar-width:thin}
+.mp-list li{position:relative;display:flex;align-items:center;border-bottom:1px solid var(--line);transition:background .2s}
+.mp-list li:hover{background:rgba(var(--pt-rgb,120,170,255),.07)}
+.mp-panel .mp-t{flex:1;min-width:0;display:grid;grid-template-columns:20px 34px 1fr;gap:10px;align-items:center;padding:8px 4px;text-align:left;border:0;transition:padding .2s}
+.mp-panel .mp-t:hover{color:var(--ink);padding-left:8px}
+.mp-no{font:500 10px var(--mono);color:color-mix(in srgb,var(--ink) 45%,transparent);text-align:right}
+.mp-t img{width:34px;height:34px;object-fit:cover;background:var(--line);transition:filter .2s}
+.mp-txt{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.mp-txt b,.mp-txt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-txt b{font:500 13px 'Pretendard Variable','Pretendard',sans-serif;color:var(--ink)}
+.mp-txt small{font:400 10px var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--ink) 50%,transparent)}
+.mp-list li.cur::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--pt,#33fff8)}
+.mp-list li.cur .mp-txt b,.mp-list li.cur .mp-no{color:var(--pt,#33fff8)}
+.mp-acts{display:flex;opacity:0;transition:opacity .2s}
+.mp-list li:hover .mp-acts,.mp-acts:focus-within{opacity:1}
+.mp-panel .mp-acts button{width:20px;padding:0;font-size:11px;color:color-mix(in srgb,var(--ink) 55%,transparent)}
+.mp-panel .mp-acts button:hover{color:var(--pt,#33fff8)}
+@media (hover:none){.mp-acts{opacity:1}}
+/* ---- 카세트: 반투명 남색 몸체 + 얼음색 라벨 + 창 속 릴. 왼쪽 테이프는 재생할수록 줄어요(--rem). 카세트는 물건이라 모서리를 살짝 둥글게 */
+.mp-tape{--rem:1;position:relative;flex-direction:column;align-items:center;width:240px;height:156px;margin:6px auto 0;padding:10px 12px 0;box-sizing:border-box;border-radius:7px;
+  background:radial-gradient(circle at 10px 10px,#7d88ad 0 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 10px) 10px,#7d88ad 0 2.5px,transparent 3px),
+    radial-gradient(circle at 10px calc(100% - 10px),#7d88ad 0 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#7d88ad 0 2.5px,transparent 3px),
+    linear-gradient(165deg,#2c3556 0%,#161c33 55%,#0c1022 100%);
+  box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06);filter:saturate(.7) brightness(.85);transition:filter .4s}
+.mp-art.on .mp-tape{filter:none}
+.tp-label{width:100%;height:106px;padding:6px 8px 0;box-sizing:border-box;border-radius:3px;display:flex;flex-direction:column;gap:6px;
+  background:linear-gradient(transparent 47px,var(--pt,#33fff8) 47px 53px,var(--pt2,#7aa5ff) 53px 59px,transparent 59px),linear-gradient(#eef3ff,#dfe7fb);
+  box-shadow:inset 0 0 0 1px rgba(16,22,46,.12)}
+.tp-top{display:grid;grid-template-columns:30px 1fr auto;gap:7px;align-items:center;height:30px}
+.tp-art{width:30px;height:30px;background:#1a2036 var(--art) center/auto 135% no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tp-txt{min-width:0;display:flex;flex-direction:column;line-height:1.2;color:#141b36}
+.tp-txt b,.tp-txt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-txt b{font:700 11px 'Pretendard Variable','Pretendard',sans-serif}
+.tp-txt small{font:500 9px var(--mono);letter-spacing:.06em;color:#4a557a}
+.tp-top em{font:700 18px/1 var(--mono);font-style:normal;color:#141b36}
+.tp-win{position:relative;display:flex;justify-content:space-between;align-items:center;height:56px;margin:0 18px;padding:0 6px;border-radius:28px;overflow:hidden;
+  background:linear-gradient(#0a0d18,#161b2e);box-shadow:inset 0 0 0 2px rgba(16,22,46,.9),inset 0 3px 8px rgba(0,0,0,.6)}
+.tp-win::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 40%,transparent 50%);pointer-events:none}
+.tp-spool{flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;position:relative}
+.tp-spool::before{content:'';position:absolute;border-radius:50%;background:radial-gradient(circle,#04050a 60%,#20263d 62%,#04050a 66%,#1a2033 72%,#04050a 76%);transition:width .5s,height .5s}
+.tp-spool.l::before{width:calc(24px + 24px * var(--rem));height:calc(24px + 24px * var(--rem))}
+.tp-spool.r::before{width:calc(48px - 24px * var(--rem));height:calc(48px - 24px * var(--rem))}
+.mp-reel{position:relative;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid #e6ecff;
+  background:radial-gradient(circle,#0a0d18 0 3px,transparent 3.5px),conic-gradient(#e6ecff 0 8%,transparent 8% 25%,#e6ecff 25% 33%,transparent 33% 50%,#e6ecff 50% 58%,transparent 58% 75%,#e6ecff 75% 83%,transparent 83%);
+  animation:mp-spin 2.2s linear infinite;animation-play-state:paused}
+.mp-art.on .mp-reel{animation-play-state:running}
+.tp-bottom{display:flex;justify-content:center;align-items:center;gap:18px;width:150px;height:24px;margin-top:auto;
+  background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02));clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.tp-bottom i{width:7px;height:7px;border-radius:50%;background:#05060c;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.tp-bottom i:nth-child(2),.tp-bottom i:nth-child(3){width:9px;height:6px;border-radius:0}

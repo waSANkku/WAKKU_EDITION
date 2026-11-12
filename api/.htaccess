@@ -1,0 +1,6 @@
+<FilesMatch "^(lib|db|home|calendar|activity|board|auth|manage|comments|guestbook|import|config|config\.sample)\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.install-">
+  Require all denied
+</FilesMatch>

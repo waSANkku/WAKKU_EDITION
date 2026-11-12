@@ -1,0 +1,831 @@
+/* Pair skin: inherits the home's theme tokens; no global palette or layout. */
+@font-face{
+  font-family:'S-Core Dream';
+  src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-8Heavy.woff') format('woff');
+  font-weight:800;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Neurimbo Gothic';
+  src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-01@1.0/neurimboGothicRegular.woff2') format('woff2');
+  font-weight:400;
+  font-display:swap;
+}
+.pair-skin{--pair-panel:var(--m-bg-rgba-5-7-20-9,rgba(5,7,20,.9));font-size:13px;line-height:1.7;color:var(--ink)}
+.pair-skin *{box-sizing:border-box}
+.pair-skin button,.pair-skin select,.pair-skin input{font:inherit;color:inherit}
+.pair-skin button,.pair-skin select{cursor:pointer}
+.pair-skin button{transition:background .15s}
+.pair-skin button:hover{background:rgba(135,150,180,.1)}
+.pair-skin :is(button,select,input):focus-visible{outline:2px solid var(--pt,#9ac8e5);outline-offset:3px}
+.pair-skin .pair-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:16px}
+.pair-skin .pair-id{display:flex;align-items:center;gap:12px}
+.pair-skin .pair-id strong{font-size:16px;font-weight:500;letter-spacing:-.02em}
+.pair-skin .pair-id span{font-size:10px;color:var(--dim)}
+.pair-skin .pair-tools{display:flex;gap:8px;align-items:center}
+.pair-skin select,.pair-skin .outline{background:var(--pair-panel);border:1px solid var(--line);border-radius:2px;padding:7px 12px;min-height:36px;font-size:11px;box-shadow:none}
+.pair-skin select{min-width:116px;color-scheme:dark}
+html.mono .pair-skin select{color-scheme:light}
+.pair-skin .pair-hero{border:0;background:transparent}
+.pair-skin .hero-top{display:flex;justify-content:space-between;padding:14px 20px;color:var(--dim);font-size:10px}
+.pair-skin .duo{display:grid;grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr);align-items:center;padding:12px 32px 30px}
+.pair-skin .character{text-align:center;min-width:0}
+.pair-skin .sd{height:180px;width:160px;display:block;margin:8px auto 18px;max-width:100%}
+.pair-skin .bubble{position:relative;display:inline-block;font-size:12px;border:1px solid var(--line);padding:9px 15px;border-radius:5px;max-width:100%;color:var(--ink);background:rgba(135,150,180,.05)}
+/* Two nested triangles keep the tail attached without a rotated dark square. */
+.pair-skin .bubble{--bubble-fill:color-mix(in srgb,var(--bg,#05060f) 94%,var(--ink,#e8ecff) 6%);background:var(--bubble-fill)}
+.pair-skin .bubble:before,.pair-skin .bubble:after{content:'';position:absolute;width:0;height:0;left:50%;transform:translateX(-50%);background:none;border:0;border-style:solid}
+.pair-skin .bubble:before{bottom:-7px;border-width:7px 7px 0;border-color:var(--line) transparent transparent}
+.pair-skin .bubble:after{bottom:-5px;border-width:6px 6px 0;border-color:var(--bubble-fill) transparent transparent}
+
+.pair-skin .char-meta{font-size:9px;letter-spacing:.1em;color:var(--dim)}
+.pair-skin .character h2{line-height:1.5;font-family:inherit;font-size:23px;font-weight:500;margin:4px 0;letter-spacing:.04em}
+.pair-skin .catch{font-size:11px;color:var(--dim)}
+.pair-skin .between{font-size:20px;text-align:center;color:var(--dim);font-weight:300}
+.pair-skin .hero-bottom{border:1px solid var(--line);background:var(--pair-panel);padding:12px 20px;font-size:11px;text-align:center;color:var(--dim)}
+.pair-skin .pair-tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-top:16px}
+.pair-skin .pair-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:14px 0;margin-bottom:-1px;font-size:12px;color:var(--dim);min-height:46px}
+.pair-skin .pair-tabs button.active{border-bottom-color:var(--ink);color:var(--ink)}
+.pair-skin .pair-tabs small{font-size:10px;margin-left:5px;opacity:.65}
+.pair-skin #content{padding:25px 0 45px;min-height:230px}
+.pair-skin .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:19px;gap:20px}
+.pair-skin .section-title h2{line-height:1.5;font-size:14px;font-weight:500;font-family:inherit;letter-spacing:0}
+.pair-skin .section-title span,.pair-skin .subtle{font-size:10px;color:var(--dim)}
+.pair-skin .profile-grid{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--pair-panel);border:1px solid var(--line)}
+.pair-skin .card{padding:22px;min-width:0}
+.pair-skin .card+.card{border-left:1px solid var(--line)}
+.pair-skin .label{font-size:10px;color:var(--dim)}
+.pair-skin .card h3{font-size:13px;font-weight:500;margin:14px 0 10px;letter-spacing:0}
+.pair-skin .card p{font-size:11px;line-height:2;color:var(--dim)}
+.pair-skin .tag{display:inline-block;font-size:10px;color:var(--dim);margin:16px 10px 0 0}
+.pair-skin .arrow{font-weight:400;margin:0 7px}
+.pair-skin .closet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.pair-skin .closet button{border:1px solid var(--line);background:var(--pair-panel);padding:18px 8px;color:var(--ink);border-radius:2px}
+.pair-skin .closet button.selected{border-color:var(--dim)}
+.pair-skin .mini-duo{display:flex;justify-content:center;overflow:hidden}
+.pair-skin .mini-duo .sd{height:140px;width:100px;margin:12px -4px}
+.pair-skin .closet h3{font-weight:500;font-size:12px;margin:5px}
+.pair-skin .timeline{border-left:1px solid var(--line);margin-left:7px}
+.pair-skin .event{position:relative;margin:0 0 26px 22px;padding:0 0 4px}
+.pair-skin .event:before{content:'';position:absolute;width:5px;height:5px;background:var(--dim);left:-25px;top:8px;border-radius:50%}
+.pair-skin .event time{font-size:10px;color:var(--dim)}
+.pair-skin .event h3{font-size:13px;font-weight:500;margin:7px 0}
+.pair-skin .event p{font-size:11px;color:var(--dim)}
+.pair-skin .event>.outline{margin-left:12px}
+.pair-skin .logs{border-top:1px solid var(--line);margin-bottom:14px}
+.pair-skin .log{width:100%;display:flex;text-align:left;gap:20px;background:var(--pair-panel);border:0;border-bottom:1px solid var(--line);padding:18px 20px;align-items:center}
+.pair-skin .log-art{display:none}
+.pair-skin .log-copy{width:100%}
+.pair-skin .log h3{font-size:14px;font-weight:500;margin:5px 0}
+.pair-skin .log p{font-size:11px;color:var(--dim);margin:4px 0}
+.pair-skin .log .subtle,.pair-skin .spoiler{font-size:10px;color:var(--dim)}
+.pair-skin .empty{padding:30px;font-size:12px;color:var(--dim)}
+.pair-skin dialog{padding:28px;max-width:620px;width:90%;max-height:85vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:3px;margin:auto}
+.pair-skin dialog::backdrop{background:rgba(0,0,0,.65)}
+.pair-skin dialog h2{font:500 20px/1.5 sans-serif;letter-spacing:0;margin-bottom:10px}
+.pair-skin dialog h3{font-size:12px;font-weight:500;margin:20px 0 10px}
+.pair-skin dialog p{font-size:11px;color:var(--dim);line-height:1.9;margin:10px 0}
+.pair-skin #fields{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pair-skin .field{display:block;font-size:11px;color:var(--dim);margin:12px 0}
+.pair-skin input{width:100%;border:1px solid var(--line);background:transparent;border-radius:2px;padding:9px;margin-top:5px}
+.pair-skin .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.pair-skin .primary{background:var(--ink);color:var(--bg);padding:8px 18px;border:0;border-radius:2px;min-height:36px}
+.pair-skin .primary:hover{opacity:.8;background:var(--ink)}
+.pair-skin hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.pair-skin .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:640px){.pair-skin .duo{padding:12px 12px 24px;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.pair-skin .sd{width:120px;height:150px}.pair-skin .bubble{font-size:10px;padding:8px}.pair-skin .catch{font-size:10px;min-height:34px}.pair-skin .pair-toolbar{flex-wrap:wrap;gap:12px}.pair-skin .pair-id{flex:1}.pair-skin .profile-grid{grid-template-columns:1fr}.pair-skin .card+.card{border-left:0;border-top:1px solid var(--line)}.pair-skin .card{padding:20px}.pair-skin .pair-tabs{justify-content:space-between;gap:8px}.pair-skin .closet{grid-template-columns:1fr}.pair-skin .section-title{align-items:flex-start}.pair-skin .section-title span{max-width:55%;text-align:right}.pair-skin #fields{grid-template-columns:1fr;gap:0}.pair-skin .pair-id span{display:none}}
+@media(prefers-reduced-motion:reduce){.pair-skin *{transition:none!important}}
+
+/* Character profiles flank the existing pair content. */
+.pair-skin .pair-layout{display:grid;grid-template-columns:minmax(160px,210px) minmax(0,1fr) minmax(160px,210px);gap:28px;align-items:start}
+.pair-skin .pair-center{min-width:0}
+.pair-skin .character-side{min-width:0;padding-top:52px}
+.pair-skin .portrait-upload{display:block;width:100%;aspect-ratio:4/5;border:1px solid var(--line);border-radius:2px;background:var(--pair-panel);padding:0;overflow:hidden;position:relative}
+.pair-skin .portrait-upload:hover{border-color:var(--dim);background:var(--pair-panel)}
+.pair-skin .portrait-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.pair-skin .portrait-placeholder{height:100%;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;color:var(--dim);padding:20px}
+.pair-skin .portrait-placeholder svg{width:75%;max-height:140px;fill:none;stroke:currentColor;stroke-width:.8;opacity:.3}
+.pair-skin .portrait-placeholder span{font-size:10px;letter-spacing:0}
+.pair-skin .side-identity{padding:21px 0 17px;border-bottom:1px solid var(--line)}
+.pair-skin .side-code{font-size:9px;letter-spacing:.06em;color:var(--dim);overflow-wrap:anywhere}
+.pair-skin .side-identity h2{font-size:21px;line-height:1.5;font-weight:500;letter-spacing:.02em;margin:4px 0 9px}
+.pair-skin .side-identity p{font-size:11px;line-height:1.9;color:var(--dim);overflow-wrap:anywhere}
+.pair-skin .character-facts{padding:17px 0;margin:0;border-bottom:1px solid var(--line)}
+.pair-skin .character-facts>div{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;padding:5px 0;font-size:11px;line-height:1.7}
+.pair-skin .character-facts dt{color:var(--dim)}
+.pair-skin .character-facts dd{margin:0;overflow-wrap:anywhere}
+.pair-skin .side-edit{border:0;background:transparent;color:var(--dim);font-size:10px;padding:10px 0;min-height:36px}
+.pair-skin .side-edit:hover{color:var(--ink);background:transparent}
+.pair-skin .portrait-editor-preview{width:100%;height:180px;background:var(--pair-panel);border:1px solid var(--line);overflow:hidden;margin-bottom:14px}
+.pair-skin .portrait-editor-preview .portrait-image{object-fit:contain}
+.pair-skin .portrait-editor-preview .portrait-placeholder svg{height:90px}
+.pair-skin .upload-label input{padding:7px;font-size:10px;max-width:100%}
+.pair-skin .upload-label .subtle{display:block;margin-top:5px}
+.pair-skin .upload-status{font-size:10px;min-height:17px}
+.pair-skin #editor{max-width:760px}
+.pair-skin #editor #fields{gap:30px}
+.pair-skin #editor .dialog-actions{position:sticky;bottom:-28px;background:var(--bg);padding:16px 0;margin-bottom:-10px;border-top:1px solid var(--line)}
+@media(max-width:1100px) and (min-width:701px){
+ .pair-skin .pair-layout{grid-template-columns:145px minmax(0,1fr) 145px;gap:18px}
+ .pair-skin .profile-grid{grid-template-columns:1fr}
+ .pair-skin .card+.card{border-left:0;border-top:1px solid var(--line)}
+ .pair-skin .duo{padding:12px 8px 24px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}
+ .pair-skin .sd{width:115px;height:150px}
+ .pair-skin .bubble{font-size:10px;padding:8px}
+ .pair-skin .catch{font-size:10px}
+ .pair-skin .pair-toolbar{flex-wrap:wrap;gap:10px}
+ .pair-skin .pair-id{width:100%}
+ .pair-skin .pair-id span{display:none}
+ .pair-skin .character-side{padding-top:85px}
+ .pair-skin .pair-tabs{gap:10px;justify-content:space-between}
+ .pair-skin .pair-tabs button{font-size:11px}
+ .pair-skin .closet{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ .pair-skin .pair-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left right" "center center";gap:24px 18px}
+ .pair-skin #side0{grid-area:left}.pair-skin #side1{grid-area:right}.pair-skin .pair-center{grid-area:center}
+ .pair-skin .character-side{padding-top:0}
+ .pair-skin .portrait-upload{aspect-ratio:1/1}
+ .pair-skin .side-identity{padding:15px 0 12px}
+ .pair-skin .character-facts{padding:10px 0}
+}
+
+.pair-skin .pair-detail-nav{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:15px;border-bottom:1px solid var(--line);font-size:11px}
+.pair-skin .pair-detail-nav a{color:var(--dim)}
+.pair-skin #pair-day{display:flex;align-items:center;gap:15px;color:var(--dim)}
+.pair-skin #pair-day strong{font-size:16px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.pair-skin #day-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px}
+.pair-skin #day-fields p{grid-column:1/-1}
+.pair-skin input[type=date]{color-scheme:dark}
+html.mono .pair-skin input[type=date]{color-scheme:light}
+.pair-skin .pair-list-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}
+.pair-skin .pair-list-head input{width:240px;max-width:70%;margin:0;padding:9px 12px;font-size:12px;background:var(--pair-panel)}
+.pair-skin .pair-list{border-top:1px solid var(--line)}
+.pair-skin .pair-list-row{display:grid;grid-template-columns:160px minmax(0,1fr) 145px 20px;gap:26px;align-items:center;padding:25px 18px;border-bottom:1px solid var(--line);background:var(--pair-panel);transition:background .15s}
+.pair-skin .pair-list-row:hover{background:color-mix(in srgb,var(--bg) 94%,var(--ink) 6%)}
+.pair-skin .list-portraits{display:flex;gap:8px}
+.pair-skin .list-portrait{width:74px;height:85px;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center;background:rgba(135,150,180,.04)}
+.pair-skin .list-portrait img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.pair-skin .list-portrait>span{font-size:21px;font-weight:300;color:var(--dim);opacity:.65}
+.pair-skin .pair-list-copy h2{font-family:inherit;font-size:19px;font-weight:500;letter-spacing:0;line-height:1.5;margin-bottom:8px}
+.pair-skin .pair-list-copy p{color:var(--dim);font-size:12px;margin-bottom:7px}
+.pair-skin .pair-list-meta{text-align:right;display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--dim)}
+.pair-skin .pair-list-meta strong{font-size:21px;font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.pair-skin .list-arrow{font-size:19px;color:var(--dim)}
+.pair-skin .pair-list-note{font-size:10px;color:var(--dim);padding:18px 0}
+@media(max-width:700px){.pair-skin .pair-list-row{grid-template-columns:100px minmax(0,1fr) 70px;gap:14px;padding:20px 10px}.pair-skin .list-portrait{width:46px;height:62px}.pair-skin .pair-list-copy h2{font-size:15px}.pair-skin .pair-list-copy p{font-size:11px}.pair-skin .pair-list-meta strong{font-size:17px}.pair-skin .list-arrow{display:none}.pair-skin .pair-detail-nav{align-items:flex-start}.pair-skin #pair-day{gap:5px;flex-direction:column;align-items:flex-end;font-size:10px}.pair-skin #day-fields{grid-template-columns:1fr}.pair-skin .pair-list-copy .subtle{font-size:9px}}
+
+.pair-skin .ticket-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pair-skin .ticket-media-grid>div:first-child{grid-column:1/-1}
+.pair-skin .media-preview{height:150px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#ffffff0b 0% 25%,transparent 0% 50%) 50%/16px 16px;border:1px solid var(--line);overflow:hidden;font-size:11px;color:var(--dim)}
+.pair-skin .media-preview img{width:100%;height:100%;object-fit:contain}
+.pair-skin .cover-preview{height:130px}
+.pair-skin .cover-preview img{object-fit:cover}
+.pair-skin #ticket-media-fields{padding:4px 0 20px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.pair-skin .uploaded-sd{object-fit:contain;object-position:center bottom}
+
+/* Full-bleed character posters: typography and character art share one canvas. */
+.pair-skin .pair-list{display:grid;border:0;gap:24px}
+.pair-skin .pair-poster{position:relative;display:block;isolation:isolate;min-height:280px;background:#112935;color:#f1f5f4;overflow:hidden;border:1px solid #b7d6e324;border-radius:0;transition:filter .2s}
+.pair-skin .pair-poster:hover{filter:brightness(1.1)}
+.pair-skin .poster-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3}
+.pair-skin .poster-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.28) 18%,transparent 45%);z-index:-2}
+.pair-skin .poster-copy{position:relative;z-index:2;width:59%;padding:25px 32px 23px;min-height:280px;display:flex;flex-direction:column;align-items:flex-start}
+.pair-skin .poster-index{font-family:'Chakra Petch',sans-serif;font-size:10px;letter-spacing:.16em;color:#b8cdd5}
+.pair-skin .poster-copy h2{font-family:'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif;font-size:clamp(30px,4vw,54px);font-weight:800;line-height:1.1;letter-spacing:-.06em;margin:30px 0 12px;display:flex;align-items:center;gap:16px;white-space:nowrap}
+.pair-skin .poster-copy h2 i{font-family:Georgia,serif;font-weight:400;font-size:.48em;opacity:.65}
+.pair-skin .poster-copy p{font-size:12px;color:#d2dfe4;letter-spacing:.03em;margin:0;line-height:1.8}
+.pair-skin .poster-footer{display:flex;align-items:center;gap:22px;margin-top:auto;padding-top:25px;line-height:1.2}
+.pair-skin .poster-footer>span{font-size:9px;letter-spacing:.12em;color:#abc4ce}
+.pair-skin .poster-footer strong{font-family:'Chakra Petch',sans-serif;font-size:18px;letter-spacing:.02em;font-weight:500;padding-left:20px;border-left:1px solid #a6c4d25c}
+.pair-skin .poster-wordmark{position:absolute;z-index:-1;left:26px;bottom:32px;white-space:nowrap;font-family:'Arial Black','Arial',sans-serif;font-weight:900;font-style:italic;font-size:clamp(80px,13vw,165px);letter-spacing:-.08em;line-height:.85;color:transparent;-webkit-text-stroke:1px #c5e7f71f;pointer-events:none}
+.pair-skin .poster-characters{position:absolute;inset:7px 15px 7px 49%;display:flex;align-items:flex-end;justify-content:center;gap:0;z-index:1}
+.pair-skin .poster-sd{display:flex;align-items:flex-end;justify-content:center;width:51%;height:100%;filter:drop-shadow(0 8px 7px #00162266)}
+.pair-skin .poster-sd:first-child{transform:translateY(5px)}
+.pair-skin .poster-sd:last-child{transform:translateY(-8px)}
+.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{margin:0;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center bottom}
+.pair-skin .poster-arrow{position:absolute;right:17px;top:16px;color:#d9ebf3;font-size:18px;z-index:3}
+.pair-skin .pair-detail-nav{align-items:center;gap:20px}
+.pair-skin .detail-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:24px;min-width:0}
+.pair-skin .detail-top-actions .pair-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+.pair-skin .detail-top-actions select,.pair-skin .detail-top-actions button{height:36px;white-space:nowrap;margin:0;flex-shrink:0}
+.pair-skin #pair-day{display:block;white-space:nowrap;min-width:65px;text-align:right}
+.pair-skin .pair-toolbar{min-height:27px;margin-bottom:16px;flex-wrap:nowrap}
+.pair-skin .character-side{padding-top:43px}
+@media(max-width:1100px) and (min-width:701px){.pair-skin .character-side{padding-top:43px}}
+@media(max-width:700px){.pair-skin .character-side{padding-top:0}.pair-skin .poster-copy{padding:23px;width:63%;min-height:250px}.pair-skin .pair-poster{min-height:250px}.pair-skin .poster-copy h2{font-size:36px;gap:12px;margin-top:32px}.pair-skin .poster-characters{left:47%;right:4px;top:25px;bottom:5px}.pair-skin .poster-footer{gap:15px}.pair-skin .poster-footer strong{padding-left:15px}.pair-skin .detail-top-actions{gap:12px}.pair-skin .pair-detail-nav{gap:10px}.pair-skin .detail-top-actions select{min-width:105px}.pair-skin #pair-day{min-width:53px}.pair-skin #pair-day strong{font-size:14px}}
+@media(max-width:480px){.pair-skin .pair-detail-nav{display:grid;grid-template-columns:1fr}.pair-skin .detail-top-actions{justify-content:space-between;width:100%}.pair-skin .poster-copy{padding:20px 16px;min-height:220px;width:69%}.pair-skin .pair-poster{min-height:220px}.pair-skin .poster-copy h2{font-size:30px;gap:10px;margin-top:29px}.pair-skin .poster-copy p{font-size:10px;max-width:90%}.pair-skin .poster-characters{left:48%;top:38px;bottom:15px}.pair-skin .poster-footer{gap:12px;padding-top:22px}.pair-skin .poster-footer>span{font-size:8px;letter-spacing:0}.pair-skin .poster-footer strong{font-size:15px;padding-left:12px}.pair-skin .poster-wordmark{left:12px;font-size:85px;bottom:40px}.pair-skin .poster-index{font-size:8px}}
+
+/* Pair titles lead the poster, with character layers crossing the typography. */
+.pair-skin .pair-poster{min-height:330px;border-color:#a4d1df52;container-type:inline-size}
+.pair-skin .pair-poster::before{content:'';position:absolute;inset:12px;pointer-events:none;z-index:5;background:linear-gradient(#ffffff,#ffffff) top left/24px 1px no-repeat,linear-gradient(#ffffff,#ffffff) top left/1px 24px no-repeat,linear-gradient(#ffffff,#ffffff) bottom right/24px 1px no-repeat,linear-gradient(#ffffff,#ffffff) bottom right/1px 24px no-repeat;opacity:.65}
+.pair-skin .poster-copy{width:100%;min-height:330px;padding:28px 32px 25px;z-index:auto}
+.pair-skin .poster-index{display:flex;align-items:center;gap:10px;position:relative;z-index:4;font-size:10px;letter-spacing:.2em;color:#c9eaee}
+.pair-skin .poster-index::before{content:'';width:5px;height:5px;background:#ffffff;box-shadow:9px 0 0 #ffffff55;margin-right:10px}
+.pair-skin .poster-copy .poster-pair-name{display:block;position:relative;z-index:2;width:max-content;max-width:90%;white-space:normal;overflow-wrap:anywhere;font-family:'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif;font-size:clamp(54px,11.8cqw,132px);line-height:1.05;letter-spacing:-.075em;font-weight:900;transform:skewX(-7deg);transform-origin:left center;margin:32px 0 14px;color:#eff7f2;text-shadow:0 2px 24px #00182340}
+.pair-skin .poster-names{position:relative;z-index:4;font-family:'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif;font-size:15px;font-weight:600;line-height:1.4;letter-spacing:.16em;color:#d5e8ea;margin:0 0 13px;padding-left:2px;max-width:46%}
+.pair-skin .poster-copy .poster-catchphrase{position:relative;z-index:4;max-width:46%;font-size:12px;line-height:1.8;font-weight:400;color:#c3d8df;letter-spacing:.02em;margin:0;padding-left:2px;text-wrap:pretty}
+.pair-skin .poster-characters{z-index:3;left:44%;right:8px;top:10px;bottom:0;pointer-events:none}
+.pair-skin .poster-sd{height:100%;width:53%;flex-shrink:0}
+.pair-skin .poster-sd:first-child{transform:translate(9px,8px)}
+.pair-skin .poster-sd:last-child{transform:translate(-6px,-9px)}
+.pair-skin .poster-footer{position:relative;z-index:4;max-width:46%;margin-top:auto;padding-top:26px;gap:20px}
+.pair-skin .poster-footer>span{font-size:9px;letter-spacing:.1em}
+.pair-skin .poster-footer strong{font-size:20px;color:#e2f6f4}
+.pair-skin .poster-wordmark{font-size:clamp(90px,19cqw,220px);left:20px;bottom:20px;opacity:.7}
+.pair-skin .poster-arrow{right:23px;top:23px;font-size:20px}
+@media(max-width:700px){.pair-skin .pair-poster{min-height:300px}.pair-skin .poster-copy{min-height:300px;padding:26px}.pair-skin .poster-copy .poster-pair-name{font-size:clamp(48px,11.7cqw,92px);margin-top:29px}.pair-skin .poster-characters{left:43%;top:22px;right:0}.pair-skin .poster-names{font-size:13px;max-width:47%;margin-bottom:10px}.pair-skin .poster-copy .poster-catchphrase{font-size:11px;max-width:45%}.pair-skin .poster-footer{gap:14px;max-width:48%;padding-top:23px}.pair-skin .poster-footer strong{font-size:18px;padding-left:14px}}
+@media(max-width:480px){.pair-skin .pair-poster{min-height:270px}.pair-skin .poster-copy{min-height:270px;padding:24px 19px}.pair-skin .poster-copy .poster-pair-name{font-size:clamp(40px,12.5cqw,64px);margin-top:30px;max-width:94%;margin-bottom:12px}.pair-skin .poster-index{font-size:8px;letter-spacing:.14em}.pair-skin .poster-names{font-size:12px;letter-spacing:.09em;max-width:49%}.pair-skin .poster-copy .poster-catchphrase{font-size:10px;max-width:46%}.pair-skin .poster-characters{left:44%;top:35px;bottom:5px;right:-7px}.pair-skin .poster-footer{max-width:56%;gap:12px;padding-top:20px}.pair-skin .poster-footer strong{font-size:16px;padding-left:12px}.pair-skin .poster-footer>span{font-size:8px;letter-spacing:0}.pair-skin .poster-arrow{right:19px;top:19px;font-size:17px}}
+
+/* Asymmetric campaign posters, alternating the visual direction. */
+.pair-skin .pair-list{gap:28px}
+.pair-skin .pair-poster{min-height:340px}
+.pair-skin .poster-copy{min-height:340px;padding:26px 32px 24px}
+.pair-skin .poster-copy .poster-pair-name{margin:24px 0 3px;font-size:clamp(54px,11.8cqw,130px);line-height:.9;max-width:85%;letter-spacing:-.08em}
+.pair-skin .poster-names{font-size:13px;line-height:1.15;margin:7px 0 0;letter-spacing:.18em;max-width:48%;color:#dcecef}
+.pair-skin .poster-copy .poster-catchphrase{position:absolute;right:31px;bottom:63px;left:auto;width:24%;max-width:none;text-align:right;font-size:12px;line-height:1.45;letter-spacing:.03em;padding:0 12px 0 0;border-right:2px solid #c0eaed;z-index:4;text-shadow:0 1px 6px #03131b}
+.pair-skin .poster-characters{left:40%;right:22%;top:76px;bottom:26px;align-items:flex-end;gap:0}
+.pair-skin .poster-sd{height:90%;width:56%;max-width:170px}
+.pair-skin .poster-sd:first-child{transform:translate(8px,4px)}
+.pair-skin .poster-sd:last-child{transform:translate(-5px,-9px)}
+.pair-skin .poster-side-code{position:absolute;right:31px;top:67px;z-index:1;font-family:'Arial Black',Arial,sans-serif;font-size:clamp(25px,5cqw,60px);font-style:italic;font-weight:900;letter-spacing:-.055em;line-height:1;color:transparent;-webkit-text-stroke:1px #deeff078;pointer-events:none}
+.pair-skin .poster-footer{position:absolute;left:32px;right:32px;bottom:19px;max-width:none;margin:0;padding:12px 0 0;border-top:1px solid #abcdd334;justify-content:space-between;align-items:center;gap:15px}
+.pair-skin .poster-footer strong{border:0;padding:0;font-size:19px;letter-spacing:.08em}
+.pair-skin .poster-wordmark{left:-8px;bottom:52px;font-size:clamp(95px,23cqw,240px);opacity:.36}
+.pair-skin .poster-shade{background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.28) 18%,transparent 45%)}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-pair-name{align-self:flex-end;transform:skewX(-7deg);transform-origin:right center;text-align:right}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-names{align-self:flex-end;text-align:right;padding-right:3px}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{left:31px;right:auto;text-align:left;padding:0 0 0 12px;border-left:2px solid #c0eaed;border-right:0}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-characters{left:22%;right:40%}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{left:30px;right:auto;top:68px}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-wordmark{left:auto;right:-10px}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-shade{background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.28) 18%,transparent 75%)}
+@media(max-width:700px){.pair-skin .pair-poster,.pair-skin .poster-copy{min-height:310px}.pair-skin .poster-copy{padding:25px}.pair-skin .poster-copy .poster-pair-name{margin:24px 0 3px;font-size:clamp(45px,11.7cqw,85px);line-height:.92}.pair-skin .poster-names{font-size:12px;margin-top:7px;max-width:58%}.pair-skin .poster-characters{left:37%;right:23%;top:81px;bottom:27px}.pair-skin .poster-sd{height:88%;width:58%}.pair-skin .poster-copy .poster-catchphrase{right:25px;bottom:61px;width:25%;font-size:11px;line-height:1.4;padding-right:9px}.pair-skin .poster-footer{left:25px;right:25px;bottom:18px}.pair-skin .poster-side-code{right:25px;top:60px;font-size:5cqw}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-characters{left:23%;right:37%}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{left:25px;padding-left:9px}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{left:25px;top:60px}}
+@media(max-width:480px){.pair-skin .pair-poster,.pair-skin .poster-copy{min-height:280px}.pair-skin .poster-copy{padding:22px 19px}.pair-skin .poster-copy .poster-pair-name{font-size:clamp(38px,11.8cqw,59px);margin-top:27px;max-width:98%;line-height:.92}.pair-skin .poster-names{font-size:11px;letter-spacing:.1em}.pair-skin .poster-characters{left:29%;right:27%;top:104px;bottom:29px}.pair-skin .poster-sd{height:94%;width:62%}.pair-skin .poster-copy .poster-catchphrase{right:20px;bottom:59px;width:27%;font-size:9px;line-height:1.5;padding-right:7px}.pair-skin .poster-footer{left:20px;right:20px;bottom:17px;padding-top:9px}.pair-skin .poster-footer strong{font-size:16px}.pair-skin .poster-side-code{right:20px;top:36px;font-size:6cqw;opacity:.7}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-characters{left:27%;right:29%}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{left:20px;padding-left:7px}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{left:20px;top:36px}.pair-skin .poster-wordmark{font-size:24cqw;bottom:50px}}
+
+/* Keep the small catchphrase outside the character silhouettes. */
+.pair-skin .poster-copy .poster-catchphrase{width:20%;bottom:77px;font-size:11px}
+@media(max-width:700px){.pair-skin .poster-copy .poster-catchphrase{width:22%;bottom:70px;font-size:10px}.pair-skin .poster-characters{right:25%}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-characters{left:25%;right:37%}}
+@media(max-width:480px){.pair-skin .poster-copy .poster-catchphrase{width:24%;bottom:62px;font-size:9px}.pair-skin .poster-characters{left:28%;right:29%}.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-characters{left:29%;right:28%}}
+
+/* Shared title typography, English pair labels and compact keyword badges. */
+.pair-skin{--pair-title-font:'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif}
+.pair-skin .poster-copy .poster-pair-name,.pair-skin .poster-footer strong,.pair-skin #pair-day strong{font-family:var(--pair-title-font);font-weight:900;font-style:normal;letter-spacing:-.055em}
+.pair-skin .pair-poster,.pair-skin .poster-copy{min-height:290px}
+.pair-skin .poster-side-code{top:57px;right:31px;max-width:38%;font-family:var(--pair-title-font);font-size:clamp(15px,2.5cqw,29px);font-weight:800;letter-spacing:-.04em;line-height:.98;text-align:right;overflow-wrap:anywhere}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{top:57px;text-align:left}
+.pair-skin .poster-characters{top:65px;bottom:22px}
+.pair-skin .poster-copy .poster-catchphrase{bottom:65px}
+.pair-skin .poster-footer{bottom:16px;padding-top:10px}
+.pair-skin .poster-keywords{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.pair-skin .poster-keyword{display:inline-flex;align-items:center;justify-content:center;border:1px solid #bcdce852;border-radius:2px;padding:3px 8px;background:#aacbdb12;color:#d3e6ea;font-size:9px;line-height:1.3;letter-spacing:.03em;white-space:nowrap}
+@media(max-width:700px){.pair-skin .pair-poster,.pair-skin .poster-copy{min-height:260px}.pair-skin .poster-copy .poster-pair-name{margin-top:20px}.pair-skin .poster-side-code,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{top:53px;font-size:2.8cqw;max-width:40%}.pair-skin .poster-characters{top:65px;bottom:26px}.pair-skin .poster-copy .poster-catchphrase{bottom:62px}.pair-skin .poster-keyword{font-size:8px;padding:3px 6px}}
+@media(max-width:480px){.pair-skin .pair-poster,.pair-skin .poster-copy{min-height:230px}.pair-skin .poster-copy .poster-pair-name{margin-top:20px}.pair-skin .poster-side-code,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{top:36px;max-width:42%;font-size:3cqw}.pair-skin .poster-characters{top:87px;bottom:25px}.pair-skin .poster-copy .poster-catchphrase{bottom:57px}.pair-skin .poster-footer{bottom:14px;padding-top:8px}.pair-skin .poster-keyword{font-size:8px;padding:2px 5px}}
+
+/* Secondary English titles stay legible; outlines belong to the large backdrop. */
+.pair-skin .pair-poster{--poster-accent:#bcd7cc;border-color:#bed7d338}
+.pair-skin .poster-entry:nth-child(2) .pair-poster{--poster-accent:#dfc3bd}
+.pair-skin .poster-entry:nth-child(3) .pair-poster{--poster-accent:#d9cea8}
+.pair-skin .poster-side-code{color:#e0ebe6;-webkit-text-stroke:0;font-size:clamp(12px,2.05cqw,22px);font-weight:500;font-style:normal;letter-spacing:.08em;line-height:1.18;max-width:34%;text-wrap:balance;opacity:.9}
+.pair-skin .poster-side-code::after{content:'';display:block;height:2px;width:36px;margin:9px 0 0 auto;background:var(--poster-accent);opacity:.65}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code::after{margin-left:0;margin-right:auto}
+.pair-skin .poster-wordmark{-webkit-text-stroke:.45px #bdd7d940;opacity:.32;font-style:normal;font-weight:800}
+.pair-skin .poster-index{color:var(--poster-accent);font-size:9px;letter-spacing:.17em}
+.pair-skin .poster-index::before{background:#fff;box-shadow:8px 0 0 #ffffff59}
+.pair-skin .poster-index::after{content:'';width:34px;height:4px;margin-left:3px;background:repeating-linear-gradient(115deg,var(--poster-accent) 0 1px,transparent 1px 5px);opacity:.4}
+.pair-skin .poster-arrow{color:var(--poster-accent);font-weight:300;font-size:17px;opacity:.85}
+.pair-skin .poster-keyword{border-color:color-mix(in srgb,var(--poster-accent) 36%,transparent);color:var(--poster-accent);background:color-mix(in srgb,var(--poster-accent) 6%,transparent);padding:3px 9px;border-radius:0;letter-spacing:.06em}
+.pair-skin .poster-copy .poster-catchphrase{border-right-color:var(--poster-accent)}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{border-left-color:var(--poster-accent)}
+.pair-skin .poster-footer{border-top-color:#bdd7d929}
+@media(max-width:700px){.pair-skin .poster-side-code,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{font-size:clamp(11px,2.3cqw,16px);font-weight:500;letter-spacing:.06em;max-width:36%}.pair-skin .poster-keyword{padding:3px 7px}}
+@media(max-width:480px){.pair-skin .poster-side-code,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-side-code{font-size:10px;max-width:40%;letter-spacing:.04em}.pair-skin .poster-index{font-size:7px;letter-spacing:.1em}.pair-skin .poster-index::after{width:21px}.pair-skin .poster-side-code::after{margin-top:5px;width:24px}.pair-skin .poster-keyword{padding:2px 5px}}
+
+@font-face{font-family:'Pair Allura';src:url('allura-script.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+/* Low-opacity handwritten character names form a quiet background layer. */
+.pair-skin .poster-wordmark{font-family:'Pair Allura','Segoe Script',cursive;font-weight:400;font-style:normal;color:#e4f1f0;-webkit-text-stroke:0;opacity:.05;letter-spacing:0;font-size:clamp(100px,21cqw,230px);bottom:41px;line-height:.85}
+/* The full poster stays fixed: only background art and SD react to the cursor. */
+.pair-skin .poster-background{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);transform:translate3d(calc(var(--depth-x,0px) * -1),calc(var(--depth-y,0px) * -1),0);transition:transform .22s ease-out}
+.pair-skin .poster-characters{transform:translate3d(var(--depth-x,0px),var(--depth-y,0px),0);transition:transform .22s ease-out}
+.pair-skin .pair-hero .sd{translate:var(--depth-x,0px) var(--depth-y,0px);transition:translate .22s ease-out}
+/* Each character owns a bubble color; the tail shares its opaque fill. */
+.pair-skin .bubble,.pair-skin .poster-speech{background:var(--bubble-fill,#ffffff);color:var(--bubble-ink,#000000);border:1px solid #8885}
+.pair-skin .bubble{--bubble-fill:#ffffff;--bubble-ink:#000000}
+.pair-skin .poster-sd{position:relative}
+.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{height:calc(100% - 32px)}
+.pair-skin .poster-speech{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;width:max-content;max-width:150%;padding:7px 10px;border-radius:5px;font-family:inherit;font-size:10px;font-weight:400;line-height:1.5;text-align:center;z-index:5;box-shadow:0 2px 9px #00121c15;overflow-wrap:anywhere}
+.pair-skin .poster-speech::before,.pair-skin .poster-speech::after{content:'';position:absolute;width:0;height:0;left:50%;transform:translateX(-50%);border-style:solid;background:none}
+.pair-skin .poster-speech::before{bottom:-7px;border-width:7px 7px 0;border-color:#8885 transparent transparent}
+.pair-skin .poster-speech::after{bottom:-5px;border-width:6px 6px 0;border-color:var(--bubble-fill,#ffffff) transparent transparent}
+.pair-skin .poster-speech:empty{display:none}
+.pair-skin .bubble-color-field input[type=color]{width:100%;height:37px;padding:3px;cursor:pointer}
+.pair-skin .bubble-color-preview{padding:12px;border:1px solid #8885;border-radius:5px;font-size:12px;text-align:center;margin:8px 0}
+@media(max-width:700px){.pair-skin .poster-speech{font-size:9px;padding:6px 8px;max-width:160%}.pair-skin .poster-wordmark{font-size:23cqw}}
+@media(max-width:480px){.pair-skin .poster-speech{font-size:8px;padding:5px 6px;max-width:155%}.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{height:calc(100% - 35px)}.pair-skin .poster-wordmark{font-size:26cqw}}
+@media(prefers-reduced-motion:reduce),(hover:none){.pair-skin .poster-background{transform:none!important}.pair-skin .poster-characters{transform:none!important}.pair-skin .pair-hero .sd{translate:none!important}}
+
+/* In the compact list, put speech below SD so it never covers the pair title. */
+.pair-skin .poster-sd{padding-bottom:32px}
+.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{height:100%}
+.pair-skin .poster-speech{top:auto;bottom:0}
+.pair-skin .poster-speech::before{top:-7px;bottom:auto;border-width:0 7px 7px;border-color:transparent transparent #8885}
+.pair-skin .poster-speech::after{top:-5px;bottom:auto;border-width:0 6px 6px;border-color:transparent transparent var(--bubble-fill,#ffffff)}
+@media(max-width:480px){.pair-skin .poster-sd{padding-bottom:34px}.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{height:100%}}
+
+@font-face{font-family:'Pair Pinyon';src:url('pinyon-script.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Pair Italianno';src:url('italianno-script.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+.pair-skin .poster-wordmark{font-family:'Pair Pinyon','Segoe Script',cursive;font-size:clamp(80px,17cqw,200px);letter-spacing:0;color:#e5eff0;opacity:.05;-webkit-text-stroke:0;bottom:44px;line-height:1.05}
+.pair-skin .poster-speech,.pair-skin .bubble{display:none!important}
+.pair-skin .poster-sd{padding-bottom:0}
+.pair-skin .poster-sd>.sd,.pair-skin .poster-sd>img{height:100%}
+.pair-skin .poster-characters{transform:none!important;transition:none}
+.pair-skin .pair-hero .sd{translate:none!important;transition:none}
+.pair-skin .poster-copy .poster-pair-name,.pair-skin .poster-names,.pair-skin .poster-catchphrase,.pair-skin .poster-side-code,.pair-skin .poster-wordmark,.pair-skin .poster-index,.pair-skin .pair-hero h2,.pair-skin .pair-hero .catch,.pair-skin .pair-hero .char-meta{translate:var(--depth-x,0px) var(--depth-y,0px);transition:translate .22s ease-out}
+.pair-skin .poster-entry{position:relative;min-width:0}
+.pair-skin .poster-settings{position:absolute;right:16px;bottom:51px;z-index:7;border:1px solid #bbd4dd4d;color:#d2e2e5;background:#0a1c28e8;font-size:9px;padding:4px 8px;cursor:pointer;border-radius:2px}
+.pair-skin .poster-settings:hover{background:#203944}
+.pair-skin article.pair-poster{cursor:default}
+.pair-skin article.pair-poster:hover{filter:none}
+.pair-skin article.pair-poster .poster-arrow{font-size:8px;background:#0a1c28b8;padding:4px 6px;letter-spacing:.04em}
+.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:29%;right:21%;top:104px;bottom:30px;gap:0}
+.pair-skin .multi-poster .poster-sd{width:calc(100% / var(--members));height:100%;max-width:none;transform:none}
+.pair-skin .multi-poster .poster-names{max-width:75%;font-size:11px;letter-spacing:.08em}
+.pair-skin .multi-poster .poster-index{max-width:76%;font-size:7px}
+.pair-skin .multi-poster .poster-copy .poster-pair-name{font-size:clamp(37px,9.2cqw,100px)}
+.pair-skin .list-settings-dialog{max-width:760px}
+.pair-skin .list-settings-dialog h2{font-size:20px;margin-bottom:10px}
+.pair-skin .list-only-option{display:flex;align-items:center;gap:9px;font-size:12px;margin:15px 0}
+.pair-skin .list-only-option input{width:auto;margin:0}
+.pair-skin .list-cover-preview{display:block;width:100%;height:110px;object-fit:cover;margin:8px 0}
+.pair-skin .list-member-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.pair-skin .list-member{border-top:1px solid var(--line);padding-top:6px}
+.pair-skin .list-sd-preview{height:130px;background:#fff1;display:flex;justify-content:center;align-items:center;margin:10px 0}
+.pair-skin .list-sd-preview img,.pair-skin .list-sd-preview .sd{height:100%;width:100%;object-fit:contain;margin:0}
+.pair-skin .list-member input[type=file]{font-size:10px;padding:6px;margin-bottom:7px}
+@media(max-width:700px){.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:22%;right:24%;top:115px;bottom:30px}.pair-skin .multi-poster .poster-names{font-size:9px;letter-spacing:.02em}.pair-skin .poster-settings{bottom:48px;font-size:8px}.pair-skin .multi-poster .poster-copy .poster-pair-name{font-size:8.8cqw}}
+@media(max-width:480px){.pair-skin .list-member-fields{grid-template-columns:1fr}.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:12%;right:26%;top:106px;bottom:29px}.pair-skin .multi-poster .poster-names{max-width:88%;font-size:8px}.pair-skin .poster-settings{right:17px;bottom:43px;font-size:7px}}
+@media(prefers-reduced-motion:reduce),(hover:none){.pair-skin .poster-copy .poster-pair-name,.pair-skin .poster-names,.pair-skin .poster-catchphrase,.pair-skin .poster-side-code,.pair-skin .poster-wordmark,.pair-skin .poster-index,.pair-skin .pair-hero h2,.pair-skin .pair-hero .catch,.pair-skin .pair-hero .char-meta{translate:none!important}}
+
+/* Settings live outside the artwork and never obscure the catchphrase. */
+.pair-skin .poster-settings{position:static;display:block;width:max-content;margin:6px 0 0 auto;font-size:9px;padding:4px 9px}
+
+/* Multi-character groups use the whole poster width with count-aware overlap. */
+.pair-skin .multi-poster{--group-overlap:clamp(12px,2.8cqw,30px)}
+.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:8%;right:8%;top:59px;bottom:34px;align-items:flex-end;justify-content:center;gap:0;z-index:3;overflow:visible}
+.pair-skin .multi-poster .poster-sd{flex:0 0 calc((100% + (var(--members) - 1) * var(--group-overlap)) / var(--members));width:calc((100% + (var(--members) - 1) * var(--group-overlap)) / var(--members));max-width:none;height:100%;padding:0;transform:none;position:relative}
+.pair-skin .multi-poster .poster-sd+.poster-sd{margin-left:calc(var(--group-overlap) * -1)}
+.pair-skin .multi-poster .poster-sd:nth-child(even){height:94%;z-index:2}
+.pair-skin .multi-poster .poster-sd:nth-child(odd){z-index:3}
+.pair-skin .multi-poster .poster-sd>.sd,.pair-skin .multi-poster .poster-sd>img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.pair-skin .poster-entry .multi-poster[data-members="3"] .poster-characters{left:14%;right:14%;top:47px}
+.pair-skin .poster-entry .multi-poster[data-members="4"] .poster-characters{left:10%;right:10%;top:52px}
+.pair-skin .poster-entry .multi-poster[data-members="5"] .poster-characters{left:5%;right:5%;top:56px}
+.pair-skin .multi-poster .poster-names,.pair-skin .multi-poster .poster-catchphrase,.pair-skin .multi-poster .poster-footer{z-index:5}
+.pair-skin .multi-poster .poster-names,.pair-skin .multi-poster .poster-catchphrase{text-shadow:0 1px 5px #00131d,0 1px 10px #00131d}
+@media(max-width:700px){.pair-skin .multi-poster{--group-overlap:clamp(14px,3.6cqw,25px)}.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:4%;right:4%;top:58px;bottom:31px}.pair-skin .poster-entry .multi-poster[data-members="3"] .poster-characters{left:11%;right:11%;top:47px}.pair-skin .poster-entry .multi-poster[data-members="4"] .poster-characters{left:6%;right:6%;top:52px}.pair-skin .poster-entry .multi-poster[data-members="5"] .poster-characters{left:1%;right:1%;top:57px}}
+@media(max-width:480px){.pair-skin .multi-poster{--group-overlap:clamp(14px,4.5cqw,21px)}.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{left:0;right:0;top:53px;bottom:30px}.pair-skin .poster-entry .multi-poster[data-members="3"] .poster-characters{left:6%;right:6%;top:47px}.pair-skin .poster-entry .multi-poster[data-members="4"] .poster-characters{left:1%;right:1%;top:53px}.pair-skin .poster-entry .multi-poster[data-members="5"] .poster-characters{left:-4%;right:-4%;top:58px}}
+
+.pair-skin .multi-poster[data-members="3"]{--group-overlap:clamp(8px,1.5cqw,16px)}
+.pair-skin .multi-poster[data-members="4"]{--group-overlap:clamp(12px,2.5cqw,26px)}
+.pair-skin .multi-poster[data-members="5"]{--group-overlap:clamp(16px,3.6cqw,34px)}
+
+/* Group SD: a restrained reduction, layered above the pair title and names. */
+.pair-skin .multi-poster .poster-sd{height:86%}
+.pair-skin .multi-poster .poster-sd:nth-child(even){height:81%}
+.pair-skin .multi-poster .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{z-index:6}
+.pair-skin .multi-poster .poster-names{z-index:4}
+.pair-skin .multi-poster .poster-footer{z-index:7}
+
+.pair-skin textarea{display:block;box-sizing:border-box;width:100%;min-height:75px;padding:9px;margin-top:5px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}.pair-skin #pair-story-fields{border-top:1px solid var(--line);margin-top:20px;padding-top:10px}.pair-skin .pair-event-edit{padding:12px 0;border-bottom:1px solid var(--line)}.pair-skin .pair-event-edit input[type=checkbox]{width:auto}.pair-skin .pair-list-head{flex-wrap:wrap}.pair-skin .card p{white-space:pre-wrap}.pair-skin .event p{white-space:pre-wrap}
+
+/* Editable image sources: immediate file/URL previews, empty when no image exists. */
+.pair-skin .pair-image-picker{padding:14px 0;border-top:1px solid var(--line);min-width:0}
+.pair-skin .pair-image-picker h4{font-size:12px;font-weight:500;margin:0 0 10px}
+.pair-skin .pair-image-preview{display:flex;align-items:center;justify-content:center;min-height:130px;height:150px;overflow:hidden;background:repeating-conic-gradient(#ffffff08 0% 25%,transparent 0% 50%) 50%/18px 18px;border:1px solid var(--line);margin:8px 0 12px}
+.pair-skin .pair-image-preview:empty{background:transparent}
+.pair-skin .pair-image-preview img{max-width:100%;width:100%;height:100%;object-fit:contain}
+.pair-skin .pair-image-picker input[type=file]{width:100%;font-size:10px;margin:7px 0;padding:7px}
+.pair-skin .pair-image-picker input[type=url]{font-size:11px}
+.pair-skin .pair-image-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.pair-skin .pair-image-picker small{display:block;font-size:10px;line-height:1.6;color:var(--dim)}
+.pair-skin .pair-image-picker select{width:100%}
+.pair-skin input[type=color]{display:block;height:39px;width:100%;padding:3px;cursor:pointer}
+.pair-skin textarea{display:block;box-sizing:border-box;resize:vertical;width:100%;min-height:75px;padding:9px;margin-top:5px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;line-height:1.6}
+.pair-skin .sd-empty{background:none}
+/* Long catchphrases participate in layout rather than being clipped in a fixed slot. */
+.pair-skin .poster-copy{padding-bottom:60px}
+.pair-skin .poster-copy .poster-catchphrase,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{position:relative;left:auto;right:auto;top:auto;bottom:auto;align-self:flex-end;width:35%;min-width:170px;max-width:75%;margin:12px 0 0;padding:0 10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;line-height:1.6;max-height:none;overflow:visible;z-index:8;text-align:right;border-left:0;border-right:2px solid var(--poster-accent)}
+.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{align-self:flex-start;text-align:left;padding:0 0 0 10px;border-right:0;border-left:2px solid var(--poster-accent)}
+.pair-skin .poster-characters,.pair-skin .poster-entry:nth-child(even) .multi-poster .poster-characters{max-height:210px}
+.pair-skin .multi-poster .poster-characters{max-height:210px}
+@media(max-width:700px){.pair-skin .poster-copy{padding-bottom:58px}.pair-skin .poster-copy .poster-catchphrase,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{width:42%;min-width:150px;margin-top:12px;font-size:11px}.pair-skin .poster-characters,.pair-skin .multi-poster .poster-characters{max-height:180px}}
+@media(max-width:480px){.pair-skin .poster-copy{padding-bottom:55px}.pair-skin .poster-copy .poster-catchphrase,.pair-skin .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{width:55%;min-width:130px;font-size:10px}.pair-skin .poster-characters,.pair-skin .multi-poster .poster-characters{max-height:150px}}
+
+/* Editor-style source toggles and a color control that also accepts HEX. */
+.pair-skin .pair-source-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.pair-skin .pair-source-tabs button{font-family:inherit;font-size:11px;font-weight:600;padding:9px 14px;background:transparent;border:1px solid var(--line);color:var(--dim);cursor:pointer}
+.pair-skin .pair-source-tabs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg,#10162e)}
+.pair-skin .pair-image-picker [hidden]{display:none!important}
+.pair-skin .pair-color-controls{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pair-skin .pair-color-controls input[type=color]{flex:0 0 48px;width:48px;height:40px;margin:0;padding:3px;border:1px solid var(--line);background:transparent}
+.pair-skin .pair-color-controls input[type=text]{flex:1;min-width:100px;width:auto;margin:0;font-family:monospace}
+.pair-skin .pair-color-sample{padding:5px 10px;border:1px solid var(--color);color:var(--color);font-size:10px;letter-spacing:.08em}
+.pair-skin .pair-detail-nav #pair-day,.pair-skin .hero-bottom,.pair-skin .pair-tabs button.active{color:var(--poster-accent,var(--pt))}
+
+.pair-skin .pair-image-picker [role=status]:not(:empty){font-size:12px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);color:var(--ink);white-space:pre-wrap}
+.pair-skin .pair-image-picker [role=status][data-state=error]{color:#ffabb3;border-color:#e4748055;background:#e474800d}
+.pair-skin .pair-image-picker [role=status][data-state=uploading]{color:var(--pt,#bcd7cc)}
+
+/* SD stays above every poster text layer, including captions and footer. */
+.pair-skin .pair-poster .poster-characters{z-index:20!important;pointer-events:none}
+
+/* Bring the SD group together without increasing the rendered image size. */
+.pair-skin .pair-poster:not(.multi-poster) .poster-sd+.poster-sd{margin-left:calc(clamp(22px,4.5cqw,46px) * -1)}
+.pair-skin .multi-poster[data-members="3"]{--group-slot-overlap:clamp(8px,1.5cqw,16px);--group-overlap:clamp(28px,5.5cqw,58px)}
+.pair-skin .multi-poster[data-members="4"]{--group-slot-overlap:clamp(12px,2.5cqw,26px);--group-overlap:clamp(32px,6cqw,64px)}
+.pair-skin .multi-poster[data-members="5"]{--group-slot-overlap:clamp(16px,3.6cqw,34px);--group-overlap:clamp(36px,6.5cqw,70px)}
+.pair-skin .multi-poster .poster-sd{flex-basis:calc((100% + (var(--members) - 1) * var(--group-slot-overlap)) / var(--members));width:calc((100% + (var(--members) - 1) * var(--group-slot-overlap)) / var(--members))}
+.pair-skin .poster-controls{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:6px}
+.pair-skin .poster-controls .poster-settings{margin:0}
+.pair-skin .poster-controls .pair-order-button{min-height:28px;padding:3px 10px;font-size:13px}
+.pair-skin .pair-order-button:disabled{opacity:.25;cursor:default}
+
+/* Two-member posters use one shared center, independent of title alignment. */
+.pair-skin .poster-entry .pair-poster[data-members="2"] .poster-characters,
+.pair-skin .poster-entry:nth-child(even) .pair-poster[data-members="2"] .poster-characters{left:0;right:0;justify-content:center}
+.pair-skin .pair-poster[data-members="2"] .poster-sd{position:absolute;left:50%;bottom:0;width:clamp(100px,23cqw,170px);max-width:none;flex:none;height:90%;margin:0}
+.pair-skin .pair-poster[data-members="2"] .poster-sd:first-child{transform:translateX(-84%)}
+.pair-skin .pair-poster[data-members="2"] .poster-sd:last-child{transform:translateX(-16%)}
+.pair-skin .pair-poster[data-members="2"] .poster-sd+.poster-sd{margin-left:0}
+
+/* Neutral white poster text; accent colors remain on borders and ornaments. */
+.pair-skin .pair-poster,
+.pair-skin .pair-poster .poster-copy .poster-pair-name,
+.pair-skin .pair-poster .poster-names,
+.pair-skin .pair-poster .poster-copy .poster-catchphrase,
+.pair-skin .pair-poster .poster-side-code,
+.pair-skin .pair-poster .poster-wordmark,
+.pair-skin .pair-poster .poster-index,
+.pair-skin .pair-poster .poster-keyword,
+.pair-skin .pair-poster .poster-footer strong,
+.pair-skin .pair-poster .poster-arrow{color:#fff}
+.pair-skin .pair-poster .poster-copy .poster-pair-name{ text-shadow:0 2px 24px #0004}
+.pair-skin .pair-poster .poster-names,
+.pair-skin .pair-poster .poster-copy .poster-catchphrase{text-shadow:0 1px 6px #0008}
+
+/* Pair keywords use the chosen accent as a solid fill with white text. */
+.pair-skin .pair-poster .poster-keyword{background:var(--poster-accent,#bcd7cc);border-color:var(--poster-accent,#bcd7cc);color:#fff}
+
+/* Section-specific editors and user-defined profile labels. */
+.pair-skin .pair-section-dialog{width:min(620px,calc(100vw - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--line);background:var(--pair-panel);color:var(--ink)}
+.pair-skin .pair-section-dialog::backdrop{background:#0009}
+.pair-skin .pair-section-dialog h2{font-size:19px;margin:0 0 8px}
+.pair-skin .pair-fact-edit{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair-skin .pair-section-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.pair-skin .section-title{flex-wrap:wrap;gap:12px}
+.pair-skin .card>button{margin-top:15px}
+.pair-skin .pair-section-dialog input[type=checkbox]{width:auto}
+.pair-skin .detail-top-actions .pair-tools{flex-wrap:wrap;justify-content:flex-end}
+.pair-skin .hero-top{align-items:center;gap:12px}
+@media(max-width:600px){.pair-skin .pair-section-dialog{padding:18px}.pair-skin .pair-section-actions{margin-left:0}.pair-skin .pair-detail-nav{flex-wrap:wrap}.pair-skin .detail-top-actions{flex-wrap:wrap}.pair-skin .pair-fact-edit{gap:8px}}
+
+/* The crop frame and poster share the same cover fit and parallax bleed. */
+.pair-skin .poster-background{inset:-1.5%;width:103%;height:103%}
+.pair-skin .pair-image-preview.pair-crop-preview{position:relative;height:auto;min-height:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;border:1px solid #ffffff88}
+.pair-skin .pair-crop-preview:active{cursor:grabbing}
+.pair-skin .pair-image-preview.pair-crop-preview>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;pointer-events:none}
+.pair-skin .pair-crop-controls{padding:0 0 12px}
+.pair-skin .pair-crop-controls input[type=range]{width:100%;padding:0;accent-color:var(--pt,#fff);cursor:pointer}
+.pair-skin .pair-crop-controls output{display:inline-block;min-width:110px;font-variant-numeric:tabular-nums;color:var(--dim)}
+
+.pair-skin .pair-image-preview.pair-crop-poster>img{inset:-1.5%;width:103%;height:103%}
+
+/* Visitor-controlled pair list layout, one column by default. */
+.pair-skin .pair-layout-switch{display:flex;gap:6px;flex-shrink:0}
+.pair-skin .pair-layout-switch button{display:inline-grid;place-items:center;width:38px;height:36px;min-height:0;padding:0;font:500 11px var(--mono,monospace);color:var(--dim);background:var(--m-bg-rgba-8-12-30-55,rgba(8,12,30,.55));border:1px solid var(--line);cursor:pointer;transition:.2s}
+.pair-skin .pair-layout-switch button:hover{color:var(--ink);border-color:var(--m-bd-rgba-255-255-255-45,rgba(255,255,255,.45));background:var(--m-bg-rgba-8-12-30-55,rgba(8,12,30,.55))}
+.pair-skin .pair-layout-switch svg{display:block}
+.pair-skin .pair-layout-switch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg,#10162e)}
+.pair-skin.pair-list-page[data-columns="1"] .pair-list{grid-template-columns:minmax(0,1fr)}
+.pair-skin.pair-list-page[data-columns="2"] .pair-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@container(max-width:520px){.pair-skin .poster-copy{padding-left:18px;padding-right:18px}.pair-skin .poster-copy .poster-pair-name{font-size:clamp(34px,11.8cqw,68px)}.pair-skin .poster-names{font-size:10px;letter-spacing:.06em}.pair-skin .poster-index{font-size:8px;letter-spacing:.08em}.pair-skin .poster-footer{left:18px;right:18px}.pair-skin .poster-footer strong{font-size:18px}.pair-skin .poster-side-code{font-size:11px}.pair-skin .poster-copy .poster-catchphrase{font-size:10px;min-width:100px}}
+@media(max-width:600px){.pair-skin.pair-list-page[data-columns="2"] .pair-list{grid-template-columns:minmax(0,1fr)}.pair-skin .pair-list-head{gap:10px}.pair-skin .pair-list-head input[type=search]{min-width:100px;flex:1}}
+
+/* Only the English text gets the accent fill; the 2px rule sits below it. */
+.pair-skin .poster-side-code{background:none;opacity:1}
+.pair-skin .poster-side-label{display:inline-block;max-width:100%;padding:5px 8px;background:var(--poster-accent,#bcd7cc);color:#fff;overflow-wrap:anywhere}
+.pair-skin .poster-side-code::after{height:2px;margin-top:10px;background:var(--poster-accent,#bcd7cc)}
+.pair-skin .poster-side-code:empty{display:none}
+.pair-skin.pair-list-page[data-columns="2"] .pair-poster,
+.pair-skin.pair-list-page[data-columns="2"] .poster-copy{min-height:230px}
+
+/* Two-column captions use the full content width; posters align within each row. */
+.pair-skin.pair-list-page[data-columns="2"] .pair-poster .poster-copy .poster-catchphrase,
+.pair-skin.pair-list-page[data-columns="2"] .poster-entry:nth-child(even) .pair-poster .poster-copy .poster-catchphrase{width:100%;max-width:100%;min-width:0;align-self:stretch}
+.pair-skin.pair-list-page[data-columns="2"] .poster-entry{display:flex;flex-direction:column;min-width:0}
+.pair-skin.pair-list-page[data-columns="2"] .poster-entry>.pair-poster{flex:1 1 auto}
+
+/* mono 테마의 h2 !important 글자색(--ink)이 포스터 위 페어명을 검정으로 만드는 것을 되돌림 */
+html.mono .pair-skin .poster-copy .poster-pair-name{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* 대표 이미지 슬라이더: 가로/세로 2열, 확대는 전체 폭 */
+.pair-skin .pair-crop-sliders{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.pair-skin .pair-crop-sliders .pair-crop-zoom{grid-column:1/-1}
+.pair-skin .pair-file-row{display:flex;align-items:center;gap:8px}
+.pair-skin .pair-file-row input[type=file]{flex:1;min-width:0;width:auto}
+.pair-skin .pair-file-row .pair-clear{flex:0 0 auto;width:36px;height:36px;padding:0;margin:0;line-height:1}
+
+/* TRPG 로그: 캠페인 회차 목록과 같은 행 구성 (번호 · 썸네일 · 제목/개요 · 날짜) */
+.pair-skin .log{display:grid;grid-template-columns:34px 128px minmax(0,1fr) auto;gap:16px;padding:12px 14px;border-left:3px solid transparent;cursor:pointer}
+.pair-skin .log:hover{border-left-color:var(--pt,#bcd7cc)}
+.pair-skin .log-no{font:600 20px/1 var(--mono,monospace);color:var(--dim);text-align:center}
+.pair-skin .log-thumb{aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line)}
+.pair-skin .log-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.pair-skin .log-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pair-skin .log-copy strong{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pair-skin .log-copy small{font-size:13px;line-height:1.5;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pair-skin .log-date{font:400 12px var(--mono,monospace);letter-spacing:.06em;color:var(--dim);white-space:nowrap}
+@media(max-width:700px){.pair-skin .log{grid-template-columns:26px 96px minmax(0,1fr)}.pair-skin .log-date{display:none}}
+
+/* 프로필 라벨: 포인트컬러 배경 + 항목 추가 */
+.pair-skin .character-facts>div{grid-template-columns:minmax(44px,max-content) minmax(0,1fr);align-items:center}
+.pair-skin .character-facts dt{justify-self:start;padding:1px 8px;background:var(--pt,#bcd7cc);color:var(--pt-ink,#111);font-weight:600;text-align:center;white-space:nowrap}
+.pair-skin .pair-field-rows{display:grid;gap:8px;margin-bottom:10px}
+.pair-skin .pair-field-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,36px);gap:6px;align-items:center}
+.pair-skin .pair-field-row input{margin:0;height:36px;padding:0 10px}
+.pair-skin .pair-field-row .pair-clear{width:36px;height:36px;padding:0;margin:0;line-height:1}
+
+/* 편집 다이얼로그 2열 */
+.pair-skin .pair-section-dialog,.pair-skin .list-settings-dialog{width:min(760px,calc(100vw - 32px));max-width:none}
+.pair-skin .pair-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+.pair-skin .pair-grid2>:is(h2,h3,p,.pair-wide,.pair-image-picker:first-child){grid-column:1/-1}
+@media(max-width:600px){.pair-skin .pair-grid2{grid-template-columns:1fr}}
+
+/* 목록 UI 위치는 TRPG 게시판과 동일: 위 막대(개수 · 보기 방식), 아래 중앙 검색 */
+.pair-skin .pair-list-foot{display:flex;justify-content:center;margin:26px 0 10px}
+.pair-skin .pair-list-foot input{width:min(420px,100%);max-width:none;margin:0;padding:9px 12px;font-size:13px;text-align:center;background:var(--pair-panel)}
+
+/* 두상 편집: 미리보기(왼쪽) + 가로/세로 위치(오른쪽) */
+.pair-skin .pair-crop-row{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:18px;align-items:start;margin-top:8px}
+.pair-skin .pair-crop-row .pair-image-preview{margin:0}
+.pair-skin .pair-crop-row .pair-crop-sliders{grid-template-columns:1fr}
+@media(max-width:480px){.pair-skin .pair-crop-row{grid-template-columns:1fr}}
+
+/* 상세 상단: 대표 이미지가 아래로 갈수록 흐려지는 히어로 (TRPG 상세와 같은 마스크) */
+.pair-skin .pair-hero{position:relative;isolation:isolate}
+html:has(.pair-skin>.hero-cover){overflow-x:hidden}   /* 100vw가 스크롤바 폭만큼 넘치는 것만 막고, 스킨 자체는 자르지 않음 */
+.pair-skin:has(>.hero-cover){container-type:inline-size}
+.pair-skin .hero-cover{position:relative;width:100vw;margin:0 0 -56px calc(50% - 50vw);aspect-ratio:16/6;min-height:200px;max-height:420px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 70%,transparent 100%)}
+.pair-skin .hero-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.pair-skin .hero-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg,#05060f) 8%,transparent),color-mix(in srgb,var(--bg,#05060f) 22%,transparent))}
+
+/* SD 말풍선: 왼쪽 캐릭터 <[ ]  /  오른쪽 캐릭터 [ ]> */
+.pair-skin .sd-bubble{position:relative;display:block;width:max-content;max-width:88%;margin:4px 0 10px;padding:8px 13px;border-radius:6px;font-size:12px;line-height:1.5;background:var(--bubble-bg);color:var(--bubble-ink);overflow-wrap:anywhere;text-align:left}
+.pair-skin .sd-bubble::after{content:"";position:absolute;top:12px;width:0;height:0;border:6px solid transparent}
+.pair-skin .sd-bubble.left{margin-left:12px;margin-right:auto}
+.pair-skin .sd-bubble.left::after{right:-10px;left:auto;border-left-color:var(--bubble-bg)}
+.pair-skin .sd-bubble.right{margin-left:auto;margin-right:12px}
+.pair-skin .sd-bubble.right::after{left:-10px;right:auto;border-right-color:var(--bubble-bg)}
+
+/* 캐릭터 개별 색 지정 (2열) */
+.pair-skin .pair-opt-color-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+.pair-skin .pair-opt-color-row input[type=color]{width:56px;height:36px;margin:0;padding:3px;border:1px solid var(--line);background:transparent}
+.pair-skin .pair-opt-color-row .pair-clear{width:36px;height:36px;padding:0;margin:0;line-height:1}
+
+/* 상단 이미지 위 포스터 타이포 (목록 포스터와 같은 구성) */
+.pair-skin .cover-copy{position:absolute;left:clamp(16px,4vw,48px);right:clamp(16px,4vw,48px);bottom:32%;z-index:1;display:flex;flex-direction:column;gap:6px;color:#fff;text-shadow:0 2px 20px #0009}
+.pair-skin .cover-index{font:400 11px var(--mono,monospace);letter-spacing:.16em;opacity:.85}
+.pair-skin .cover-name{display:block;width:max-content;max-width:100%;font-family:var(--pair-title-font,'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif);font-size:clamp(36px,7vw,92px);line-height:1.02;font-weight:900;letter-spacing:-.075em;transform:skewX(-7deg);transform-origin:left center;overflow-wrap:anywhere}
+.pair-skin .cover-names{font-size:13px;letter-spacing:.08em}
+.pair-skin .cover-catch{margin:2px 0 0;max-width:calc(100% - clamp(120px,22vw,280px));font-size:13px;line-height:1.6;color:#fff;opacity:.9}
+.pair-skin .cover-word{position:absolute;right:0;bottom:0;max-width:55%;overflow:hidden;white-space:nowrap;font:900 clamp(40px,9vw,120px)/1 var(--pair-title-font,sans-serif);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px #fff8;opacity:.5;text-shadow:none}
+@media(max-width:600px){.pair-skin .cover-catch,.pair-skin .cover-word{display:none}}
+
+/* 목록 포스터의 장식(모서리 꺽쇠, 인덱스 점·빗금)을 상단 이미지에도 */
+.pair-skin .cover-index{display:flex;align-items:center;gap:10px}
+.pair-skin .cover-index::before{content:'';width:5px;height:5px;background:#fff;box-shadow:9px 0 0 #fff5;margin-right:10px}
+.pair-skin .cover-index::after{content:'';width:34px;height:4px;margin-left:3px;background:repeating-linear-gradient(115deg,var(--pt,#fff) 0 1px,transparent 1px 5px);opacity:.6}
+
+/* 상단 이미지: 높이 고정 대신 글 내용에 맞춰 늘어나게 해서 타이포가 잘리지 않게 */
+.pair-skin .hero-cover{display:flex;align-items:flex-end;aspect-ratio:auto;min-height:clamp(240px,36vw,420px);max-height:none}
+.pair-skin .hero-cover img{position:absolute;inset:0}
+.pair-skin .hero-cover{justify-content:center}
+.pair-skin .cover-copy{position:relative;left:auto;right:auto;bottom:auto;width:100cqw;max-width:100%;box-sizing:border-box;padding:28px 0 84px}   /* 글자는 아래 본문 컬럼과 같은 좌우 폭에 정렬 */
+
+/* 말풍선: SD 옆에 붙여 꼬리가 몸통에 닿게, 높이는 --by (캐릭터별 설정) */
+.pair-skin .sd-stage{position:relative}
+.pair-skin .sd-bubble{position:absolute;top:var(--by,8%);width:max-content;max-width:clamp(80px,calc(50% - var(--sdhalf,50px) + 24px),150px);margin:0;z-index:2}
+.pair-skin .sd-bubble.left{right:calc(50% + var(--sdhalf,50px) + 10px);left:auto}
+.pair-skin .sd-bubble.right{left:calc(50% + var(--sdhalf,50px) + 10px);right:auto}
+
+/* 상단 D-day (목록 포스터처럼 숫자만, 오른쪽 아래) */
+.pair-skin .cover-day{position:absolute;right:0;bottom:84px;font-family:var(--pair-title-font,'Pretendard Variable','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif);font-size:clamp(28px,4.4vw,56px);line-height:1;font-weight:900;letter-spacing:-.055em;transform:skewX(-7deg);transform-origin:right center;white-space:nowrap}
+.pair-skin .pair-danger{color:#ffabb3;border-color:#e4748088}
+
+/* 상단 이미지·타이포 깊이감 (포인터 시차) */
+.pair-skin .hero-cover img{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);translate:calc(var(--depth-x,0px) * -1) calc(var(--depth-y,0px) * -1);transition:translate .22s ease-out}
+.pair-skin .cover-copy{translate:var(--depth-x,0px) var(--depth-y,0px);transition:translate .22s ease-out}
+@media(prefers-reduced-motion:reduce),(hover:none){.pair-skin .hero-cover img,.pair-skin .cover-copy{translate:none!important}}
+
+/* 캐치프레이즈의 줄바꿈(Enter) 반영 */
+.pair-skin :is(.cover-catch,.poster-catchphrase,.catch,.side-identity p){white-space:pre-line}
+
+/* 아주 좁은 화면: 두 말풍선이 겹치므로 SD 위에 쌓고 꼬리는 아래를 향하게 */
+@media(max-width:480px){
+.pair-skin .sd-bubble.left,.pair-skin .sd-bubble.right{position:relative;top:auto;left:auto;right:auto;margin:0 auto 8px;max-width:100%;text-align:center}
+.pair-skin .sd-bubble.left::after,.pair-skin .sd-bubble.right::after{top:100%;left:50%;right:auto;margin-left:-6px;border-color:var(--bubble-bg) transparent transparent}
+}
+
+/* 캐릭터 이름 굵게(800) + 사이드 프로필 간격 줄이기 */
+.pair-skin .character h2,.pair-skin .side-identity h2{font-weight:800}
+.pair-skin .side-identity{padding:12px 0 12px}
+.pair-skin .side-identity .side-code{display:block;line-height:1.3}
+.pair-skin .side-identity h2{line-height:1.25;margin:2px 0 6px}
+.pair-skin .side-identity p{line-height:1.55;margin:0}
+.pair-skin .character-facts{padding:10px 0}
+.pair-skin .character-facts>div{padding:2px 0;line-height:1.5}
+
+/* 앨범 탭 (구글 드라이브 카테고리 연동) */
+
+/* TRPG 로그: 룰은 뱃지로 (TRPG 게시판의 solid 뱃지와 같은 모양) */
+.pair-skin .log-top{display:flex;align-items:center;gap:8px;min-width:0}
+.pair-skin .log-top strong{min-width:0}
+.pair-skin .log-badge{flex:none;font:600 10px/1.2 var(--mono,monospace);letter-spacing:.14em;padding:4px 8px;background:var(--pt,#bcd7cc);color:var(--pt-ink,#111);border:1px solid var(--pt,#bcd7cc)}
+
+/* 탭 글자 굵게 */
+.pair-skin .pair-tabs button{font-weight:700;font-size:13px}
+.pair-skin .pair-tabs button.active{font-weight:800}
+
+/* 말풍선 글자 굵게 */
+.pair-skin .sd-bubble{font-weight:600}
+
+/* TRPG 로그: 스포일러 가림 · 잠금 표시 (TRPG 게시판과 동일) */
+.pair-skin .sp-text{filter:blur(5px);user-select:none;-webkit-user-select:none}
+.pair-skin .log-thumb.sp-blur img{filter:blur(12px) brightness(.7);transform:scale(1.2)}
+.pair-skin .log-lock{display:inline-flex;align-items:center;color:var(--dim)}
+
+/* 앨범: 큰 사진 + 작은 사진 혼합 (앨범 게시판과 같은 규칙) */
+
+/* 목록 포스터: SD를 하단 뱃지/D-day 구분선 쪽으로 조금 내림 (max-height 때문에 bottom 대신 translate 사용) */
+.pair-skin .pair-poster .poster-characters{translate:0 10px}
+@media(max-width:700px){.pair-skin .pair-poster .poster-characters{translate:0 8px}}
+@media(max-width:480px){.pair-skin .pair-poster .poster-characters{translate:0 6px}}
+
+/* 호버 시 밝아지는 효과는 배경에만: 포스터 전체에 filter를 걸면 SD까지 같이 밝아져요 (링크인 2인 포스터만 해당) */
+.pair-skin .pair-poster:hover{filter:none}
+.pair-skin a.pair-poster .poster-background{transition:transform .22s ease-out,filter .2s}
+.pair-skin a.pair-poster:hover .poster-background{filter:brightness(1.1)}
+
+/* 말풍선: 옆 카드로 삐져나오지 않게 SD 옆 남는 폭 안에서만 (+24px 여유 제거), 줄바꿈은 자연스럽게 */
+.pair-skin .sd-bubble{max-width:clamp(84px,calc(50% - var(--sdhalf,50px) - 12px),170px);word-break:keep-all;overflow-wrap:break-word}
+
+/* SD: 클릭하면 뽀용 + 말풍선, 마우스오버하면 그림이 아니라 테두리(윤곽)만 은은하게 발광 */
+.pair-skin .sd-stage{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.pair-skin .sd-stage .sd{transform-origin:50% 100%;transition:filter .25s ease;will-change:transform}
+.pair-skin .sd-stage:is(:hover,:focus-visible) .sd{filter:drop-shadow(0 0 1.5px var(--glow,#fff)) drop-shadow(0 0 5px var(--glow,#fff)) drop-shadow(0 0 12px color-mix(in srgb,var(--glow,#fff) 60%,transparent))}
+.pair-skin .sd-stage .sd.sd-pop{animation:sd-pop .62s cubic-bezier(.3,.6,.4,1)}
+@keyframes sd-pop{0%{transform:scale(1,1)}18%{transform:scale(1.12,.84)}42%{transform:translateY(-16px) scale(.93,1.08)}64%{transform:translateY(0) scale(1.08,.92)}82%{transform:scale(.98,1.03)}100%{transform:scale(1,1)}}
+.pair-skin .sd-bubble{opacity:0;transform:scale(.55);pointer-events:none;transition:opacity .18s ease,transform .32s cubic-bezier(.3,1.5,.5,1)}
+.pair-skin .sd-bubble.left{transform-origin:100% 18px}
+.pair-skin .sd-bubble.right{transform-origin:0 18px}
+.pair-skin .sd-stage.talking .sd-bubble{opacity:1;transform:scale(1)}
+@media(max-width:480px){.pair-skin .sd-bubble.left,.pair-skin .sd-bubble.right{transform-origin:50% 100%}}
+@media(prefers-reduced-motion:reduce){.pair-skin .sd-stage .sd.sd-pop{animation:none}.pair-skin .sd-bubble{transform:none}}
+
+/* 말풍선: 머리 위 중앙에 (칸 밖으로 조금 넘어가도 OK), 꼬리는 아래로 */
+.pair-skin .sd-stage .sd-bubble,.pair-skin .sd-stage .sd-bubble.left,.pair-skin .sd-stage .sd-bubble.right{position:absolute;top:auto!important;right:auto;left:var(--hx,50%);bottom:calc(100% - var(--ht,30px) + 12px);translate:-50% 0;margin:0;width:max-content;max-width:min(240px,90vw);text-align:center;z-index:30;transform-origin:50% 100%}
+.pair-skin .sd-stage .sd-bubble::after{top:100%;bottom:auto;left:50%;right:auto;margin-left:-6px;border-width:6px;border-style:solid;border-color:var(--bubble-bg) transparent transparent}
+
+/* SD 발끝 맞춤: 두 캐릭터 칸을 세로 가운데가 아니라 위쪽 기준으로 (아래 글 줄 수가 달라도 SD 높이가 같게) */
+.pair-skin .duo{align-items:start}
+.pair-skin .duo>:nth-child(2){align-self:center}
+
+/* 임시: 양옆 프로필 칸만 흰 종이 카드 (SD 가운데 칸은 원래대로 투명) — 되돌리려면 이 블록만 지우면 돼요 */
+.pair-skin .character-side{--ink:var(--pnk,#10162e);--dim:var(--m-fg-6b7595,#6b7595);--line:var(--m-bd-c9d3ea,#c9d3ea);--pair-panel:var(--m-bg-fff,#fff);--pt-text:color-mix(in srgb,var(--pt,#33aaa8) 55%,#10162e);margin-top:52px;padding:14px;background:var(--pbg,#f5f7fc);color:var(--pnk,#10162e);border:1px solid var(--m-bd-c9d3ea,#c9d3ea);border-radius:2px}
+.pair-skin .character-side :is(.side-identity h2,dd){color:var(--pt-text)}
+@media(max-width:700px){.pair-skin .character-side{margin-top:0}}
+
+/* 일본어(가나)·한자: Pretendard에 없는 글자는 Pretendard JP로 (글자 단위 폴백이라 한글/영문 모양은 그대로) */
+.pair-skin{font-family:'Pretendard Variable','Pretendard','Pretendard JP Variable','Malgun Gothic','Yu Gothic','Meiryo',sans-serif}
+
+/* 앨범 탭: 앨범 게시판(album/album.css)과 같은 카드·그리드·라이트박스를 그대로 써요. 뱃지 포인트색 = 페어 대표색(--pt) */
+
+/* 추가 탭(관계란·백스토리): 읽기 좋게 카드로 */
+.pair-skin .pair-tabs{flex-wrap:wrap}
+.pair-skin .pair-tabs button.pair-tab-add{padding:0 12px;font-size:18px;line-height:1;color:var(--dim)}
+.pair-skin .pair-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.pair-skin .pcard{background:var(--pair-panel);border:1px solid var(--line);padding:18px 20px}
+.pair-skin .pcard+.pcard{border-left:1px solid var(--line)}
+.pair-skin .pcard .label{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--poster-accent,var(--pt))}
+.pair-skin .pcard h3{font-size:14px;font-weight:700;margin:10px 0 6px}
+.pair-skin .pcard p{margin:8px 0 0;font-size:12px;line-height:1.85;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+
+/* 탭 추가(+): 다른 탭과 같은 높이·밑줄 기준에 맞춰 정렬 */
+.pair-skin .pair-tabs{align-items:stretch}
+.pair-skin .pair-tabs button.pair-tab-add{align-self:stretch;width:auto;min-height:46px;margin:0 0 -1px;padding:14px 4px;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:20px;font-weight:500;line-height:1;color:var(--ink);background:transparent}
+.pair-skin .pair-tabs button.pair-tab-add:hover{background:transparent;color:var(--poster-accent,var(--pt))}
+.pair-skin .field[hidden]{display:none}
+/* 글 로그: 1열 카드 + 편집 행 */
+.pair-skin .pair-cards.one{grid-template-columns:1fr}
+.pair-skin .pair-entry-rows{display:grid;gap:12px;margin:8px 0 12px}
+.pair-skin .pair-entry-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:12px;border:1px solid var(--line)}
+.pair-skin .pair-entry-fields{display:grid;gap:8px;min-width:0}
+.pair-skin .pair-entry-fields input,.pair-skin .pair-entry-fields textarea{margin:0;width:100%}
+.pair-skin .pair-entry-btns{display:grid;gap:6px}
+.pair-skin .pair-entry-btns .pair-clear{width:36px;height:36px;padding:0;margin:0;line-height:1}
+
+/* 필드 안의 select도 입력칸과 같은 폭·여백으로 (탭 추가 창 정렬) */
+.pair-skin .field select{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:2px;background:transparent}
+
+/* 스포일러: 가림 + 페이지 스타일 체크박스 + 일괄 보기 버튼 */
+.pair-skin .sp-hide{filter:blur(5px);user-select:none;-webkit-user-select:none}
+.pair-skin .pair-check{position:relative;display:inline-flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12px;color:var(--dim);cursor:pointer;user-select:none}
+.pair-skin .pair-check input{position:absolute;opacity:0;width:0;height:0;margin:0;padding:0;border:0}
+.pair-skin .pair-check-box{position:relative;flex:none;width:18px;height:18px;border:1px solid var(--line);background:transparent;transition:background .15s,border-color .15s}
+.pair-skin .pair-check:hover .pair-check-box{border-color:var(--ink)}
+.pair-skin .pair-check-box::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s}
+.pair-skin .pair-check input:checked+.pair-check-box{background:var(--ink);border-color:var(--ink)}
+.pair-skin .pair-check input:checked+.pair-check-box::after{transform:rotate(45deg) scale(1)}
+.pair-skin .pair-check input:focus-visible+.pair-check-box{outline:2px solid var(--pt,#9ac8e5);outline-offset:2px}
+.pair-skin .pair-sp-field .field{margin-bottom:4px}
+.pair-skin .pair-sp-field .pair-check{margin:0 0 12px}
+.pair-skin .pair-entry-fields .pair-check{margin:0}
+.pair-skin .pair-spoiler-btn{min-height:32px;padding:5px 12px;font-size:11px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.pair-skin .pair-spoiler-btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* 가려진 글은 항상 한 줄 (길이·줄 수가 단서가 되지 않게) */
+.pair-skin .sp-hide{white-space:nowrap!important;overflow:hidden;text-overflow:clip}
+
+/* SD 쪽 캐릭터 텍스트(이름·코드네임·캐치프레이즈)는 깊이감(시차) 이동을 받지 않음 */
+.pair-skin .character :is(h2,.catch,.char-meta){translate:none!important;transition:none}
+
+/* 3~5명: 프로필 카드를 본문 위에 한 줄로, 캐릭터 칸은 가로로 나열 */
+.pair-skin .pair-sides-row{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:16px;margin:0 0 22px;align-items:start}
+.pair-skin .pair-layout.multi-chars{display:block}
+.pair-skin .duo.multi{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 12px;padding-left:12px;padding-right:12px}
+.pair-skin .duo.multi .sd{width:min(100%,150px);height:auto;aspect-ratio:8/9}
+/* 칸이 좁아 말풍선이 겹치므로 SD 위에 쌓고 꼬리는 아래로 */
+.pair-skin .duo.multi .sd-bubble.left,.pair-skin .duo.multi .sd-bubble.right{position:relative;top:auto;left:auto;right:auto;margin:0 auto 8px;max-width:100%;text-align:center}
+.pair-skin .duo.multi .sd-bubble.left::after,.pair-skin .duo.multi .sd-bubble.right::after{top:100%;left:50%;right:auto;margin-left:-6px;border-color:var(--bubble-bg) transparent transparent}
+@media(max-width:900px){.pair-skin .pair-sides-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+
+.pair-skin .pair-sides-row .character-side{grid-area:auto!important}
+
+/* 일렬 카드의 두상은 너무 커지지 않게 */
+.pair-skin .pair-sides-row .portrait-upload{width:min(100%,150px)}
+
+/* 일렬 카드는 2인 레이아웃의 카드(margin-top 52px · padding 14px)를 그대로 써요 — 안쪽 여백(두상 위 14px)을 건드리지 않음 */
+
+/* '목록에만 표시' 체크박스는 캐릭터 수 옆(오른쪽 칸)에, 선택칸 높이에 맞춰 */
+.pair-skin .pair-count-check{align-self:end;margin:0 0 12px;min-height:36px;padding-top:0}
+
+/* AU 이름 · 한 줄 소개: 목록 포스터 같은 타이포 (굵은 기울임 + 포인트컬러 바) */
+.pair-skin .hero-top{align-items:flex-end;padding:22px 24px 0}
+.pair-skin .hero-top #world{display:inline-block;font-family:var(--pair-title-font,'Pretendard Variable','Malgun Gothic',sans-serif);font-size:clamp(28px,5.4vw,60px);line-height:1;font-weight:900;letter-spacing:-.07em;color:var(--poster-accent,var(--pt));transform:skewX(-7deg);transform-origin:left bottom;overflow-wrap:anywhere}
+.pair-skin .hero-top #world::before{content:'AU';display:block;margin:0 0 10px;font:600 10px/1 var(--mono,monospace);letter-spacing:.24em;color:var(--dim);transform:skewX(7deg);transform-origin:left bottom}
+
+
+/* 글꼴은 AU 이름·한 줄 소개(.hero-top / .hero-title)에만 적용해요 */
+.pair-skin .hero-top #world{
+  font-family:'S-Core Dream','Pretendard Variable','Malgun Gothic',sans-serif;
+  font-size:var(--nm);
+  font-weight:800;
+  letter-spacing:-.04em;
+  transform:none;
+}
+.pair-skin .hero-top #world::before{font-family:'Chakra Petch',var(--mono,monospace)}
+/* AU 이름 쪽 보조 캡션(AU 표시)은 모노 소문자 간격으로 */
+.pair-skin .hero-top #world::before{letter-spacing:.32em;transform:none}
+/* 좁은 화면: 관리자 버튼에 눌려 AU 이름이 글자마다 줄바꿈되지 않게 — 버튼이 아래 줄로 내려가요 */
+.pair-skin .hero-top{flex-wrap:wrap;gap:8px 12px}
+.pair-skin .hero-top #world{min-width:min(100%,7em);overflow-wrap:normal;word-break:keep-all}
+.pair-skin .hero-title{
+  --nm:clamp(34px,6.6vw,76px);
+  position:relative;
+  padding-bottom:24px;
+}
+.pair-skin .hero-title .hero-bottom{
+  position:absolute;
+  z-index:2;
+  --caption-inset:clamp(42px,8vw,112px);
+  inset-block-start:calc(42px + var(--nm)*.66);
+  inset-inline-start:var(--caption-inset);
+  max-inline-size:calc(100% - var(--caption-inset) - 24px);
+  padding:0;
+  border:0;
+  background:none;
+  text-align:start;
+}
+.pair-skin .hero-title .hero-bottom #relation{
+  display:inline-block;
+  box-sizing:border-box;
+  max-width:min(100%,52ch);
+  color:var(--ink);
+  font:400 clamp(16px,2.5vw,32px)/1.15 'Neurimbo Gothic','Pretendard Variable','Malgun Gothic',sans-serif;
+  text-shadow:0 1px 2px var(--bg,#050714),0 2px 5px var(--bg,#050714);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+
+/* 목록 포스터 옆 영문명 라벨: 글자별로 폰트를 맞춰요 — 로마자는 Notable, 일본어(가나·한자)는 Dela Gothic One, 한글은 Pretendard로 자동 대체돼요. */
+.pair-skin .poster-side-label{font-family:'Notable','Dela Gothic One','Pretendard Variable','Pretendard JP Variable','Yu Gothic','Hiragino Sans','Malgun Gothic',sans-serif;font-style:normal;font-weight:400;letter-spacing:.08em;text-transform:uppercase;font-synthesis:none;line-height:1.05;display:inline;padding:4px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}   /* 인라인 + clone: 두 줄이 되어도 줄마다 글자 폭만큼만 배경이 깔려요 */

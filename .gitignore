@@ -1,0 +1,27 @@
+# 민감정보 / 로컬 전용 — 절대 커밋 금지
+api/config.php
+data/*
+!data/.htaccess
+uploads/*
+!uploads/.htaccess
+*.sqlite
+*.log
+local-admin.txt
+.env
+.env.*
+
+# 개발 부산물
+dist/
+_deploy/
+_upload/
+_upload_now/
+tools/php/
+tools/php.zip
+docs/shots/
+
+# 비공개 테마 (배포 ZIP에서도 제외됨)
+themes/space-oddity/
+
+# 파이썬 부산물
+__pycache__/
+*.pyc

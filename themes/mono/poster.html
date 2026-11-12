@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAKKU HOME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="poster.css">
+<link rel="stylesheet" href="home.css?v=2">
+<link rel="stylesheet" href="../../assets/mono.css?v=2">
+<link rel="stylesheet" href="../../assets/editor.css">
+<link rel="stylesheet" href="../../skins/content.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="grid" aria-hidden="true"></div>
+
+<div class="frame" aria-hidden="true"><i class="tk t"></i><i class="tk b"></i></div>
+
+<header class="nav">
+  <span class="logo">◢ WAKKU</span>
+  <nav><span>HOME</span><a href="../../board/index.html">BOARD</a><a href="../../guestbook/index.html">GUESTBOOK</a><span>ALBUM</span></nav>
+</header>
+
+<p class="vert" aria-hidden="true">SECTOR 7G &nbsp;/&nbsp; EQUILIBRIUM MAP &nbsp;/&nbsp; 5 POINTS</p>
+
+<div id="sticker-stage" class="sticker-stage" aria-label="메인 스티커"></div>
+<div class="home-bottom">
+  <section class="poster">
+    <h1>MONO</h1>
+    <p class="sub">나만의 홈페이지에 오신 것을 환영해요.</p>
+    <a id="intro-open" class="intro-link" href="intro.html" aria-haspopup="dialog" aria-controls="intro-panel" aria-expanded="false"><span>INTRO</span><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 56 54 10M8 10h46v46"/></svg></a>
+  </section>
+  <aside class="recent" aria-labelledby="recent-title">
+    <div class="banner-dock">
+<dialog id="banner-panel" class="home-dialog" aria-labelledby="banner-title">
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>
+  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+  <div id="banner-list" class="banner-list"></div>
+  <form id="banner-form" class="hud-form" hidden>
+    <h3>배너 추가</h3>
+    <label>배너 이미지 링크<input name="image_url" type="url" placeholder="https://…/banner.png" maxlength="2048" required></label>
+    <label>홈페이지 링크<input name="site_url" type="url" placeholder="https://…" maxlength="2048" required></label>
+    <label>배너 유저 이름<input name="name" maxlength="80" required></label>
+    <button type="submit">배너 추가</button>
+  </form>
+  <p id="banner-status" role="status"></p>
+</dialog>
+      <button id="banner-open" class="intro-link banner-trigger" type="button" aria-haspopup="dialog" aria-controls="banner-panel" aria-expanded="false"><span>BANNER</span><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V8M10 30 32 8l22 22"/></svg></button>
+    </div>
+    <h2 id="recent-title">RECENT SIGNALS <span>최근 글</span></h2>
+    <div id="recent-list"><p class="home-muted">최근 글을 불러오는 중…</p></div>
+  </aside>
+</div>
+<dialog id="intro-panel" class="home-dialog intro-panel" aria-labelledby="intro-dialog-title">
+  <div class="dialog-head"><h2>INTRO <span>자기소개</span></h2><button type="button" data-close-intro aria-label="소개 닫기">닫기 <span aria-hidden="true">×</span></button></div>
+  <div class="paper"><article class="post">
+    <header><span class="kind k-html">INTRO</span><h2 id="intro-dialog-title">INTRO</h2><p class="meta">WAKKU HOME · 자기소개</p></header>
+    <div id="intro-dialog-body" class="intro-body"></div>
+    <footer class="bar"><a class="btn" href="intro.html">전체 페이지로 보기 ↗</a><span class="grp"><a id="intro-dialog-edit" class="btn" href="../../admin/#pages" hidden>EDIT</a></span></footer>
+  </article></div>
+</dialog>
+<button id="decorate" class="decorate" type="button" hidden>메인 꾸미기</button>
+<section id="sticker-tools" class="sticker-tools" aria-label="스티커 편집" hidden>
+  <div class="tool-row"><strong>STICKERS</strong><label>편집 화면<select id="sticker-layout"><option value="desktop">PC</option><option value="mobile">모바일</option></select></label><button id="sticker-upload" type="button">이미지 추가</button><input id="sticker-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></div>
+  <p>스티커를 선택해 이동하거나 모서리를 드래그하세요. 위쪽 동그란 손잡이로 회전(Shift: 15° 단위), 방향키로 이동, [ ] 키로 회전해요. 배경 보정은 메인 배경 색을 이미지 위에 옅게 입혀 줘요.</p>
+  <div class="tool-row"><label>크기 <input id="sticker-size" type="range" min="2" max="80" step="0.5" disabled></label><label>회전 <input id="sticker-rotate" type="range" min="-180" max="180" step="1" disabled></label><label>배경 보정 <input id="sticker-tint" type="range" min="0" max="100" step="1" disabled></label><button id="sticker-front" type="button" disabled>맨 앞으로</button><button id="sticker-delete" type="button" disabled>선택 삭제</button><button id="sticker-save" type="button">저장</button><button id="sticker-cancel" type="button">취소</button></div>
+  <p id="sticker-status" role="status"></p>
+</section>
+
+<section id="bg-tools" class="sticker-tools bg-tools" aria-label="배경 꾸미기" hidden>
+  <div class="tool-row"><strong>BACKGROUND</strong><button id="bg-reset" type="button">기본값</button><button id="bg-save" type="button">배경 저장</button></div>
+  <fieldset><legend>성운 그라데이션</legend><label>색조 <input id="bg-hue" type="range" min="-180" max="180" step="1"></label><label>채도 <input id="bg-sat" type="range" min="0" max="200" step="1"></label><label>밝기 <input id="bg-bri" type="range" min="0" max="200" step="1"></label><label>투명도 <input id="bg-op" type="range" min="0" max="100" step="1"></label></fieldset>
+  <fieldset><legend>별 · 행성 · 혜성</legend><label>별 밝기 <input id="bg-star" type="range" min="0" max="100" step="1"></label><label>별 개수 <input id="bg-starn" type="range" min="0" max="100" step="1"></label><label>행성 투명도 <input id="bg-planet" type="range" min="0" max="100" step="1"></label><label>혜성 빈도 <input id="bg-comet" type="range" min="0" max="200" step="1"></label></fieldset>
+  <fieldset><legend>행성 색</legend><label>큰 행성 <input id="bg-pl1" type="color" value="#96c8ff"></label><label>중간 행성 <input id="bg-pl2" type="color" value="#78aaff"></label><label>작은 행성 <input id="bg-pl3" type="color" value="#33fff8"></label></fieldset>
+  <p>스티커와 따로 저장돼요. 바꾼 값은 모든 페이지의 배경에 똑같이 적용됩니다. (스티커 패널의 저장을 눌러도 함께 저장돼요.)</p>
+  <p id="bg-status" role="status"></p>
+</section>
+
+<script src="../space-oddity/poster.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

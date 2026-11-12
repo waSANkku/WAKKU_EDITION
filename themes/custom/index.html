@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAKKU HOME</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../mono/home.css">
+<link rel="stylesheet" href="custom.css">
+</head>
+<body class="ct">
+<!-- 테마 스튜디오로 만든 "내 테마" 화면. 내용은 전부 테마 JSON(render.js)에서 그려요. -->
+<canvas id="sky" aria-hidden="true" hidden></canvas>
+<header class="nav"><a class="logo" href="../../">◢ WAKKU</a><nav></nav></header>
+<div id="ct-stage" class="ct-stage" role="main" aria-label="메인 화면"></div>
+<script src="../../assets/site.js"></script>
+<script src="render.js?v=20261112-multi"></script>
+<div class="banner-dock custom-banner-dock">
+<dialog id="banner-panel" class="home-dialog" aria-labelledby="banner-title">
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>
+  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+  <div id="banner-list" class="banner-list"></div>
+  <form id="banner-form" class="hud-form" hidden>
+    <h3>배너 추가</h3>
+    <label>배너 이미지 링크<input name="image_url" type="url" placeholder="https://…/banner.png" maxlength="2048" required></label>
+    <label>홈페이지 링크<input name="site_url" type="url" placeholder="https://…" maxlength="2048" required></label>
+    <label>배너 유저 이름<input name="name" maxlength="80" required></label>
+    <button type="submit">배너 추가</button>
+  </form>
+  <p id="banner-status" role="status"></p>
+</dialog>
+<button id="banner-open" class="intro-link banner-trigger" type="button" aria-haspopup="dialog" aria-controls="banner-panel" aria-expanded="false">BANNER <span aria-hidden="true">↑</span></button>
+</div>
+<script src="banners.js"></script>
+</body>
+</html>

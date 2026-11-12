@@ -1,0 +1,129 @@
+/* 앨범: 카테고리 칩 + 메이슨리 그리드 + 라이트박스. 각진 모서리·푸른 톤 규칙을 지켜요. */
+.album-cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.album-chip{font:500 12px var(--mono);letter-spacing:.08em;color:var(--dim);background:var(--m-bg-rgba-8-12-30-55,rgba(8,12,30,.55));border:1px solid var(--line);padding:8px 14px;cursor:pointer;transition:.2s}
+.album-chip small{margin-left:6px;opacity:.7;font-size:10px}
+.album-chip:hover{color:var(--ink);border-color:var(--m-bd-rgba-255-255-255-45,rgba(255,255,255,.45))}
+.album-chip.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+.album-chip:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+#list-status:empty{display:none}
+#list-status{color:var(--dim);padding:40px 0;text-align:center}
+
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:dense;gap:14px}   /* 큰 사진(.big)은 2×2칸, 나머지는 정사각형 타일 */
+.album-card{display:block;position:relative;width:100%;aspect-ratio:1;margin:0;padding:0;border:1px solid var(--line);background:var(--m-bg-rgba-6-9-24-7,rgba(6,9,24,.7));cursor:pointer;overflow:hidden;text-align:left;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.album-card:hover{border-color:var(--m-bd-rgba-255-255-255-55,rgba(255,255,255,.55));box-shadow:0 0 18px rgba(160,200,255,.25)}
+.album-card:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+.album-card img{display:block;width:100%;height:100%;object-fit:cover}
+.album-card.big{grid-column:span 2;grid-row:span 2}
+.album-card .ph{height:100%;width:100%;background:var(--m-bg-rgba-120-170-255-06,rgba(120,170,255,.06));display:block;overflow:hidden}
+/* 카드 제목: TRPG 카드(.cd-info h4)와 같은 굵기·자간·그림자, 마우스를 올리면 보여요(두 줄까지). 글자색은 테마와 상관없이 흰색 */
+.album-card .cap{position:absolute;left:0;right:0;bottom:0;padding:38px 14px 13px;font:700 17px/1.3 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.025em;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);   /* 배경이 고정된 어두운 그라데이션이라 테마(--ink·--m-fg-fff)를 따르지 않고 흰색 고정 */
+  background:linear-gradient(transparent,rgba(3,5,14,.9));opacity:0;transition:opacity .2s;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.album-card:hover .cap,.album-card:focus-visible .cap{opacity:1}
+.album-card.spoiler img{filter:blur(16px) saturate(.5);transform:scale(1.25)}
+.album-card .tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 10px var(--mono);letter-spacing:.16em;color:var(--m-fg-fff,#fff);background:var(--m-bg-rgba-5-7-20-8,rgba(5,7,20,.8));border:1px solid var(--pt2,#7aa5ff);padding:6px 10px;white-space:nowrap}
+.album-card .broken{display:grid;place-items:center;height:100%;color:var(--dim);font:400 11px var(--mono);padding:10px;text-align:center}
+/* 뱃지: TRPG 목록 스킨(.tp-badge)과 같은 모양. 왼쪽 = 카테고리, 오른쪽 = 장수·PDF */
+.album-badges{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:8px;pointer-events:none}
+.album-badges .r{display:flex;gap:6px;flex:none}
+.album-badge{display:inline-flex;align-items:center;min-width:0;font:600 10px/1.2 var(--mono);letter-spacing:.14em;padding:4px 8px;color:var(--pt,#33fff8);border:1px solid currentColor;background:var(--m-bg-rgba-5-8-24-6,rgba(5,8,24,.6));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.album-badge.solid{background:var(--pt,#33fff8);color:var(--m-fg-05060f,#05060f);border-color:var(--pt,#33fff8)}
+/* 여러 장 묶음: 카드 뒤에 한두 장이 더 있는 것처럼 겹쳐 보여요(TRPG 캠페인 카드와 같은 아이디어) */
+.album-grid{padding-right:14px}
+.album-card.stack{box-shadow:6px 6px 0 -1px var(--m-bg-rgba-6-9-24-95,rgba(6,9,24,.95)),6px 6px 0 0 var(--line),12px 12px 0 -1px var(--m-bg-rgba-6-9-24-95,rgba(6,9,24,.95)),12px 12px 0 0 var(--line)}
+.album-card.stack:hover{box-shadow:6px 6px 0 -1px var(--m-bg-rgba-6-9-24-95,rgba(6,9,24,.95)),6px 6px 0 0 var(--m-bd-rgba-255-255-255-55,rgba(255,255,255,.55)),12px 12px 0 -1px var(--m-bg-rgba-6-9-24-95,rgba(6,9,24,.95)),12px 12px 0 0 var(--line),0 0 18px rgba(160,200,255,.25)}
+
+/* 업로드 폼 (관리자) */
+.album-form{display:grid;grid-template-columns:200px 1fr;gap:18px;margin:0 0 26px;padding:16px;border:1px solid var(--line);background:var(--m-bg-rgba-8-12-30-55,rgba(8,12,30,.55))}
+.album-form[hidden]{display:none}
+.album-drop{position:relative;aspect-ratio:1;border:1px dashed var(--m-bd-rgba-160-175-255-4,rgba(160,175,255,.4));background:var(--m-bg-rgba-6-9-24-6,rgba(6,9,24,.6));color:var(--dim);cursor:pointer;padding:0;overflow:hidden;display:grid;place-items:center}
+.album-drop:hover,.album-drop.over{border-color:var(--pt,#33fff8);color:var(--ink)}
+.album-drop:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+.album-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.album-drop span{font:400 12px/1.6 'Pretendard Variable',sans-serif;padding:10px;text-align:center}
+.album-drop small{display:block;margin-top:6px;font:400 10px var(--mono);letter-spacing:.1em;opacity:.7}
+.album-drop.has span{display:none}
+.album-drop-count{position:absolute;right:8px;bottom:8px;font:600 11px var(--mono);letter-spacing:.1em;padding:4px 8px;color:var(--m-fg-05060f,#05060f);background:var(--pt,#33fff8)}
+.album-drop-count[hidden]{display:none}
+.album-fields{display:flex;flex-direction:column;gap:12px;min-width:0}
+.album-fields label{display:flex;flex-direction:column;gap:6px;font:500 11px var(--mono);letter-spacing:.1em;color:var(--dim)}
+.album-fields .in,.lb-edit .in{width:100%;background:var(--m-bg-rgba-6-9-24-8,rgba(6,9,24,.8));color:var(--ink);border:1px solid var(--line);padding:9px 11px;font:400 14px 'Pretendard Variable',sans-serif;border-radius:0}
+.album-fields .in:focus,.lb-edit .in:focus{outline:2px solid var(--pt2,#7aa5ff);outline-offset:1px}
+label.album-check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font:400 13px 'Pretendard Variable',sans-serif;letter-spacing:0}
+.album-submit{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#f-status{font:400 12px var(--mono);color:var(--dim)}#f-status.err{color:var(--m-fg-ff9db1,#ff9db1)}
+@media(max-width:640px){.album-form{grid-template-columns:1fr}.album-drop{aspect-ratio:16/9}.wrap{padding-left:20px;padding-right:20px}}
+
+/* 라이트박스 */
+.lb{position:fixed;inset:0;z-index:40;background:var(--m-bg-rgba-3-5-14-94,rgba(3,5,14,.94));display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:20px calc(20px + var(--ruler-space,34px)) 20px 24px;overscroll-behavior:contain}
+.lb[hidden]{display:none}
+.lb-main{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.lb-fig{position:relative;margin:0;flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lb-pdf{width:min(980px,100%);height:100%;border:1px solid var(--line);background:var(--m-bg-rgba-6-9-24-7,rgba(6,9,24,.7))}
+.lb-pdf[hidden],.lb-fig img[hidden]{display:none}
+.lb-strip{flex:none;display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:2px}
+.lb-strip[hidden]{display:none}
+.lb-strip button{position:relative;flex:none;width:58px;height:58px;padding:0;border:1px solid var(--line);background:var(--m-bg-rgba-6-9-24-7,rgba(6,9,24,.7));cursor:pointer;overflow:hidden;opacity:.7}
+.lb-strip button:hover,.lb-strip button.on{opacity:1;border-color:var(--pt,#33fff8)}
+.lb-strip button:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+.lb-strip img{display:block;width:100%;height:100%;object-fit:cover}
+.lb-strip.spoiler img{filter:blur(8px);transform:scale(1.3)}
+.lb-strip .pdf{position:absolute;left:0;bottom:0;right:0;font:600 9px var(--mono);letter-spacing:.1em;text-align:center;color:var(--m-fg-05060f,#05060f);background:var(--pt,#33fff8)}
+.lb-fig img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border:1px solid var(--line);background:var(--m-bg-rgba-6-9-24-7,rgba(6,9,24,.7))}
+.lb-fig.spoiler img{filter:blur(22px) saturate(.5)}
+.lb-reveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid var(--pt2,#7aa5ff);background:var(--m-bg-rgba-5-7-20-9,rgba(5,7,20,.9));color:var(--m-fg-fff,#fff);font:600 12px var(--mono);letter-spacing:.1em;padding:10px 16px;cursor:pointer}
+.lb-reveal[hidden]{display:none}
+.lb-x,.lb-nav{border:1px solid var(--line);background:var(--m-bg-rgba-8-12-30-7,rgba(8,12,30,.7));color:var(--ink);cursor:pointer;font:400 22px/1 var(--mono)}
+.lb-x{box-sizing:border-box;flex:none;width:34px;height:30px;padding:0;font-size:14px}   /* 오른쪽 패널 머리줄 맨 끝(공유·수정·삭제 버튼 옆) */
+.lb-nav{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:44px;height:64px}
+.lb-prev{left:8px}.lb-next{right:8px}
+.lb-x:hover,.lb-nav:hover,.lb-reveal:hover{border-color:var(--pt,#33fff8);color:var(--pt,#33fff8)}
+.lb-x:focus-visible,.lb-nav:focus-visible,.lb-reveal:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+.lb-nav[hidden]{display:none}
+/* 오른쪽 패널: 위에 제목·카테고리·날짜와 공유·관리 버튼, 아래에 채팅처럼 댓글(작성창은 맨 아래) */
+.lb-side{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);background:var(--m-bg-rgba-8-12-30-7,rgba(8,12,30,.7))}
+.lb-info{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lb-head{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lb-head strong{font:700 19px/1.3 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.025em;color:var(--m-fg-fff,#fff);overflow-wrap:anywhere}   /* TRPG 스킨 제목(.cd-info h4 · .tp-phero h2)과 같은 굵기·자간, 어두운 패널 위라 흰색 고정 */
+.lb-head span{font:400 11px var(--mono);letter-spacing:.08em;color:var(--m-fg-fff,#fff)}
+.lb-tools{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lb-admin,.lb-share{display:flex;gap:6px;align-items:center}
+.lb-tools .btn{box-sizing:border-box;height:30px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;line-height:1;margin:0}
+.lb-share .btn.icon{width:34px;padding:0}
+.lb-share .btn.icon:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+.lb-edit{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.lb-edit[hidden]{display:none}
+.lb-edit .in{width:100%}
+.lb-edit-btns{display:flex;gap:6px}
+.lb-comments{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.lb-comments.comment-surface{margin:0;padding:10px 12px;border-top:0}
+.lb-comments h3{flex:none;font-size:14px;margin-bottom:6px}
+.lb-comments .comment-status,.lb-comments .pager{flex:none}
+.lb-comments .comment-list{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.lb-comments .comment-row{padding:12px 0}
+.lb-comments .blog-composer{flex:none;margin-top:10px}
+@media(max-width:900px){
+  .lb{display:block;overflow-y:auto;padding:56px 12px 14px}
+  .lb-main{height:72vh}
+  .lb-side{margin-top:12px}
+  .lb-comments{flex:none}
+  .lb-comments .comment-list{overflow:visible}
+  .lb-nav{width:36px;height:52px;background:var(--m-bg-rgba-8-12-30-5,rgba(8,12,30,.5))}
+  .lb-prev{left:4px}.lb-next{right:4px}
+  .lb-x{position:fixed;z-index:3;top:10px;right:12px;width:40px;height:40px;font-size:16px;background:var(--m-bg-rgba-8-12-30-7,rgba(8,12,30,.85))}   /* 패널이 아래로 내려가는 좁은 화면에서는 화면 모서리에 떠 있어야 해요 */
+}
+@media(prefers-reduced-motion:reduce){.album-card,.album-chip,.album-card .cap{transition:none}}
+
+/* 편집 모드: 목록에서 사진을 끌어 다른 글 위에 놓으면 합쳐져요 */
+body.editing .album-card{cursor:grab;outline:2px dashed var(--pt2,#7aa5ff);outline-offset:-2px}
+body.editing .album-card.dragging{opacity:.4}
+body.editing .album-card.target{outline-style:solid;outline-width:4px}
+body.editing .album-card{position:relative}
+.card-del{position:absolute;top:6px;right:6px;z-index:3;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:12px;cursor:pointer}
+.card-del:hover{background:#d33}
+body.editing .album-card.sel{outline:3px solid var(--pt2,#7aa5ff);outline-offset:-3px}
+body.editing .album-card.sel::after{content:'✓';position:absolute;left:8px;bottom:8px;z-index:3;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--pt2,#7aa5ff);color:#000;font-weight:700}
+.sel-bar{display:flex;align-items:center;gap:6px;margin:0 0 14px}.sel-bar b{margin-right:8px;font:500 12px var(--mono)}
+.card-big{position:absolute;top:6px;right:36px;z-index:3;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:13px;cursor:pointer}
+.card-big:hover{background:var(--pt2,#7aa5ff);color:#000}
+.album-catform{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}.album-catform .in{flex:1 1 160px;min-width:0}
+.album-row{display:flex;gap:6px}.album-row .in{flex:1;min-width:0}

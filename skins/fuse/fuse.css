@@ -1,0 +1,62 @@
+/* 후세터 스킨(방명록): 사진 올리기 패널과 스포일러 블러. 각진 모서리·푸른 톤 규칙을 지켜요. */
+.fuse-src{margin:0 16px;padding:12px 14px;background:var(--m-bg-f5f8fd,#f5f8fd);border:1px solid var(--m-bd-d5e0f1,#d5e0f1);display:flex;flex-direction:column;gap:10px}
+.fuse-src[hidden]{display:none}
+.fuse-src-tabs{display:flex;gap:0;flex-wrap:wrap}
+.fuse-src-tab{border:1px solid var(--m-bd-c6d3e8,#c6d3e8);background:var(--m-bg-fff,#fff);color:var(--m-fg-435775,#435775);padding:6px 12px;font:13px/1.4 'Pretendard Variable',sans-serif;cursor:pointer;margin-right:-1px}
+.fuse-src-tab.on{background:var(--pa-d,#24499b);border-color:var(--pa-d,#24499b);color:var(--m-fg-fff,#fff);position:relative}
+.fuse-src-tab:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
+.fuse-src-body{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.fuse-src-body[hidden]{display:none}
+.fuse-src-body .in{width:100%}
+.fuse-hint{color:var(--m-fg-60718d,#60718d);font-size:12px;line-height:1.5}
+.fuse-hint:empty{display:none}
+.fuse-link-prev img{display:block;max-width:100%;max-height:160px;border:1px solid var(--m-bd-d5e0f1,#d5e0f1);object-fit:contain}
+
+.blog-composer.fuse-top{margin:18px 0 24px}
+.fuse-badge{display:inline-block;vertical-align:middle;margin-left:8px;font:600 10px/1 var(--mono);letter-spacing:.08em;color:var(--m-fg-fff,#fff);background:var(--pa-d,#24499b);padding:4px 6px}
+.guest-content .activity-image>img{max-height:480px}
+
+.fuse-mask-toggle{display:inline-block;vertical-align:middle;margin-left:8px;border:1px solid var(--m-bd-c6d3e8,#c6d3e8);background:var(--m-bg-fff,#fff);color:var(--m-fg-435775,#435775);padding:3px 8px;font:500 11px/1.5 'Pretendard Variable',sans-serif;cursor:pointer}
+.fuse-mask-toggle[hidden]{display:none}
+.fuse-mask-toggle:hover{border-color:var(--pa-d,#315eb0);color:var(--pa-d,#24499b)}
+.fuse-mask-toggle:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
+/* 스포일러: 글과 사진을 흐리게 하고, 가운데 버튼으로 토글해요. */
+.fuse-spoiler{position:relative;min-height:56px}
+.fuse-spoiler:not(.revealed)>:not(.fuse-reveal):not(.fuse-mask-toggle){filter:blur(7px) saturate(.5);pointer-events:none;user-select:none;-webkit-user-select:none}
+.fuse-spoiler:not(.revealed){overflow:hidden}
+.fuse-reveal{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid var(--pa-d,#24499b);background:var(--m-bg-fff,#fff);color:var(--pa-d,#24499b);padding:8px 14px;font:600 13px/1.4 'Pretendard Variable',sans-serif;cursor:pointer;white-space:nowrap}
+.fuse-reveal:hover{background:var(--m-bg-edf2fb,#edf2fb)}
+.fuse-spoiler.revealed{padding-top:30px}
+.fuse-spoiler.revealed>.fuse-reveal{left:auto;right:0;top:0;transform:none;padding:4px 10px;font-size:12px;font-weight:500;border-color:var(--m-bd-c6d3e8,#c6d3e8);color:var(--m-fg-435775,#435775)}
+.fuse-reveal:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.fuse-spoiler>:not(.fuse-reveal){transition:filter .2s}}
+
+/* 가리는 동안 사진은 서버가 만든 48픽셀 블러본이라 원본이 화면에 없어요. 그 위에 CSS 블러를 한 번 더 걸어요. */
+.fuse-spoiler:not(.revealed) .activity-image.fuse-blurred{filter:blur(28px) saturate(.4);transform:scale(1.15);overflow:hidden}
+.fuse-spoiler:not(.revealed) .activity-image.fuse-blurred>img{width:min(100%,520px);aspect-ratio:960/504;max-height:none;object-fit:cover}
+.fuse-spoiler:not(.revealed){padding:6px 0}
+
+/* 접은 글 */
+.fuse-extra{margin-top:14px;border-top:1px dashed var(--m-bd-c6d3e8,#c6d3e8);padding-top:10px}
+.fuse-extra>summary{width:fit-content;cursor:pointer;color:var(--m-fg-435775,#435775);font:500 13px/1.5 'Pretendard Variable',sans-serif;padding:3px 0}
+.fuse-extra>summary:hover,.fuse-extra[open]>summary{color:var(--pa-d,#24499b)}
+.fuse-extra>summary:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:3px}
+.fuse-extra-body{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;color:var(--m-fg-253655,#253655);max-width:72ch}
+/* 본문 입력란과 접은 글 입력란 사이에 닉네임 줄 아래와 같은 구분선을 둬요. */
+.blog-composer .fuse-extra-field{display:block;margin:10px 0 0;padding:10px 12px 0;border-top:1px solid var(--m-bd-e0e7f2,#e0e7f2)}
+.fuse-extra-field textarea{width:100%;min-height:52px;resize:vertical}
+
+/* 비밀글 열람 비밀번호: 작성창의 입력 칸과 글 카드의 확인 줄 */
+.fuse-secret-pw,.fuse-unlock .in{background:var(--m-bg-fff,#fff);color:var(--m-fg-17233e,#17233e);border:1px solid var(--m-bd-c6d3e8,#c6d3e8);border-radius:0;box-shadow:none}
+.fuse-secret-pw:focus,.fuse-unlock .in:focus{border-color:var(--pa-d,#315eb0);outline:none}
+.fuse-secret-pw::placeholder,.fuse-unlock .in::placeholder{color:var(--m-fg-60718d,#60718d)}
+.fuse-secret-pw{width:150px;padding:4px 8px;font-size:13px}
+.fuse-secret-pw[hidden]{display:none}
+.fuse-unlock{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding:10px 12px;background:var(--m-bg-f5f8fd,#f5f8fd);border:1px solid var(--m-bd-d5e0f1,#d5e0f1)}
+.fuse-unlock-label{color:var(--m-fg-435775,#435775);font-size:13px;margin-right:4px}
+.fuse-unlock .in{width:160px;padding:4px 8px;font-size:13px}
+.fuse-unlock .fuse-hint{flex-basis:100%;margin:0}
+.fuse-photo-lock{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;width:min(100%,240px);aspect-ratio:4/3;border:1px dashed var(--m-bd-c6d3e8,#c6d3e8);background:var(--m-bg-f5f8fd,#f5f8fd);color:var(--m-fg-435775,#435775);font:500 13px/1.4 'Pretendard Variable',sans-serif;cursor:pointer}
+.fuse-photo-lock:hover{border-color:var(--pa-d,#315eb0);color:var(--pa-d,#24499b)}
+.fuse-photo-lock:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
+.fuse-photo-lock svg{width:14px;height:14px}

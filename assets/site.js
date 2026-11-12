@@ -1,0 +1,267 @@
+'use strict';
+// 공통 메뉴와 로그인 상태는 하위 폴더 설치 경로를 기준으로 연결해요.
+(() => {
+  const root = new URL('../', document.currentScript.src);
+  let studio = null;
+  try { studio = parent !== window && parent.WakkuStudioPreview?.(window); } catch { /* Separate origin. */ }
+  if (studio) {
+    window.WakkuThemeLock = true;
+    window.WakkuStudioDraft = studio.draft;
+    document.addEventListener('click', e => {
+      const a = e.target.closest?.('a[href]'); if (!a || e.defaultPrevented) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) { e.preventDefault(); return; }
+      const path = url.pathname.slice(root.pathname.length);
+      if (/^(admin|install|api)\//.test(path)) { e.preventDefault(); return; }
+      if (!path || path === 'index.php') {
+        const next = new URL(url.searchParams.get('p') || (studio.draft ? 'themes/custom/index.html?edit=1' : 'themes/mono/poster.html'), root);
+        if (next.origin !== root.origin || !next.pathname.startsWith(root.pathname)) { e.preventDefault(); return; }
+        if (studio.builtin) next.searchParams.set('look', studio.builtin);
+        next.searchParams.set('studio', '1');
+        e.preventDefault(); e.stopImmediatePropagation(); location.assign(next.href); return;
+      }
+      if (studio.builtin) url.searchParams.set('look', studio.builtin);
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+      url.searchParams.set('studio', '1');
+      e.preventDefault(); e.stopImmediatePropagation(); location.assign(url.href);
+    }, true);
+  }
+  // 배경 색감은 성운 그라데이션을 그리는 캔버스(poster.js·sky2.js·bg.js)가 매 프레임 읽어 가서, 별·행성은 건드리지 않아요.
+  const bgApply = b => { if (b) window.WakkuBgState = b; };
+  // 공통 색 토큰. 비어 있으면 CSS의 기본값(var 폴백)을 써요. 어두운 UI: pt·pt2·ink·bgc / 밝은 종이 카드: pa·pnk.
+  // 진한·연한 변형(-d/-l)과 rgb 값은 기준 색에서 계산해 같이 바꿔요.
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (h, to, r) => '#' + rgb(h).map((v, i) => Math.round(v + (to[i] - v) * r).toString(16).padStart(2, '0')).join('');
+  const BLACK = [0, 0, 0], WHITE = [255, 255, 255];
+  const TOKENS = { pt: ['--pt', { '-rgb': 1, '-d': h => mix(h, BLACK, .3), '-l': h => mix(h, WHITE, .4) }],
+    pt2: ['--pt2', { '-rgb': 1, '-l': h => mix(h, WHITE, .45) }], pa: ['--pa', { '-rgb': 1, '-d': h => mix(h, BLACK, .25) }],
+    pbg: ['--pbg', {}], pnk: ['--pnk', { '-rgb': 1, '2': h => mix(h, WHITE, .12) }], ink: ['--ink', {}], bgc: ['--bg', {}] };
+  const MONO = { pt: '#111111', pt2: '#555555', ink: '#111111', bgc: '#f2f1ed', pa: '#111111', pbg: '#ffffff', pnk: '#111111', pl1: '#111111', pl2: '#777777', pl3: '#bbbbbb' };
+  const colorApply = b => {
+    if (!b) return;
+    const st = document.documentElement.style;
+    for (const [k, [name, ext]] of Object.entries(TOKENS)) {
+      const on = /^#[0-9a-f]{6}$/i.test(b[k]);
+      if (on) st.setProperty(name, b[k]); else st.removeProperty(name);
+      for (const [suffix, fn] of Object.entries(ext)) {
+        if (!on) st.removeProperty(name + suffix); else st.setProperty(name + suffix, fn === 1 ? rgb(b[k]).join(',') : fn(b[k]));
+      }
+    }
+  };
+  const bgAll = b => { bgApply(b); colorApply(b); };
+  // WakkuThemeLock: 관리자 > 테마 꾸미기 미리보기가 걸어 두면, 서버에서 늦게 도착한 저장값이 임시 편집을 덮어쓰지 못해요.
+  window.WakkuBg = { apply: (b, force) => { if (!window.WakkuThemeLock || force) bgAll(b); } };
+  // 글자 꾸미기·FX(눈·벚꽃 등)는 theme.js가 맡아요. 서버 값(WakkuThemeData)이 먼저 오든 스크립트가 먼저 오든 한 번씩 적용돼요.
+  { const s = document.createElement('script'); s.src = new URL('theme.js', document.currentScript.src).href + new URL(document.currentScript.src).search; s.onload = () => { if (studio) window.WakkuTheme.apply(studio.draft); else if (!window.WakkuThemeLock) window.WakkuTheme.apply(window.WakkuThemeData); }; document.head.append(s); }
+  const monoCss = () => { if (!document.querySelector('link[href*="mono.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/mono.css', root).href })); };
+  try { bgAll(JSON.parse(localStorage.getItem('wakku-bg'))); } catch (e) { /* 저장값 없음 */ }
+  // MONO는 저장해 둔 값으로 먼저 입혀서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
+  try { if (localStorage.getItem('wakku-mono') === '1') { document.documentElement.classList.add('mono'); monoCss(); } } catch (e) { /* 저장값 없음 */ }
+  window.WakkuRoot = root;
+  // 뮤직 플레이어를 품은 껍데기(index.php)가 이 페이지를 iframe으로 띄워요. 단독으로 열리면 껍데기 안으로 보내고, 안에서는 현재 주소·제목·색을 껍데기에 알려요.
+  const rel = () => location.pathname.slice(root.pathname.length) + location.search + location.hash;
+  if (window.top === window.self) { location.replace(new URL('?p=' + encodeURIComponent(rel()), root)); return; }
+  const notify = () => {
+    const st = document.documentElement.style;
+    try { parent.postMessage({ wakkuNav: rel(), title: document.title, vars: ['--pt', '--pt-rgb', '--pt2', '--ink', '--bg'].map(k => [k, st.getPropertyValue(k)]) }, location.origin); } catch (e) { /* 껍데기 없음 */ }
+  };
+  addEventListener('hashchange', notify);
+  document.addEventListener('click', e => {   // 바깥 사이트 링크는 새 탭으로: iframe 안에서 열면 막히는 곳이 많고 음악도 끊겨요.
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && !a.target && a.origin !== location.origin && /^https?:$/.test(a.protocol)) { a.target = '_blank'; a.rel = 'noopener'; }
+  }, true);
+  // 메뉴 프리셋(top·top-icon·side·side-icon). html[data-nav]로 CSS가 배치를 바꾸고, 아이콘 프리셋일 때만 FontAwesome을 불러와요.
+  const NAVP = new URLSearchParams(location.search).get('navpreview');   // 관리자 > 사이트 설정의 메뉴 스타일 미리보기
+  const navApply = n => {
+    if (NAVP) n = NAVP;
+    n = ['top', 'top-icon', 'top-center', 'top-float', 'side', 'side-icon', 'side-right', 'bottom', 'bottom-text', 'float', 'float-right', 'editorial', 'index', 'dock', 'dock-text', 'drawer', 'command'].includes(n) ? n : 'top';
+    document.documentElement.dataset.nav = n;
+    if (!['top', 'top-center', 'side', 'side-right', 'editorial', 'index', 'bottom-text', 'dock-text', 'drawer'].includes(n) && !document.getElementById('fa-css')) {
+      const l = Object.assign(document.createElement('link'), { id: 'fa-css', rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css' });
+      document.head.append(l);
+    }
+    if (!NAVP && !studio) try { localStorage.setItem('wakku-nav', n); } catch (e) { /* 저장 불가 */ }
+  };
+  try { navApply(localStorage.getItem('wakku-nav')); } catch (e) { navApply('top'); }
+  // 메뉴 글자를 span.nl로 감싸 아이콘만 보기 프리셋에서 글자를 숨길 수 있게 해요.
+  const labelNodes = (menu, a) => {
+    if (menu.icon) {
+      const ic = document.createElement('span'); ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true');
+      ic.append(Object.assign(document.createElement('i'), { className: menu.icon }));
+      a.append(ic); a.classList.add('has-ic');
+    }
+    a.append(Object.assign(document.createElement('span'), { className: 'nl', textContent: menu.label }));
+    a.title = menu.label;
+  };
+  const queryKey = type => type === 'board' ? 'board' : type === 'calendar' ? 'calendar' : type === 'album' ? 'album' : 'book';
+  const header = document.querySelector('header.nav');
+  if (!header) return;
+  // 메뉴 검색 팔레트(command 프리셋): 메뉴 링크를 모아 입력으로 거르고, 방향키+Enter로 이동해요.
+  let cmd = null;
+  const cmdClose = () => { if (cmd) { cmd.remove(); cmd = null; } };
+  const cmdOpen = () => {
+    if (cmd) return;
+    const items = [...header.querySelectorAll('nav a')];
+    cmd = document.createElement('div'); cmd.className = 'cmd';
+    const panel = document.createElement('div'); panel.className = 'cmd-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '메뉴 검색');
+    const input = document.createElement('input'); input.placeholder = '이동할 메뉴를 입력하세요'; input.setAttribute('aria-label', '메뉴 검색');
+    const list = document.createElement('div'); list.className = 'cmd-list';
+    let rows = [], sel = 0;
+    const mark = () => rows.forEach((r, i) => r.classList.toggle('on', i === sel));
+    const render = q => {
+      const k = q.trim().toLowerCase();
+      rows = items.filter(a => a.title.toLowerCase().includes(k)).map(a => {
+        const r = document.createElement('a'); r.href = a.href; r.append(...[...a.childNodes].map(n => n.cloneNode(true))); return r;
+      });
+      sel = 0; list.replaceChildren(...rows); mark();
+    };
+    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (rows.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; mark(); rows[sel].scrollIntoView({ block: 'nearest' }); }
+      } else if (e.key === 'Enter' && rows[sel]) location.href = rows[sel].href;
+    });
+    cmd.addEventListener('mousedown', e => { if (e.target === cmd) cmdClose(); });
+    panel.append(input, list); cmd.append(panel); document.body.append(cmd); render(''); input.focus();
+  };
+  // 유동형 프리셋의 열기 버튼. 다른 프리셋에서는 CSS가 숨겨요.
+  const fab = document.createElement('button'); fab.type = 'button'; fab.className = 'nav-fab'; fab.setAttribute('aria-label', '메뉴 열기'); fab.setAttribute('aria-expanded', 'false');
+  fab.textContent = '☰';
+  const fabSet = open => { header.classList.toggle('fab-open', open); fab.setAttribute('aria-expanded', String(open)); fab.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기'); fab.textContent = open ? '✕' : '☰'; };
+  fab.addEventListener('click', () => { if (document.documentElement.dataset.nav === 'command') cmdOpen(); else fabSet(!header.classList.contains('fab-open')); });
+  document.addEventListener('click', e => { if (!header.contains(e.target) || e.target === header) fabSet(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { fabSet(false); cmdClose(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && document.documentElement.dataset.nav === 'command') { e.preventDefault(); cmdOpen(); }
+  });
+  header.prepend(fab);
+  const account = document.createElement('div'); account.className = 'site-account';
+  const login = document.createElement('a'); login.href = new URL('admin/', root); login.textContent = '로그인';
+  account.append(login); header.append(account);
+  async function read(route) {
+    const response = await fetch(new URL('api/index.php?r=' + route, root), { credentials: 'same-origin' });
+    const out = await response.json();
+    if (!response.ok || !out.success) throw new Error(out.error || '메뉴를 불러오지 못했어요.');
+    return out.data;
+  }
+  const ready = () => { document.documentElement.classList.add('site-ready'); notify(); };
+  function applySite(data) {
+    if (studio) data = { ...data, theme: studio.draft, bg: studio.bg || data.bg };
+    const { site, boards, menus } = data;
+    navApply(site.nav);
+    window.WakkuThemeData = data.theme;
+    // MONO 테마: C(포스터) 구성 그대로, 색만 흑백으로. 관리자 색감 값 대신 이 팔레트를 써요.
+    const look = new URLSearchParams(location.search).get('look');   // 테마 스튜디오 미리보기: ?look=c|m
+    const mono = studio ? studio.builtin === 'm' : look ? look === 'm' : new URLSearchParams(location.search).has('edit') ? false : site.home === 'm';
+    document.documentElement.classList.toggle('mono', mono);
+    if (mono) data.bg = { ...data.bg, ...MONO };
+    if (look) data.theme = null;   // 기본 테마 미리보기에는 내 테마 색·FX를 입히지 않아요
+    if (!look && !studio) try { localStorage.setItem('wakku-mono', mono ? '1' : '0'); } catch (e) { /* 저장 불가 */ }
+    if (mono) monoCss();
+    if (studio?.builtin) bgAll(data.bg);
+    if (studio?.draft) window.WakkuTheme?.apply(studio.draft);
+    if (!window.WakkuThemeLock) { bgAll(data.bg); window.WakkuTheme?.apply(data.theme); try { localStorage.setItem('wakku-bg', JSON.stringify(data.bg)); } catch (e) { /* 저장 불가 */ } }
+    document.querySelectorAll('.logo').forEach(el => { el.textContent = site.title; if (el.tagName === 'A') el.href = root; });
+    document.title = site.title;
+    if (site.favicon) {
+      let ic = document.querySelector('link[rel~="icon"]');
+      if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.append(ic); }
+      ic.href = new URL(site.favicon, root);
+    }
+    if (site.cursor) {
+      let cs = document.getElementById('site-cursor');
+      if (!cs) { cs = document.createElement('style'); cs.id = 'site-cursor'; document.head.append(cs); }
+      const u = 'url("' + new URL(site.cursor, root) + '")';
+      cs.textContent = `html,body{cursor:${u} 0 0,auto}a,button,select,summary,label,[role=button]{cursor:${u} 0 0,pointer}`;
+    }
+    const nav = header.querySelector('nav');
+    if (nav) {
+      nav.replaceChildren();
+      // 메뉴 항목 하나를 링크로 만들어요. 연결된 공간이 없으면(삭제·비활성) null.
+      const link = menu => {
+        const board = boards.find(b => 'board:' + b.id === menu.target);
+        const pg = menu.target.startsWith('page:') ? (data.pages || []).find(p => 'page:' + p.slug === menu.target) : null;
+        if (menu.target !== 'home' && !board && !pg) return null;
+        const a = document.createElement('a'); labelNodes(menu, a);
+        a.href = new URL(menu.target === 'home' ? './' : pg ? (pg.slug === 'intro' ? 'themes/mono/intro.html' : 'themes/mono/intro.html?page=' + encodeURIComponent(pg.slug)) : `${board.type}/?${queryKey(board.type)}=${encodeURIComponent(board.slug)}`, root);
+        if (board && location.pathname.includes('/' + board.type + '/') && (new URLSearchParams(location.search).get(queryKey(board.type)) || board.type) === board.slug) {
+          a.className = 'cur'; a.setAttribute('aria-current', 'page');
+        }
+        return a;
+      };
+      // 묶음(드롭다운): 누르거나 마우스를 올리면 하위 메뉴가 펼쳐져요. 보여줄 하위 메뉴가 없으면 묶음도 숨겨요.
+      const group = (menu, children) => {
+        const wrap = document.createElement('div'); wrap.className = 'nav-group';
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-group-btn';
+        btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+        labelNodes(menu, btn);
+        btn.append(Object.assign(document.createElement('i'), { textContent: '▾' }));
+        const sub = document.createElement('div'); sub.className = 'nav-sub';
+        sub.append(...children);
+        if (children.some(a => a.classList.contains('cur'))) btn.classList.add('cur');
+        const set = open => { wrap.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+        btn.addEventListener('click', () => set(!wrap.classList.contains('open')));
+        wrap.addEventListener('mouseenter', () => set(true));
+        wrap.addEventListener('mouseleave', () => set(false));
+        wrap.addEventListener('focusout', e => { if (!wrap.contains(e.relatedTarget)) set(false); });
+        wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); btn.focus(); } });
+        document.addEventListener('click', e => { if (!wrap.contains(e.target)) set(false); });
+        wrap.append(btn, sub);
+        return wrap;
+      };
+      for (const menu of menus.filter(m => !+m.parent_id)) {
+        if (menu.target === 'group') {
+          const kids = menus.filter(m => +m.parent_id === +menu.id).map(link).filter(Boolean);
+          if (kids.length) nav.append(group(menu, kids));
+        } else {
+          const a = link(menu); if (a) nav.append(a);
+        }
+      }
+    }
+    const type = location.pathname.includes('/guestbook/') ? 'guestbook' : location.pathname.includes('/board/') ? 'board' : location.pathname.includes('/calendar/') ? 'calendar' : location.pathname.includes('/album/') ? 'album' : null;
+    if (type) {
+      const slug = new URLSearchParams(location.search).get(queryKey(type)) || type;
+      const board = boards.find(b => b.type === type && b.slug === slug);
+      if (board) {
+        document.querySelector('.head h1').textContent = board.title;
+        if (board.label) document.querySelector('.crumb').textContent = board.label;   // 관리자에서 정한 작은 글자
+        document.body.dataset.skin = board.skin;
+        document.title = board.title + ' · ' + site.title;
+        if (type === 'guestbook' && board.write_policy === 'admin') {   // 로그인 확인 전까지 숨겨둬요.
+          document.getElementById('guest-form').hidden = true;
+        }
+      }
+    }
+  }
+  function applyUser(user) {
+    if (!user.admin) return;
+    const nav = header.querySelector('nav');
+    if (nav) { const admin = document.createElement('a'); admin.href = new URL('admin/', root); labelNodes({ label: '관리', icon: 'fa-solid fa-gear' }, admin); nav.append(admin); }
+    const form = document.getElementById('guest-form'); if (form) form.hidden = false;
+      const logout = document.createElement('button'); logout.type = 'button'; logout.textContent = '로그아웃';
+      const status = document.createElement('span'); status.className = 'account-status'; status.setAttribute('role', 'status');
+      logout.addEventListener('click', async () => {
+        logout.disabled = true;
+        try {
+          const response = await fetch(new URL('api/index.php?r=logout', root), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': user.csrf } });
+          const out = await response.json();
+          if (!response.ok || !out.success) throw new Error(out.error || '로그아웃에 실패했어요.');
+          location.reload();
+        } catch (error) { status.textContent = error.message; logout.disabled = false; }
+      });
+      account.replaceChildren(logout, status);
+  }
+  // 서버가 page.php로 데이터를 미리 넣어주면(WakkuBoot) 깜빡임 없이 바로 그려요. 없으면 API로 받아와요.
+  const boot = window.WakkuBoot;
+  if (boot) { applySite(boot); ready(); }
+  Promise.all([boot || read('site'), read('me')]).then(([data, user]) => {
+    if (!boot) { applySite(data); ready(); }
+    applyUser(user);
+  }).catch(() => {
+    ready();
+    if (boot) return;
+    const nav = header.querySelector('nav');
+    if (nav) { const msg = document.createElement('span'); msg.textContent = '메뉴를 불러오지 못했어요. 새로고침해 주세요.'; nav.replaceChildren(msg); }
+  });
+})();

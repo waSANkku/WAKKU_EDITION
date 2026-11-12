@@ -1,0 +1,91 @@
+/* 내 테마 화면: 한 화면 고정 무대 위에 레이어를 % 좌표로 배치해요. */
+html,body{height:100%;overflow:hidden}
+.ct-stage{position:fixed;inset:0;z-index:5;overflow:hidden}
+.ct-nonav .nav{display:none}
+.ly{position:absolute;transform-origin:50% 50%}
+.ly-p,.ly-a{width:100%}
+.ly img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.ct-banner-element #banner-open{display:none}
+.ly-banner{display:block;width:100%;padding:.5em .8em;border:1px solid currentColor;color:var(--ink);background:transparent;cursor:pointer;font:inherit;box-sizing:border-box}
+.ly-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink,#e8ecff)}
+.ly a{color:inherit;text-decoration:none;display:block}
+.ly-recent{color:var(--ink,#e8ecff)}
+.ly-recent a{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:.7em;align-items:baseline;padding:.5em 0;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.ly-recent a:hover .rc-label{color:var(--pt,#33fff8)}
+.ly-recent .rc-board{font-size:.72em;opacity:.65;white-space:nowrap}
+.ly-recent .rc-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ly-recent time{font-size:.72em;opacity:.65}
+.ly-recent p{margin:0;opacity:.65}
+
+/* 움직임: --a(0~1) = 세기. 지속시간·지연은 render.js가 정해요. */
+@keyframes nt-float{from{transform:translateY(0)}to{transform:translateY(calc(var(--a) * -30px))}}
+@keyframes nt-drift{from{transform:translateX(calc(var(--a) * -16px))}to{transform:translateX(calc(var(--a) * 16px))}}
+@keyframes nt-sway{from{transform:rotate(calc(var(--a) * -8deg))}to{transform:rotate(calc(var(--a) * 8deg))}}
+@keyframes nt-breathe{from{transform:scale(1,1)}to{transform:scale(calc(1 + var(--a) * .015),calc(1 + var(--a) * .06))}}
+@keyframes nt-pulse{from{transform:scale(1)}to{transform:scale(calc(1 + var(--a) * .15))}}
+@keyframes nt-spin{to{transform:rotate(360deg)}}
+@keyframes nt-blink{from{opacity:1}to{opacity:calc(1 - var(--a))}}
+
+/* 스튜디오 편집 모드 (각진 손잡이: 사이트 UI 규칙) */
+.ct-edit .ly{cursor:move;touch-action:none}
+.ct-edit .ly:hover{outline:1px dashed #3b82f6;outline-offset:2px}
+.ct-edit .ly-sel{outline:2px solid #ff3b7a;outline-offset:2px}
+.ct-edit .ly a{pointer-events:none}
+.ly-h{display:none;position:absolute;width:12px;height:12px;background:#fff;border:2px solid #ff3b7a;z-index:2;touch-action:none}
+.ly-sel>.ly-h{display:block}
+.ly-hs{right:-8px;bottom:-8px;cursor:nwse-resize}
+.ly-hr{left:50%;top:-30px;margin-left:-6px;cursor:grab}
+.ly-hr::after{content:'';position:absolute;left:3px;top:10px;width:2px;height:16px;background:#ff3b7a}
+
+.ly-clock{color:var(--ink,#e8ecff);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ly-clock .ck-date{font-size:.3em;font-weight:500;opacity:.7;letter-spacing:.08em}
+.ly-cal{color:var(--ink,#e8ecff)}.ly-cal .cal-title{font-weight:700;margin-bottom:.4em;letter-spacing:.08em}
+.ly-cal table{width:100%;border-collapse:collapse;text-align:center;table-layout:fixed}
+.ly-cal th{font-size:.75em;font-weight:500;opacity:.6;padding:.2em 0}.ly-cal td{padding:.28em 0}
+.ly-cal td.today{background:var(--pt,#33fff8);color:#05060f;font-weight:700}
+/* 그룹: 자식이 안쪽 기준으로 놓이는 상자. gs-* = 모양 프리셋 */
+.ly-group{position:relative;box-sizing:border-box;width:100%}
+.ct-edit .ly-group{min-height:12px}
+.gs-glass{border-color:rgba(255,255,255,.38)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 32px rgba(0,0,0,.28)}
+.gs-polaroid{padding:5% 5% 19%;box-shadow:0 10px 26px rgba(0,0,0,.45);border-radius:2px}
+.gs-neon{border-color:var(--gl,#33fff8)!important;box-shadow:0 0 6px var(--gl,#33fff8),0 0 22px var(--gl,#33fff8),inset 0 0 14px color-mix(in srgb,var(--gl,#33fff8) 45%,transparent)}
+.gs-note{box-shadow:0 8px 14px rgba(0,0,0,.35);clip-path:polygon(0 0,100% 0,100% 88%,88% 100%,0 100%)}
+.gs-window{border:2px solid currentColor!important;box-shadow:5px 5px 0 rgba(0,0,0,.5);padding-top:2.2em;color:var(--ink,#e8ecff)}
+.gs-window::before{content:'● ● ●';position:absolute;left:0;right:0;top:0;height:1.7em;line-height:1.7em;padding-left:.6em;font-size:.8em;letter-spacing:.2em;border-bottom:2px solid currentColor;background:color-mix(in srgb,currentColor 18%,transparent)}
+.gs-tape::before{content:'';position:absolute;left:50%;top:-1.1em;width:28%;height:2.2em;margin-left:-14%;background:rgba(255,236,170,.72);transform:rotate(-3deg);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+/* 버튼: 링크(게시판·글·페이지·주소)로 이동. look = ''(기본) · box(각짐) · round(알약) · outline(테두리만) */
+.ly-btn{display:block;text-align:center;padding:.7em 1.2em;border-radius:.35em;background:var(--pt,#33fff8);color:#05060f;box-sizing:border-box;transition:filter .15s}
+a:hover>.ly-btn{filter:brightness(1.15)}
+.ly-btn.lk-box{border-radius:0}.ly-btn.lk-round{border-radius:999px}
+.ly-btn.lk-outline{background:transparent;border:2px solid currentColor;color:var(--pt,#33fff8)}
+/* D-day · 전광판 · 구분선/도형 · 음악 미니 */
+.ly-dday{color:var(--ink,#e8ecff)}.ly-dday .dd-n{line-height:1;font-variant-numeric:tabular-nums}.ly-dday .dd-l{font-size:.28em;opacity:.75;margin-top:.5em;letter-spacing:.06em}
+.ly-ticker{color:var(--ink,#e8ecff);overflow:hidden;white-space:nowrap}
+.ly-ticker .tk-m{display:inline-block;padding-left:100%;animation:nt-tick linear infinite}
+.ly-ticker .tk-f{display:block;text-align:center;transition:opacity .35s}
+@keyframes nt-tick{to{transform:translateX(-100%)}}
+.ly-shape{width:100%;box-sizing:border-box}
+.ly-music{color:var(--ink,#e8ecff);display:flex;align-items:center;gap:.7em;padding:.6em .8em;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,var(--bg,#05060f) 55%,transparent)}
+.ly-music .ms-art{flex:none;width:3em;height:3em;background:#222 center/cover}
+.ly-music .ms-t{flex:1;min-width:0;display:grid}.ly-music .ms-t b,.ly-music .ms-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ly-music .ms-t small{opacity:.65;font-size:.8em}
+.ly-music button{flex:none;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:.2em .3em}.ly-music button:hover{color:var(--pt,#33fff8)}
+.ly-music.lk-round .ms-art{border-radius:50%}.ly-music.lk-round.on .ms-art{animation:nt-spin 6s linear infinite}
+.ct-edit .ly-music button{pointer-events:none}
+/* 캘린더 디자인: 라인(밑줄만) · 박스(칸 테두리) · 둥근 점(오늘이 동그라미) */
+.lk-line.ly-cal table{border-top:1px solid currentColor}.lk-line.ly-cal th{opacity:.5;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}.lk-line.ly-cal td.today{background:none;color:var(--pt,#33fff8);box-shadow:inset 0 -2px var(--pt,#33fff8)}
+.lk-box.ly-cal td,.lk-box.ly-cal th{border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.lk-round.ly-cal td{padding:.15em 0}.lk-round.ly-cal td.today{background:none;color:#05060f;position:relative;z-index:0}.lk-round.ly-cal td.today::before{content:'';position:absolute;left:50%;top:50%;width:1.9em;height:1.9em;margin:-.95em 0 0 -.95em;border-radius:50%;background:var(--pt,#33fff8);z-index:-1}
+
+/* Keep banners available independently of the custom theme's editable layers. */
+.custom-banner-dock{position:fixed;right:28px;bottom:28px;z-index:30;width:min(310px,calc(100vw - 40px));margin:0;pointer-events:none;--home-line:color-mix(in srgb,var(--ink,#e8ecff) 28%,transparent);--home-muted:color-mix(in srgb,var(--ink,#e8ecff) 70%,transparent)}
+.custom-banner-dock>button,.custom-banner-dock>.home-dialog{pointer-events:auto}
+.custom-banner-dock>.banner-trigger{display:flex;margin-left:auto;padding:10px 14px;border:1px solid var(--home-line);background:var(--bg,#05060f);font-size:18px;gap:12px}
+.custom-banner-dock>.home-dialog{background-color:var(--bg,#05060f)}
+.custom-banner-dock .own-banner :is(input,textarea),.custom-banner-dock .hud-form input,.custom-banner-dock .home-dialog button{background:var(--bg,#05060f)}
+@media(max-width:700px){.custom-banner-dock{right:20px;bottom:20px}}
+
+/* 선택 손잡이는 별도 화면 레이어에서 겹친 요소보다 먼저 클릭돼요. */
+.ct-edit-controls{position:fixed;inset:0;z-index:1000;pointer-events:none}
+.ct-edit-controls>.ly-h{display:block;position:absolute;width:16px;height:16px;pointer-events:auto;margin:0}
+.ct-edit-controls>.ly-hs{right:auto;bottom:auto}
+.ct-edit-controls>.ly-hr{top:auto}

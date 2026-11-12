@@ -1,0 +1,136 @@
+'use strict';
+// 댓글과 방명록이 공유하는 사진·사용자 정의 이모티콘·비밀글 도구.
+window.NHActivity = (() => {
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  let catalog;
+  function emoticons() {
+    if (!catalog) catalog = fetch('../api/index.php?r=emoticons', { credentials: 'same-origin' })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error('이모티콘을 불러오지 못했어요. 다시 눌러 주세요.');
+        return result.data;
+      }).catch(error => { catalog = null; throw error; });
+    return catalog;
+  }
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    const paths = {
+      image: 'M3 4h18v16H3z M3 16l5-5 5 5 3-3 5 5 M16 8h.01',
+      emoji: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M8 9h.01 M16 9h.01 M8 14c2 3 6 3 8 0',
+      lock: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+      comment: 'M4 4h16v12H10l-6 4z'
+    };
+    path.setAttribute('d', paths[name]); svg.classList.add('activity-icon');
+    svg.append(path); return svg;
+  }
+  function tools(form, textarea) {
+    const root = el('div', null, 'activity-tools');
+    const toolbar = el('div', null, 'compose-toolbar');
+    const file = el('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,image/gif,image/webp';
+    file.hidden = true; file.setAttribute('aria-label', '첨부 이미지 선택');
+    const photo = el('button', null, 'compose-tool'); photo.type = 'button'; photo.append(icon('image'), el('span', '사진'));
+    photo.addEventListener('click', () => file.click());
+    const emoji = el('button', null, 'compose-tool'); emoji.type = 'button'; emoji.append(icon('emoji'), el('span', '이모티콘'));
+    emoji.setAttribute('aria-expanded', 'false');
+    const privacy = el('label', null, 'compose-secret');
+    const secret = el('input'); secret.type = 'checkbox'; secret.name = 'is_secret';
+    const check = el('span', null, 'compose-check'); check.setAttribute('aria-hidden', 'true');
+    privacy.append(secret, check, el('span', '비밀글'));
+    const count = el('span', '0 / 300', 'compose-count');
+    textarea.addEventListener('input', () => { count.textContent = `${[...textarea.value.trim()].length} / 300`; });
+    const notice = el('p', '', 'compose-notice'); notice.setAttribute('role', 'status');
+    const preview = el('div', null, 'attachment-preview'); preview.hidden = true;
+    const picker = el('div', null, 'emoticon-picker'); picker.hidden = true;
+    picker.setAttribute('aria-label', '사용자 정의 이모티콘 선택');
+    let image = null, url = null;
+    const dispose = () => { if (url) URL.revokeObjectURL(url); url = null; };
+    function resetImage() { dispose(); image = null; file.value = ''; preview.replaceChildren(); preview.hidden = true; }
+    file.addEventListener('change', () => {
+      const selected = file.files[0]; resetImage();
+      if (!selected) return;
+      if (!['image/jpeg','image/png','image/gif','image/webp'].includes(selected.type) || selected.size > 2 * 1024 * 1024) {
+        notice.textContent = 'JPG, PNG, GIF, WEBP 사진 한 장을 2MB 이하로 선택해 주세요.'; return;
+      }
+      image = selected; url = URL.createObjectURL(selected);
+      const img = el('img'); img.src = url; img.alt = '첨부할 사진 미리보기';
+      const remove = el('button', '사진 삭제', 'compose-tool'); remove.type = 'button'; remove.addEventListener('click', resetImage);
+      preview.append(img, el('span', selected.name), remove); preview.hidden = false; notice.textContent = '';
+    });
+    emoji.addEventListener('click', async () => {
+      picker.hidden = !picker.hidden; emoji.setAttribute('aria-expanded', String(!picker.hidden));
+      if (picker.hidden) return;
+      picker.textContent = '이모티콘을 불러오는 중이에요…';
+      try {
+        const items = await emoticons(); picker.replaceChildren();
+        if (!items.length) { picker.append(el('p', '아직 등록된 이모티콘이 없어요. 관리자가 추가하면 여기에 표시돼요.')); return; }
+        for (const item of items) {
+          const choice = el('button', null, 'emoticon-choice'); choice.type = 'button';
+          choice.setAttribute('aria-label', `${item.label} :${item.code}: 삽입`);
+          const img = el('img'); img.src = item.url; img.alt = item.label; img.loading = 'lazy';
+          choice.append(img, el('span', ':' + item.code + ':'));
+          choice.addEventListener('click', () => {
+            const token = `:${item.code}:`;
+            const start = textarea.selectionStart, end = textarea.selectionEnd;
+            const next = textarea.value.slice(0, start) + token + textarea.value.slice(end);
+            if ([...next.trim()].length > 300) { notice.textContent = '메시지는 최대 300자까지 남길 수 있어요.'; return; }
+            textarea.setRangeText(token, start, end, 'end'); textarea.dispatchEvent(new Event('input'));
+            textarea.focus(); picker.hidden = true; emoji.setAttribute('aria-expanded', 'false');
+          });
+          picker.append(choice);
+        }
+      } catch (error) { picker.textContent = error.message; }
+    });
+    toolbar.append(photo, emoji, privacy, count);
+    root.append(preview, picker, toolbar, notice, file);
+    return {
+      el: root, hasImage: () => image !== null,
+      payload(values) {
+        const data = { ...values, is_secret: secret.checked };
+        if (!image) return data;
+        const body = new FormData();
+        for (const [key, value] of Object.entries(data)) body.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value);
+        body.append('image', image, image.name); return body;
+      },
+      reset() { resetImage(); secret.checked = false; notice.textContent = ''; count.textContent = '0 / 300'; picker.hidden = true; emoji.setAttribute('aria-expanded', 'false'); },
+      dispose
+    };
+  }
+  function render(host, item, messageClass) {
+    host.replaceChildren();
+    if (item.is_secret) {
+      const lock = el('span', null, 'private-lock');
+      lock.setAttribute('role', 'img'); lock.setAttribute('aria-label', item.locked ? '비밀글입니다.' : '관리자만 확인할 수 있는 비밀글');
+      lock.append(icon('lock'));
+      if (item.locked) lock.append(el('span', '비밀글입니다.'));
+      host.append(lock);
+    }
+    if (item.locked) { host.classList.add('activity-locked'); return; }
+    const body = el('p', item.msg, messageClass || 'comment-message'); host.append(body);
+    emoticons().then(items => {
+      if (!body.isConnected || !items.length) return;
+      const map = new Map(items.map(item => [item.code, item]));
+      const parts = item.msg.split(/(:[A-Za-z0-9_]{1,32}:)/g);
+      body.replaceChildren();
+      for (const part of parts) {
+        const emoji = map.get(part.slice(1, -1));
+        if (/^:[A-Za-z0-9_]{1,32}:$/.test(part) && emoji) {
+          const img = el('img'); img.src = emoji.url; img.alt = part; img.title = emoji.label; img.className = 'custom-emoticon'; body.append(img);
+        } else body.append(el('span', part));
+      }
+    }).catch(() => { /* 목록 통신 실패 시에도 원문 코드와 본문은 계속 보여줘요. */ });
+    if (item.image_url) {
+      const link = el('a', null, 'activity-image'); link.href = item.image_url; link.target = '_blank'; link.rel = 'noopener';
+      const img = el('img'); img.src = item.image_url; img.alt = `${item.nick}님이 첨부한 사진`; img.loading = 'lazy';
+      link.append(img); host.append(link);
+    }
+  }
+  return { tools, render, icon };
+})();

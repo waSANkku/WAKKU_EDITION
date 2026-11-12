@@ -1,0 +1,13 @@
+# uploads are data, never code. (php_flag only inside IfModule: on CGI/FPM hosts a bare php_flag would 500.)
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phps
+RemoveType .php .phtml
+<FilesMatch "\.(php|phtml|php[0-9]?|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI

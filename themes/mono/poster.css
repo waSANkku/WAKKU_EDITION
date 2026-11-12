@@ -1,0 +1,34 @@
+/* poster (plan C): single screen, no scroll. Blue tones + white glow only. */
+html,body{height:100%;overflow:hidden}
+.nav{right:0;padding:26px 34px;background:none;backdrop-filter:none}
+.nav nav span{user-select:none}
+.grid{opacity:.7}
+
+.frame{position:fixed;inset:14px;z-index:2;border:1px solid var(--line);pointer-events:none}
+.tk{position:absolute;left:0;right:0;height:7px;
+  background:repeating-linear-gradient(to right,rgba(150,180,255,.35) 0 1px,transparent 1px 12px)}
+.tk.t{top:0}.tk.b{bottom:0}
+
+.vert{position:fixed;left:30px;top:50%;z-index:6;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);
+  font:400 10px var(--mono);letter-spacing:.3em;color:var(--dim);user-select:none}
+
+.poster{position:fixed;left:56px;bottom:52px;z-index:6;max-width:min(720px,70vw);pointer-events:none}
+.poster .crumb{margin-bottom:6px}
+.poster h1{display:block;width:max-content;margin:0;white-space:nowrap;font:800 clamp(48px,min(11.5vw,17vh),168px)/.9 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.05em;
+  background:linear-gradient(95deg,#fff 5%,var(--pt,#33fff8) 45%,var(--pt2,#7aa5ff) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(var(--pt-rgb,51,255,248),.28))}
+.poster .sub{margin-top:12px;color:var(--dim);font-size:14px}
+.poster .sub b{color:var(--ink);font-weight:700;text-shadow:0 0 12px rgba(160,200,255,.7)}
+
+.legend{position:fixed;right:44px;bottom:52px;z-index:6;width:260px;font:400 10px/1 var(--mono);letter-spacing:.14em;
+  border-top:1px solid var(--line);user-select:none}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.row b{color:var(--ink);font-weight:600}.row em{font-style:normal}
+.row.on{color:var(--ink)}.row.on em{color:var(--pt,#33fff8);text-shadow:0 0 8px rgba(var(--pt-rgb,51,255,248),.7)}
+.row.meta{grid-template-columns:1fr auto;border-bottom:0}
+
+@media (max-width:700px){
+  .legend,.vert,.nav nav{display:none}
+  .poster{left:28px;bottom:40px;max-width:calc(100vw - 56px)}
+  .poster .sub{font-size:12px}
+}

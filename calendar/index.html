@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캘린더 · WAKKU HOME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css"><link rel="stylesheet" href="../board/board.css">
+<link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas><div class="grid" aria-hidden="true"></div>
+<header class="nav"><a class="logo" href="../">WAKKU</a><nav><a href="../">HOME</a><a href="../board/">BOARD</a><a href="../guestbook/">GUESTBOOK</a><a href="./" class="cur" aria-current="page">CALENDAR</a></nav></header>
+<main class="wrap" id="calendar-main">
+  <p class="crumb">CALENDAR</p>
+  <div class="head"><h1>캘린더</h1><span class="head-actions"><button type="button" id="auto-repeat" class="btn" hidden>반복 자동 정리</button><button type="button" id="new-event" class="btn solid" hidden>일정 등록</button></span></div>
+  <div class="calendar-toolbar">
+    <div class="month-controls"><button type="button" class="btn" id="prev" aria-label="이전 달">이전</button><h2 id="month-label" aria-live="polite"></h2><button type="button" class="btn" id="next" aria-label="다음 달">다음</button></div>
+    <button type="button" class="btn" id="today">오늘</button>
+  </div>
+  <p id="calendar-status" role="status"></p>
+  <div class="calendar-layout">
+    <section class="month-panel" aria-label="월간 달력">
+      <div class="weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div id="month-grid" class="month-grid"></div>
+    </section>
+    <aside class="agenda" aria-labelledby="day-label">
+      <div class="agenda-heading"><h2 id="day-label"></h2><button type="button" class="btn sm" id="day-add" hidden>추가</button></div>
+      <div id="day-events"></div>
+    </aside>
+  </div>
+</main>
+<dialog id="event-dialog" aria-labelledby="editor-title">
+  <form id="event-form" class="event-form">
+    <header class="editor-heading"><h2 id="editor-title">일정 등록</h2><button class="close-editor" type="button" id="close-editor" aria-label="일정 창 닫기">닫기</button></header>
+    <p id="series-notice" class="form-hint" hidden>반복 일정의 수정·삭제는 전체 반복 일정에 적용됩니다.</p>
+    <label>제목<input name="title" id="event-title" maxlength="120" placeholder="어떤 일정인가요?" required autocomplete="off"></label>
+    <fieldset class="event-colors"><legend>일정 색상</legend>
+      <label class="color-auto"><input type="radio" name="color_choice" value="auto" checked>자동</label>
+      <div id="color-options" class="color-options"></div>
+      <label id="custom-color-field" hidden>사용자 지정 색상<input type="color" id="custom-color" value="#BFD7FF"></label>
+    </fieldset>
+    <div class="field-pair"><label>시작 날짜<input type="date" name="start_date" id="start-date" min="1900-01-01" max="9999-12-31" required></label><label>종료 날짜<input type="date" name="end_date" id="end-date" min="1900-01-01" max="9999-12-31" required></label></div>
+    <label class="check-label"><input type="checkbox" name="all_day" id="all-day" checked>하루 종일</label>
+    <div id="time-fields" class="field-pair" hidden><label>시작 시간<input type="time" name="start_time" id="start-time" value="09:00" step="60"></label><label>종료 시간<input type="time" name="end_time" id="end-time" value="12:00" step="60"></label></div>
+    <output id="schedule-duration" class="form-hint" aria-live="polite"></output>
+    <label>반복<select name="frequency" id="frequency"><option value="none">반복 안 함</option><option value="day">매일 · 1일마다</option><option value="week">매주 · 1주마다</option><option value="month">매월 · 1개월마다</option><option value="year">매년 · 1년마다</option></select></label>
+    <fieldset id="weekday-fields" hidden><legend>반복할 요일</legend><div class="weekday-options" id="weekday-options"></div></fieldset>
+    <fieldset id="repeat-fields" hidden><legend>반복 기간</legend><div class="repeat-options"><label><input type="radio" name="ending" value="forever" checked>계속 반복</label><label><input type="radio" name="ending" value="until">반복 종료일 지정</label></div><label id="until-field" hidden>반복 종료일<input type="date" id="until-date" min="1900-01-01" max="9999-12-31"></label><p class="form-hint" id="repeat-summary"></p></fieldset>
+    <label>메모 <span class="optional">선택</span><textarea name="note" id="event-note" rows="3" maxlength="2000" placeholder="장소나 기억할 내용을 적어두세요."></textarea></label>
+    <fieldset id="merge-fields" hidden><legend>같은 제목 일정 묶기</legend>
+      <p class="form-hint">제목과 시간이 같은 하루짜리 일정을 고른 기간 안에서 모아 하나의 주간 반복 일정으로 바꿔요. 중간에 빠진 날은 취소로 표시돼요.</p>
+      <div class="field-pair"><label>묶을 기간 시작<input type="date" id="merge-from" min="1900-01-01" max="9999-12-31"></label><label>묶을 기간 끝<input type="date" id="merge-to" min="1900-01-01" max="9999-12-31"></label></div>
+      <p class="form-hint" id="merge-summary" role="status"></p>
+      <button type="button" class="btn" id="merge-run" disabled>묶기</button>
+    </fieldset>
+    <p id="form-error" role="alert"></p>
+    <footer class="editor-actions"><button type="button" id="delete-event" class="btn" hidden>삭제</button><button type="button" id="cancel-editor" class="btn">취소</button><button type="submit" id="save-event" class="btn solid">저장</button></footer>
+  </form>
+</dialog>
+<button class="top" id="top" type="button" aria-label="맨 위로">▲ TOP</button>
+<div class="ruler" id="ruler" aria-hidden="true"><div class="thumb" id="thumb"><i id="pct">0%</i></div></div>
+<script src="../assets/bg.js"></script><script src="../assets/ruler.js"></script><script src="calendar-layout.js"></script><script src="calendar.js"></script><script src="../assets/site.js"></script>
+</body></html>

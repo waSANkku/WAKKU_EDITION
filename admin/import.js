@@ -1,0 +1,407 @@
+'use strict';
+// 데이터 가져오기: 그누보드5(아보카도 에디션) SQL 백업 → 게시판·방명록. 파일은 이 브라우저에서만 읽어요.
+// admin.js의 $, api, node, run, notice, model, refresh, csrf, TYPE_NAMES와 G5Parse·G5Map을 써요.
+const imp = { data: null, file: '', report: '', files: new Map(), maps: [] };
+const IMPORT_BYTES = 1500000;      // 한 번에 보낼 JSON 크기 (서버 json_body 한도 3MB 안쪽)
+const IMPORT_CHUNK = 400000;       // 큰 로그를 나눠 보낼 글자 수 (UTF-8 3바이트·JSON 이스케이프를 감안해도 3MB 안쪽)
+const SKIN_NAMES = { default: '기본', trpg: 'TRPG', review: '리뷰' };
+const TEXT_EXT = /\.(txt|html?|log)$/i, IMAGE_EXT = /\.(png|jpe?g|gif|webp)$/i;
+const importBytes = s => new TextEncoder().encode(s).length;
+const importSnip = s => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+const importEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('import-file').onchange = e => run(async () => {
+  const f = e.target.files[0];
+  if (!f) { return; }
+  $('import-step').hidden = $('import-result').hidden = true;
+  notice('파일을 읽는 중…');
+  const { text, encoding } = G5Parse.decode(await f.arrayBuffer());
+  const data = G5Parse.analyze(G5Parse.parse(text));
+  if (!data.boards.length) { throw new Error('그누보드 게시판 표(…write_게시판)를 찾지 못했어요. 그누보드5 DB 전체 백업(.sql)인지 확인해 주세요.'); }
+  imp.data = data; imp.file = f.name; imp.maps = data.boards.map(() => null);
+  $('import-summary').textContent = `${f.name} · ${encoding} · 접두어 ${data.prefix || '(없음)'} · 게시판 ${data.boards.length}개` + (data.unknown.length ? ` · 가져오지 않는 표 ${data.unknown.length}개` : '');
+  importBoards(); importFilesInfo();
+  $('import-step').hidden = false;
+  notice('파일을 읽었어요. 게시판마다 가져올 곳과 필드 매칭을 확인해 주세요.');
+});
+
+// 옛 서버에서 FTP로 받은 data/file 폴더(또는 그 안의 게시판 폴더). 저장 파일 이름(bf_file)이 고유해서 이름으로 맞춰요.
+$('import-folder').onchange = e => {
+  imp.files = new Map([...e.target.files].map(f => [f.name, f]));
+  importFilesInfo();
+};
+function importFilesInfo() {
+  if (!imp.data) { return; }
+  const all = imp.data.boards.flatMap(b => b.files), found = all.filter(f => imp.files.has(f.file)).length;
+  $('import-files-info').textContent = all.length ? `첨부 ${all.length}개 중 ${found}개를 폴더에서 찾았어요.` : '이 백업에는 첨부파일이 없어요.';
+}
+
+// 가져올 곳: 'skip' | 'new:board:스킨' | 'new:guestbook:default' | 'id:번호'
+function importTarget(value) {
+  if (value === 'skip') { return null; }
+  if (value.startsWith('new:')) { const [, type, skin] = value.split(':'); return { isNew: true, type, skin }; }
+  const s = model.boards.find(x => 'id:' + x.id === value);
+  return { isNew: false, id: +s.id, type: s.type, skin: s.skin === 'trpg' || s.skin === 'review' ? s.skin : 'default', title: s.title };
+}
+
+function importBoards() {
+  const spaces = model.boards.filter(s => s.type === 'board' || s.type === 'guestbook' || s.type === 'calendar');
+  const cal = model.boards.find(s => s.type === 'calendar');
+  $('import-boards').replaceChildren(...imp.data.boards.map((b, k) => {
+    const row = node('div', undefined, 'record import-row'), info = node('div');
+    const secret = b.posts.filter(p => p.secret).length, replies = b.posts.filter(p => p.reply).length;
+    info.append(node('strong', `${b.subject} (${b.bo_table})`),
+      node('p', `글 ${b.posts.length} · 댓글 ${b.comments}` + (secret ? ` · 비밀글 ${secret}` : '') + (replies ? ` · 답글 ${replies}` : '') + (b.files.length ? ` · 첨부 ${b.files.length}` : '') + (b.skin ? ` · 스킨 ${b.skin}` : '')));
+    const sel = node('select');
+    sel.dataset.k = k; sel.setAttribute('aria-label', `${b.subject} 가져올 곳`);
+    sel.append(new Option('건너뛰기', 'skip'), ...Object.entries(SKIN_NAMES).map(([s, n]) => new Option(`새 게시판 (${n})`, 'new:board:' + s)),
+      new Option('새 방명록', 'new:guestbook:default'), ...spaces.map(s => new Option(`기존 ${TYPE_NAMES[s.type]}: ${s.title}`, 'id:' + s.id)));
+    sel.value = !b.posts.length ? 'skip' : b.guess === 'calendar' && cal ? 'id:' + cal.id : b.guess === 'guestbook' ? 'new:guestbook:default' : 'new:board:' + (b.guess === 'board' ? 'default' : b.guess);
+    const label = node('label', undefined, 'check'), box = node('input');
+    box.type = 'checkbox'; box.checked = true; box.className = 'import-comments'; box.dataset.k = k;
+    label.append(box, document.createTextNode('댓글 포함'));
+    const act = node('div', undefined, 'actions'), map = node('div', undefined, 'import-map');
+    act.append(sel, label); row.append(info, act, map);
+    const sync = () => { label.hidden = importTarget(sel.value)?.type === 'calendar'; importMapUi(k, sel.value, map); };
+    sel.onchange = sync;
+    sync();
+    return row;
+  }));
+}
+
+// 원본 필드마다 한 줄: 이름 · 예시 값 · 넣을 곳. 게시판마다 스킨이 달라도 하나씩 직접 고를 수 있어요.
+// 「@로 나누기」를 고르면 "앞@뒤"의 앞과 뒤를 각각 어디에 넣을지 따로 골라요 (GM@PC, 회차@캠페인 등).
+function importTargetName(skin, to) {
+  if (to === 'ignore') { return '무시'; }
+  if (to === 'append') { return '본문 아래에 붙이기'; }
+  if (to === 'split') { return '키워드로 나누기 (기본 @)'; }
+  const f = G5Map.FIELDS[skin].find(([key]) => key === to) || G5Map.CORE.find(([key]) => key === to);
+  return f ? f[1] : to;
+}
+function importSelect(skin, value, aria, withSplit) {
+  const sel = node('select');
+  sel.setAttribute('aria-label', aria);
+  const group = (label, keys) => { const g = document.createElement('optgroup'); g.label = label; g.append(...keys.map(key => new Option(importTargetName(skin, key), key))); return g; };
+  sel.append(...['ignore', 'append', ...(withSplit ? ['split'] : [])].map(key => new Option(importTargetName(skin, key), key)));
+  if (G5Map.FIELDS[skin].length) { sel.append(group(`${SKIN_NAMES[skin === 'board' ? 'default' : skin] || ''} 필드`.trim(), G5Map.FIELDS[skin].map(([key]) => key))); }
+  sel.append(group('글 기본 항목', G5Map.CORE.map(([key]) => key)));
+  sel.value = value;
+  return sel;
+}
+function importMapUi(k, value, box) {
+  const b = imp.data.boards[k], t = importTarget(value);
+  box.replaceChildren();
+  imp.maps[k] = null;
+  if (!t || t.type === 'guestbook' || t.type === 'calendar' || !b.posts.length) { return; }
+  const skin = t.skin === 'default' ? 'board' : t.skin, maps = G5Map.suggest(b, skin);
+  imp.maps[k] = maps;
+  const fold = node('details'), list = node('div', undefined, 'import-fields'), rest = node('div', undefined, 'import-fields'), preview = node('div', undefined, 'import-preview');
+  fold.open = b.extras.length > 0;
+  fold.append(node('summary', `필드 매칭 · ${SKIN_NAMES[t.skin]} 스킨 (${maps.length}개)`),
+    node('p', '원본의 제목·본문·작성일 같은 기본 항목과 여분 필드(wr_1~10) 모두 넣을 곳을 직접 고를 수 있어요. 「본문 아래에 붙이기」는 이름과 값을 글 끝에 덧붙이고, 「키워드로 나누기」는 "앞@뒤"처럼 키워드(기본 @, 예: / · | · - 로 바꿀 수 있어요) 기준으로 둘로 나눠 각각 넣어요. (2@2부 이름 → 앞은 회차 번호, 뒤는 캠페인)', 'hint'), list, preview);
+  const posts = b.posts.filter(p => maps.some(m => !m.base && G5Map.val(p, m.key)));
+  let at = 0;
+  const draw = () => importPreview(preview, skin, posts.length ? posts : b.posts, at, maps, n => { at = n; draw(); });
+  for (const m of maps) {
+    const row = node('div', undefined, 'import-field'), sel = importSelect(skin, m.to, `${m.key} 넣을 곳`, true), label = node('input');
+    const split = node('div', undefined, 'import-split'), left = importSelect(skin, m.left, `${m.key} @ 앞을 넣을 곳`), right = importSelect(skin, m.right, `${m.key} @ 뒤를 넣을 곳`);
+    const sync = () => {
+      split.hidden = m.to !== 'split';
+      label.hidden = !(m.to === 'append' || (m.to === 'split' && (m.left === 'append' || m.right === 'append')));
+      draw();
+    };
+    label.value = m.label; label.maxLength = 40; label.setAttribute('aria-label', `${m.key} 붙일 때 이름`); label.placeholder = '붙일 때 이름';
+    sel.onchange = () => { m.to = sel.value; sync(); };
+    left.onchange = () => { m.left = left.value; sync(); };
+    right.onchange = () => { m.right = right.value; sync(); };
+    label.oninput = () => { m.label = label.value; draw(); };
+    const lw = node('label'), rw = node('label');
+    const sepIn = node('input'), sw = node('label'), lbl = (a, s) => { a.textContent = `${m.sep || '@'} ${s} →`; };
+    sepIn.value = m.sep || '@'; sepIn.maxLength = 20; sepIn.placeholder = '@'; sepIn.setAttribute('aria-label', `${m.key} 나눌 키워드`);
+    const lt = node('span'), rt = node('span'); lbl(lt, '앞'); lbl(rt, '뒤');
+    sepIn.oninput = () => { m.sep = sepIn.value; lbl(lt, '앞'); lbl(rt, '뒤'); draw(); };
+    sw.append(node('span', '나눌 키워드'), sepIn); sw.className = 'import-sep';
+    lw.append(lt, left); rw.append(rt, right);
+    split.append(sw, lw, rw);
+    const samples = node('span', undefined, 'import-samples');
+    samples.append(...m.samples.map(s => node('span', s.replace(/\s+/g, ' ').slice(0, 40), 'import-sample')));
+    row.append(node('code', m.base ? m.label : m.key), samples, sel, label, split);
+    (m.optional ? rest : list).append(row);
+    split.hidden = m.to !== 'split';
+    label.hidden = !(m.to === 'append' || (m.to === 'split' && (m.left === 'append' || m.right === 'append')));
+  }
+  if (rest.childElementCount) {      // 원본에만 있는 그 밖의 컬럼: 접어 두고, 쓸 것만 직접 골라요
+    const more = node('details');
+    more.append(node('summary', `그 밖의 원본 컬럼 (${rest.childElementCount}개 · 기본은 무시)`), rest);
+    list.after(more);
+  }
+  draw(); box.append(fold);
+}
+
+// 미리보기: 글 하나가 어떤 필드에 어떤 값으로 들어가는지 표로 보여줘요. ◀ ▶로 다른 글을 넘겨 봐요.
+function importPreview(box, skin, posts, at, maps, go) {
+  const p = posts[at], { meta, append, core } = G5Map.apply(p, maps);
+  if (core) { for (const key of ['title', 'created', 'updated', 'hit']) { if (core[key]) { meta[key] = core[key]; } } }   // 미리보기에는 기본 항목도 같이 보여줘요
+  const head = node('div', undefined, 'import-preview-head'), prev = node('button', '◀'), next = node('button', '▶');
+  prev.type = next.type = 'button';
+  prev.disabled = at === 0; next.disabled = at >= posts.length - 1;
+  prev.setAttribute('aria-label', '이전 글 미리보기'); next.setAttribute('aria-label', '다음 글 미리보기');
+  prev.onclick = () => go(at - 1); next.onclick = () => go(at + 1);
+  head.append(node('span', '미리보기', 'import-preview-tag'), node('strong', p.title || '(제목 없음)'), node('span', `${at + 1} / ${posts.length}`, 'import-preview-count'), prev, next);
+  const table = node('dl', undefined, 'import-preview-list');
+  const row = (name, value) => { const dd = node('dd'); dd.append(value); table.append(node('dt', name), dd); };
+  const entries = Object.entries(meta);
+  for (const [key, v] of entries) {
+    if (Array.isArray(v)) {
+      const chips = node('span', undefined, 'import-chips');
+      chips.append(...v.map(x => node('span', x, 'import-chip')));
+      row(G5Map.NAMES[key] || key, chips);
+    } else {
+      row(G5Map.NAMES[key] || key, document.createTextNode(typeof v === 'boolean' ? (v ? '예' : '아니오') : String(v).length > 120 ? String(v).slice(0, 120) + '…' : String(v)));
+    }
+  }
+  if (!entries.length) { table.append(node('p', skin === 'board' ? '기본 스킨에는 따로 넣을 필드가 없어요.' : '스킨 필드로 들어가는 값이 없어요.', 'hint')); }
+  box.replaceChildren(head, node('h4', '스킨 필드'), table);
+  const tail = node('dl', undefined, 'import-preview-list');
+  for (const a of append) { const dd = node('dd'); dd.textContent = a.value.length > 120 ? a.value.slice(0, 120) + '…' : a.value; tail.append(node('dt', a.label), dd); }
+  box.append(node('h4', '본문 아래에 붙는 항목'), append.length ? tail : node('p', '없음', 'hint'));
+}
+
+// 새 공간은 비활성으로 만들어요. 가져온 내용을 확인한 뒤 직접 공개하도록.
+async function importCreate(b, t, taken) {
+  const base = b.bo_table.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^[^a-z]+/, '').slice(0, 34) || 'imported';
+  let slug = base, n = 2;
+  while (taken.has(slug)) { slug = `${base}-${n++}`; }
+  taken.add(slug);
+  const out = await api('board_save', { slug, title: String(b.subject).slice(0, 80), label: '', type: t.type, skin: t.skin,
+    write_policy: t.type === 'guestbook' ? 'public' : 'admin', enabled: false, show_recent: 0 });
+  return out.data.id;
+}
+
+async function importUpload(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('../api/index.php?r=upload', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }, body: fd });
+  const out = await res.json().catch(() => ({ error: '응답을 읽지 못했어요.' }));
+  if (!out.success) { throw new Error(out.error); }
+  return out.data.url;
+}
+
+// 글 하나 → 보낼 항목. 첨부 로그(.txt/.html)는 본문이 비어 있으면 본문으로, 이미지는 서버에 올려 썸네일 또는 본문 이미지로.
+// ponytail: 다시 실행하면 이미 있는 글의 이미지도 또 올라가요(서버에서 건너뛰기 전에 올리므로). 필요하면 공간 비우기 후 실행.
+async function importItem(b, p, t, comments, maps, sum) {
+  const { meta, append, core } = maps ? G5Map.apply(p, maps) : { meta: {}, append: [], core: null };
+  const it = { title: p.title, body: p.body, html: p.html, secret: p.secret, hit: p.hit, created: p.created, updated: p.updated, name: p.name,
+    comments: comments ? p.comments : [], meta, append };
+  if (core) { Object.assign(it, core); }       // 기본 항목 매칭 결과 (제목·본문·작성일·수정일·조회수)
+  const images = [];
+  for (const f of p.files) {
+    const file = imp.files.get(f.file);
+    if (!file) { sum.missing.push(f); continue; }
+    if (TEXT_EXT.test(f.source) && !importSnip(it.body) && t.type === 'board') {
+      const text = G5Parse.decode(await file.arrayBuffer()).text;
+      it.body = /^\s*</.test(text) ? text :     // ccfolia 등 HTML 로그는 < 로 시작, 그 외는 일반 텍스트로 보여요
+ `<pre style="white-space:pre-wrap">${importEsc(text)}</pre>`;
+      it.as_html = true; sum.logs++;
+    } else if (IMAGE_EXT.test(f.source)) {
+      try { images.push(await importUpload(file)); sum.uploaded++; } catch (e) { sum.failed.push({ ...f, why: e.message }); }
+    } else { sum.unsupported.push(f); }
+  }
+  for (const url of images) {
+    if (t.skin !== 'default' && !meta.thumb) { meta.thumb = url; continue; }
+    if (!it.html && !it.as_html) { it.body = importEsc(it.body).replace(/\r?\n/g, '<br>'); it.html = true; }
+    it.body += `<p><img src="${url}" alt=""></p>`;
+  }
+  return it;
+}
+
+function importSplit(s) {           // 서로게이트 쌍을 자르지 않게 나눠요
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    let end = Math.min(s.length, i + IMPORT_CHUNK);
+    if (end < s.length && /[\uD800-\uDBFF]/.test(s[end - 1])) { end--; }
+    out.push(s.slice(i, end)); i = end;
+  }
+  return out;
+}
+
+async function importSend(b, boardId, t, comments, url, maps) {
+  const sum = { added: 0, skipped: 0, comments: 0, cut: 0, images: 0, dropped: 0, logs: 0, uploaded: 0, big: 0, missing: [], failed: [], unsupported: [] };
+  let batch = [], rests = [], size = 0, done = 0;
+  const flush = async () => {
+    if (!batch.length) { return; }
+    const r = (await api('import_batch', { board_id: boardId, old_url: url, items: batch })).data;
+    for (const key of ['added', 'skipped', 'comments', 'cut', 'images', 'dropped']) { sum[key] += r[key]; }
+    for (const [k, pieces] of rests.entries()) {
+      if (!pieces.length || !r.ids[k]) { continue; }
+      for (const chunk of pieces) { await api('import_append', { board_id: boardId, id: r.ids[k], chunk }); }
+      sum.big++;
+    }
+    done += batch.length; batch = []; rests = []; size = 0;
+    notice(`${b.subject}: ${done} / ${b.posts.length}`);
+  };
+  for (const p of b.posts) {
+    const it = await importItem(b, p, t, comments, maps, sum);
+    let pieces = [];
+    if (it.as_html && it.body.length > IMPORT_CHUNK) { pieces = importSplit(it.body); it.body = pieces.shift(); }
+    const bytes = importBytes(JSON.stringify(it));
+    if (size + bytes > IMPORT_BYTES) { await flush(); }
+    batch.push(it); rests.push(pieces); size += bytes;
+  }
+  await flush();
+  return sum;
+}
+
+// 일정표(아보카도 다이어리) 행 → 일정. 컬럼 이름이 변형마다 달라 자리로 읽어요: 9 시작일('todo'면 할일) · 10 종료일(할일은 날짜) · 11 제목 · 12 색.
+// 색이 없는 행은 일기 글이고 날짜가 아닌 행은 설정이라 일정이 아니에요.
+function importCalendarItems(b) {
+  const col = name => b.cols.indexOf(name), T = col('wr_time'), Y = col('wr_type'), C = col('wr_content'), K = col('wr_content_detail'), D = col('is_deco');
+  if (T < 0 || Y < 0 || C < 0) { throw new Error('일정표 컬럼(wr_time·wr_type·wr_content)을 찾지 못했어요. 이 표의 CREATE TABLE이 덤프에 있어야 해요.'); }
+  const items = [], sum = { diary: 0, other: 0, nodate: 0 };
+  for (const { cells: c } of b.posts) {
+    // 옛 diary API(todos.php)와 같은 규칙: wr_type이 month·week·nodate이고 is_deco가 0인 행만, 날짜는 wr_time 하나예요.
+    // 고칠 때 바뀌는 건 wr_time뿐이라(wr_subject의 처음 날짜는 그대로) 기간처럼 보이는 행도 모두 wr_time 하루짜리가 맞아요.
+    if (D >= 0 && c[D] !== '0') { sum.other++; continue; }
+    if (c[Y] === 'nodate') { sum.nodate++; continue; }
+    if (c[Y] !== 'month' && c[Y] !== 'week') { c[Y] === 'day' ? sum.diary++ : sum.other++; continue; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c[T])) { sum.other++; continue; }
+    items.push({ title: c[C], start_date: c[T], end_date: c[T], color: /^#[0-9a-f]{6}$/i.test(c[K]) ? c[K] : '', rec: c.find(v => /^REC_/.test(v)) || '' });
+  }
+  const merged = importCalendarRepeat(items);
+  return { items: merged.map(({ rec, ...it }) => it), repeats: merged.filter(x => x.frequency).length, ...sum };
+}
+
+// 같은 반복 묶음(REC_…)에서 7의 배수 일 간격으로 이어진 3개 이상은 주간 반복 하나로 합쳐요.
+// 중간에 빠진 주(지운 회차)는 반복에서 취소한 날짜(skip_dates)로 넣어서, 흑백 취소 표시로 남아요.
+function importCalendarRepeat(rows) {
+  const groups = new Map(), out = [], DAY = 864e5, at = d => Date.parse(d + 'T00:00:00Z'), fmt = ms => new Date(ms).toISOString().slice(0, 10);
+  for (const it of rows) {
+    if (!it.rec || it.start_date !== it.end_date) { out.push(it); continue; }
+    const key = [it.rec, it.title, it.color].join('|');
+    if (!groups.has(key)) { groups.set(key, []); }
+    groups.get(key).push(it);
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => at(a.start_date) - at(b.start_date));
+    for (let i = 0, j; i < list.length; i = j + 1) {
+      for (j = i; j + 1 < list.length && (at(list[j + 1].start_date) - at(list[j].start_date)) % (7 * DAY) === 0 && list[j + 1].start_date !== list[j].start_date; j++);
+      if (j - i < 2) { out.push(...list.slice(i, j + 1)); continue; }
+      const have = new Set(list.slice(i, j + 1).map(x => x.start_date)), skip = [];
+      for (let t = at(list[i].start_date); t <= at(list[j].start_date); t += 7 * DAY) { if (!have.has(fmt(t))) { skip.push(fmt(t)); } }
+      out.push({ ...list[i], frequency: 'week', until_date: list[j].start_date, skip_dates: skip });
+    }
+  }
+  return out;
+}
+
+async function importCalendar(b, boardId) {
+  const { items, diary, other, repeats } = importCalendarItems(b), sum = { added: 0, skipped: 0, dropped: 0, diary, other, repeats };
+  for (let i = 0; i < items.length; i += 500) {
+    const r = (await api('import_calendar', { board_id: boardId, items: items.slice(i, i + 500) })).data;
+    for (const key of ['added', 'skipped', 'dropped']) { sum[key] += r[key]; }
+    notice(`${b.subject}: ${Math.min(i + 500, items.length)} / ${items.length}`);
+  }
+  return sum;
+}
+
+function importCalendarLines(b, target, sum) {
+  const out = [`[${b.subject} (${b.bo_table}) → ${target}]`, `  일정 추가 ${sum.added} · 이미 있어 건너뜀 ${sum.skipped}`];
+  if (sum.diary) { out.push(`  일기 글 ${sum.diary}개는 일정이 아니라 옮기지 않았어요.`); }
+  if (sum.nodate) { out.push(`  날짜 없는 할일 ${sum.nodate}개는 캘린더에 둘 곳이 없어 옮기지 않았어요.`); }
+  if (sum.other) { out.push(`  설정·장식 등 일정이 아닌 행 ${sum.other}개는 옮기지 않았어요.`); }
+  if (sum.dropped) { out.push(`  제목이나 날짜가 비어 버린 일정 ${sum.dropped}개.`); }
+  out.push(`  주간 반복으로 합쳐진 일정 ${sum.repeats}개 (7일 간격으로 이어진 3회 이상). 중간에 빠진 주는 「취소된 일정」으로 표시돼요. 시간은 원본에 없어 모두 종일이에요.`);
+  return out;
+}
+
+function importLines(b, target, sum, comments, maps) {
+  const out = [`[${b.subject} (${b.bo_table}) → ${target}]`, `  추가 ${sum.added} · 이미 있어 건너뜀 ${sum.skipped} · 댓글 ${sum.comments}`];
+  const secret = b.posts.filter(p => p.secret).length, replies = b.posts.filter(p => p.reply).length;
+  if (maps) {
+    const skin = Object.keys(G5Map.FIELDS).find(x => x !== 'board' && maps.some(m => G5Map.FIELDS[x].some(([key]) => key === m.to || key === m.left || key === m.right))) || 'board';
+    const used = maps.filter(m => m.to !== 'ignore' && !(m.base && m.to === m.key)).map(m => `${m.key}→${m.to === 'split' ? `${m.sep || '@'} 앞 ${importTargetName(skin, m.left)} / ${m.sep || '@'} 뒤 ${importTargetName(skin, m.right)}` : importTargetName(skin, m.to)}`), skipped = maps.filter(m => m.to === 'ignore' && !m.optional).map(m => m.key);
+    if (used.length) { out.push(`  필드 매칭: ${used.join(', ')}`); }
+    if (skipped.length) { out.push(`  무시한 필드: ${skipped.join(', ')}`); }
+  } else if (b.extras.length) { out.push(`  여분 필드 ${b.extras.join(', ')}는 옮기지 않았어요 (방명록·여분 필드 없는 대상).`); }
+  if (sum.dropped) { out.push(`  형식이 맞지 않아 버린 필드 값 ${sum.dropped}개 (날짜·주소 형식 확인).`); }
+  if (!comments && b.comments) { out.push(`  댓글 ${b.comments}개는 고르지 않아서 옮기지 않았어요.`); }
+  if (replies) { out.push(`  답글 ${replies}개는 일반 글로 들어갔어요 (답글 묶음 구조는 없어요).`); }
+  if (secret) { out.push(`  비밀글 ${secret}개는 관리자만 볼 수 있어요.`); }
+  if (sum.cut) { out.push(`  글자 수 제한으로 잘린 항목 ${sum.cut}개 (제목 200자 · 닉네임 20자 · 댓글 300자. 방명록 300자 넘는 부분은 접은 글로 옮겨 후세터 스킨에서 보여요).`); }
+  if (sum.images) { out.push(`  본문 이미지 ${sum.images}개가 빠졌어요 (https가 아닌 주소이거나 이전 사이트 주소를 넣지 않음).`); }
+  if (sum.logs) { out.push(`  첨부 로그 ${sum.logs}개를 본문으로 넣었어요` + (sum.big ? ` (큰 로그 ${sum.big}개는 나눠 보냄 — 2MB가 넘는 글은 에디터에서 다시 저장하면 2MB 제한에 걸려요).` : '.')); }
+  if (sum.uploaded) { out.push(`  첨부 이미지 ${sum.uploaded}개를 올렸어요 (썸네일 또는 본문 이미지).`); }
+  const list = (title, files, why) => { if (files.length) { out.push(`  ${title} ${files.length}개:`); for (const f of files) { out.push(`    - 원래 글 #${f.wr_id}: ${f.source} (data/file/${b.bo_table}/${f.file})${why ? ' · ' + why(f) : ''}`); } } };
+  list('폴더에서 못 찾은 첨부', sum.missing);
+  list('올리지 못한 첨부', sum.failed, f => f.why);
+  list('옮기지 않는 형식의 첨부 (직접 올려 주세요)', sum.unsupported);
+  for (const p of b.posts.filter(x => x.files.some(f => TEXT_EXT.test(f.source))).filter(x => importSnip(x.body))) { out.push(`  본문이 이미 있어 로그 첨부를 넣지 않은 글: #${p.id} ${p.title}`); }
+  return out;
+}
+
+$('import-run').onclick = () => run(async () => {
+  const url = $('import-url').value.trim(), list = $('import-boards');
+  const jobs = [...list.querySelectorAll('select[data-k]')].map(s => ({ k: +s.dataset.k, b: imp.data.boards[+s.dataset.k], t: importTarget(s.value),
+    comments: list.querySelector(`.import-comments[data-k="${s.dataset.k}"]`).checked })).filter(j => j.t);
+  if (!jobs.length) { notice('가져올 게시판을 하나 이상 골라 주세요.', true); return; }
+  const missing = jobs.reduce((n, j) => n + j.b.files.filter(f => !imp.files.has(f.file)).length, 0);
+  if (!confirm(`게시판 ${jobs.length}개를 가져올까요? 새 공간은 비활성으로 만들어져요.` + (missing ? `\n폴더에서 찾지 못한 첨부 ${missing}개는 빠져요.` : ''))) { return; }
+  const lines = [`그누보드 가져오기 결과 · ${new Date().toLocaleString()} · ${imp.file}`, ''];
+  const taken = new Set(model.boards.map(s => s.slug));
+  let made = 0;
+  $('import-run').disabled = true;
+  try {
+    for (const j of jobs) {
+      try {
+        const id = j.t.isNew ? await importCreate(j.b, j.t, taken) : j.t.id;
+        if (j.t.isNew) { made++; }
+        const name = `${TYPE_NAMES[j.t.type]}${j.t.type === 'board' ? ` · ${SKIN_NAMES[j.t.skin]}` : ''} ${j.t.isNew ? '(새로 만듦 · 비활성)' : `「${j.t.title}」`}`;
+        if (j.t.type === 'calendar') { lines.push(...importCalendarLines(j.b, name, await importCalendar(j.b, id)), ''); continue; }
+        const sum = await importSend(j.b, id, j.t, j.comments, url, imp.maps[j.k]);
+        lines.push(...importLines(j.b, name, sum, j.comments, imp.maps[j.k]), '');
+      } catch (e) {
+        lines.push(`[${j.b.subject} (${j.b.bo_table})] 실패: ${e.message}`, '  이 게시판부터는 멈췄어요. 원인을 고친 뒤 다시 실행하면 이미 들어간 글은 건너뛰어요.', '');
+        break;
+      }
+    }
+  } finally {
+    $('import-run').disabled = false;
+    if (made) { await refresh(); importClearList(); }
+  }
+  lines.push('공통 안내',
+    '  - 댓글·비밀글의 원래 비밀번호는 옮길 수 없어서, 가져온 댓글은 관리자만 삭제할 수 있어요.',
+    '  - 회원 정보·비밀번호·IP·이메일은 옮기지 않았어요.',
+    '  - 새로 만든 공간은 비활성이에요. 게시판·방명록 관리에서 확인 후 공개하고, 메뉴 관리에서 연결해 주세요.',
+    '  - 매칭을 바꿔 다시 넣으려면 관리 메뉴의 「공간 비우기」로 비운 뒤 다시 실행하세요.');
+  if (imp.data.unknown.length) { lines.push('  - 가져오지 않은 표: ' + imp.data.unknown.map(t => `${t.name} (${t.count}행)`).join(', ')); }
+  imp.report = lines.join('\n');
+  $('import-report').textContent = imp.report;
+  $('import-result').hidden = false;
+  notice('가져오기를 마쳤어요. 결과를 확인해 주세요.');
+});
+
+$('import-download').onclick = () => {
+  const a = node('a');
+  a.href = URL.createObjectURL(new Blob([imp.report], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'import-report.txt'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// 공간 비우기(초기화): 글·방명록·댓글만 지우고 공간 설정은 남겨요. 주소를 그대로 입력해야 실행돼요.
+function importClearList() {
+  const sel = $('clear-board'), old = sel.value;
+  sel.replaceChildren(...model.boards.filter(s => s.type === 'board' || s.type === 'guestbook' || s.type === 'calendar').map(s => new Option(`${s.title} (${s.slug})${+s.enabled ? '' : ' · 비활성'}`, s.id)));
+  if ([...sel.options].some(o => o.value === old)) { sel.value = old; }
+}
+$('clear-form').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    const s = model.boards.find(x => String(x.id) === $('clear-board').value);
+    if (!s) { return; }
+    if ($('clear-confirm').value !== s.slug) { notice(`확인 칸에 공간 주소 “${s.slug}”를 그대로 입력해 주세요.`, true); return; }
+    if (!confirm(`“${s.title}”의 ${s.type === 'calendar' ? '일정을' : '글·방명록·댓글을'} 모두 지울까요? 되돌릴 수 없어요.`)) { return; }
+    const r = (await api('board_clear', { id: s.id, confirm: $('clear-confirm').value })).data;
+    $('clear-confirm').value = '';
+    notice(s.type === 'calendar' ? `비웠어요. 일정 ${r.events}개를 지웠어요.` : `비웠어요. 글 ${r.posts}개 · 방명록 ${r.guestbook}개를 지웠어요.`);
+  });
+};

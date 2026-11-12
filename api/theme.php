@@ -1,0 +1,302 @@
+<?php
+// 테마 스튜디오: 사용자가 만든 테마(레이어 배치·배경·색·글꼴·FX) 저장소와 적용. PHP 7.4 호환.
+//  - 기본 제공 테마(C·MONO)는 코드로 된 화면이라 "적용"만 하고, 편집은 템플릿(복제본)에서 시작해요.
+//  - 내 테마는 settings 행 'ctheme_<id>'. 적용 중인 테마는 'active_theme'에 적용 시점 사본을 둬서,
+//    스튜디오에서 고치고 저장해도 다시 "적용"하기 전까지 사이트는 그대로예요.
+//  - 행성·별 같은 C 테마 요소는 bg.module로만 들어가요. 다른 테마는 안 넣으면 그만이에요.
+declare(strict_types=1);
+
+const THEME_FX = ['snow', 'sakura', 'leaf', 'rain', 'firefly', 'confetti', 'heart', 'bubble', 'stars', 'meteor', 'aurora', 'prism', 'nebula'];
+const THEME_FONTS = ['Pretendard Variable', 'Chakra Petch', 'Noto Serif KR', 'Nanum Myeongjo', 'Nanum Pen Script', 'Gaegu', 'Black Han Sans',
+    'Y이드스트릿', 'Do Hyeon', 'Jua', 'Gowun Batang', 'Gugi', 'Orbitron', 'Press Start 2P', 'Caveat', 'Playfair Display'];
+const THEME_ANIMS = ['none', 'float', 'drift', 'sway', 'breathe', 'pulse', 'spin', 'blink'];
+const THEME_MODULES = ['', 'c-orbit', 'c-sky', 'deep'];   // C 테마 요소: 궤도·행성 화면 / 잔잔한 우주
+const THEME_BUILTIN = ['c', 'm'];
+const THEME_MAX = 30;
+const THEME_MAX_LAYERS = 150;   // 메인 꾸미기 스티커(최대 50) + 글자·그룹 등을 다 담을 수 있게
+const THEME_MAX_FX = 4;
+const THEME_IMG_RE = '/^uploads\/[a-f0-9]{32}\.(png|jpg|gif|webp)$/D';
+
+function t_image($x): string
+{
+    if (!is_string($x) || strlen($x) > 2048) return '';
+    if (preg_match(THEME_IMG_RE, $x)) return $x;
+    // Used in both img.src and quoted CSS URLs: exclude CSS/string delimiters.
+    if (!preg_match('~^https://[^\s<>"\x27\\\\()]+$~iD', $x) || !filter_var($x, FILTER_VALIDATE_URL)) return '';
+    $parts = parse_url($x);
+    return isset($parts['user']) || isset($parts['pass']) ? '' : $x;
+}
+
+function t_num($x, int $lo, int $hi, int $d): int
+{
+    return is_numeric($x) ? max($lo, min($hi, (int) round((float) $x))) : $d;
+}
+
+function t_flt($x, float $lo, float $hi, float $d): float
+{
+    return is_numeric($x) ? round(max($lo, min($hi, (float) $x)), 2) : $d;
+}
+
+function t_hex($x): string
+{
+    return is_string($x) && preg_match('/^#[0-9a-f]{6}$/Di', $x) ? strtolower($x) : '';
+}
+
+function t_paint($x): string
+{
+    return is_string($x) && preg_match('/^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/Di', $x) ? strtolower($x) : '';
+}
+
+function t_str($x, int $max): string
+{
+    return is_string($x) ? mb_substr((string) preg_replace('/[\x00-\x09\x0b-\x1f\x7f]/u', '', $x), 0, $max) : '';
+}
+
+function t_font($x): string
+{
+    return in_array($x, THEME_FONTS, true) ? $x : '';
+}
+
+// 링크: http(s) 주소 또는 사이트 안 상대 경로만. 콜론이 없는 상대 경로라 javascript: 같은 건 들어갈 수 없어요.
+function t_link($x): string
+{
+    $x = is_string($x) ? trim($x) : '';
+    if ($x === '' || strlen($x) > 500) { return ''; }
+    if (preg_match('#^https?://[^\s<>"\'\\\\]+$#iD', $x)) { return $x; }
+    if (strpos($x, '..') === false && preg_match('#^[a-z0-9_][a-z0-9_\-./]*(\?[\w=&%.\-]*)?(\#[\w/%.\-]*)?$#iD', $x)) { return $x; }
+    return '';
+}
+
+function t_pos($p): ?array
+{
+    if (!is_array($p)) { return null; }
+    return ['x' => t_flt($p['x'] ?? null, -50, 150, 10), 'y' => t_flt($p['y'] ?? null, -50, 150, 10),
+        'w' => t_flt($p['w'] ?? null, 1, 200, 20), 'r' => t_flt($p['r'] ?? null, -180, 180, 0)];
+}
+
+function t_layer($l): ?array
+{
+    if (!is_array($l) || !in_array($l['type'] ?? '', ['text', 'image', 'widget', 'group'], true)) { return null; }
+    $o = ['id' => is_string($l['id'] ?? null) && preg_match('/^[a-z0-9]{1,16}$/D', $l['id']) ? $l['id'] : bin2hex(random_bytes(4)),
+        'parent' => is_string($l['parent'] ?? null) && preg_match('/^[a-z0-9]{1,16}$/D', $l['parent']) ? $l['parent'] : '',   // 소속 그룹 id (유효성은 theme_data_clean에서)
+        'type' => $l['type'], 'name' => t_str($l['name'] ?? '', 40), 'hidden' => !empty($l['hidden']), 'bgc' => t_paint($l['bgc'] ?? ''), 'mobileIndependent' => !empty($l['mobileIndependent']),
+        'd' => t_pos($l['d'] ?? null) ?? t_pos([]), 'm' => t_pos($l['m'] ?? null), 'opacity' => t_num($l['opacity'] ?? null, 0, 100, 100),
+        'anim' => in_array($l['anim'] ?? '', THEME_ANIMS, true) ? $l['anim'] : 'none', 'amp' => t_num($l['amp'] ?? null, 0, 100, 30),
+        'speed' => t_num($l['speed'] ?? null, 10, 300, 100), 'depth' => t_num($l['depth'] ?? null, -100, 100, 0), 'link' => t_link($l['link'] ?? '')];
+    if ($o['type'] === 'group') {   // 그룹: 배경(색·그라데이션·이미지)과 모양(둥글기·테두리·그림자·유리). 자식은 parent로 이어져요.
+        return $o + ['ar' => t_num($l['ar'] ?? null, 10, 300, 60), 'gc' => t_paint($l['gc'] ?? ''), 'gc2' => t_paint($l['gc2'] ?? ''), 'gang' => t_num($l['gang'] ?? null, 0, 360, 135),
+            'ga' => t_num($l['ga'] ?? null, 0, 100, 100), 'gfit' => ($l['gfit'] ?? '') === 'contain' ? 'contain' : 'cover',
+            'gimg' => t_image($l['gimg'] ?? ''),
+            'rad' => t_num($l['rad'] ?? null, 0, 300, 0), 'bw' => t_num($l['bw'] ?? null, 0, 30, 0), 'bc' => t_hex($l['bc'] ?? ''),
+            'shd' => t_num($l['shd'] ?? null, 0, 100, 0), 'shc' => t_hex($l['shc'] ?? ''), 'blur' => t_num($l['blur'] ?? null, 0, 40, 0),
+            'gs' => in_array($l['gs'] ?? '', ['glass', 'polaroid', 'neon', 'note', 'window', 'tape'], true) ? $l['gs'] : ''];
+    }
+    if ($o['type'] === 'image') {
+        $src = t_image($l['src'] ?? '');
+        if ($src === '') { return null; }
+        return $o + ['src' => $src, 'flip' => !empty($l['flip'])];
+    }
+    $o += ['text' => t_str($l['text'] ?? '', 2000), 'size' => t_num($l['size'] ?? null, 6, 400, 32), 'ms' => t_num($l['ms'] ?? null, 0, 400, 0), 'color' => t_hex($l['color'] ?? ''),
+        'font' => t_font($l['font'] ?? ''), 'weight' => t_num($l['weight'] ?? null, 100, 900, 400),
+        'align' => in_array($l['align'] ?? '', ['left', 'center', 'right'], true) ? $l['align'] : 'left',
+        'spacing' => t_num($l['spacing'] ?? null, -20, 60, 0), 'lh' => t_num($l['lh'] ?? null, 80, 300, 140), 'glow' => t_hex($l['glow'] ?? ''),
+        'italic' => !empty($l['italic'])];
+    if ($o['type'] === 'widget') {   // 위젯: 최근 글 목록 (줄 수, 게시판 이름·날짜 표시)
+        $o += ['kind' => in_array($l['kind'] ?? '', ['recent', 'clock', 'calendar', 'dday', 'ticker', 'shape', 'music', 'button', 'banner'], true) ? $l['kind'] : 'recent',
+            'due' => is_string($l['due'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $l['due']) ? $l['due'] : '',
+            'mode' => ($l['mode'] ?? '') === 'fade' ? 'fade' : 'marquee',
+            'shape' => in_array($l['shape'] ?? '', ['line', 'dashed', 'rect', 'circle', 'diamond'], true) ? $l['shape'] : 'line', 'sh' => t_num($l['sh'] ?? null, 1, 600, 2),
+            'fmt' => in_array($l['fmt'] ?? '', ['24', '12', 'full', 'date'], true) ? $l['fmt'] : '24', 'look' => in_array($l['look'] ?? '', ['line', 'box', 'round', 'outline'], true) ? $l['look'] : '', 'sec' => !empty($l['sec']), 'rows' => t_num($l['rows'] ?? null, 1, 10, 3), 'board' => !array_key_exists('board', $l) || !empty($l['board']),
+            'date' => !array_key_exists('date', $l) || !empty($l['date'])];
+    }
+    if (($o['kind'] ?? '') === 'banner') $o['banner'] = array_filter(t_page($l['banner'] ?? []), function ($key) { return strpos($key, 'banner') === 0; }, ARRAY_FILTER_USE_KEY);
+    return $o;
+}
+
+// 배경 효과 세부 값: 효과마다 허용하는 항목과 범위 [최소, 최대, 기본]. n=숫자, c=색, e=고르기. 목록에 없는 값은 버려요.
+const THEME_BG_OPTS = [
+    'c-orbit' => ['n' => ['hue'=>[-180,180,0], 'sat'=>[0,200,100], 'bri'=>[0,200,100], 'op'=>[0,100,100], 'star'=>[0,100,100], 'starn'=>[0,100,100], 'planet'=>[0,100,100], 'comet'=>[0,200,100]], 'c'=>['pl1','pl2','pl3']],
+    'c-sky' => ['n' => ['starn' => [0, 200, 100], 'star' => [0, 200, 100], 'comet' => [0, 200, 100], 'op' => [0, 200, 100], 'hue' => [-180, 180, 0]]],
+    'deep' => ['n' => ['light' => [0, 100, 60], 'lightBlur' => [0, 100, 30], 'rays' => [0, 12, 7], 'fish' => [0, 100, 60], 'fishSpread' => [30, 180, 100], 'fishSpeed' => [10, 300, 100], 'fishSize' => [50, 200, 100], 'bubbles' => [0, 100, 60], 'snow' => [0, 100, 60]],
+        'c' => ['waterTop', 'waterBottom'], 'e' => ['fishPath' => ['across', 'ltr', 'rtl', 'wave', 'circle', 'rise', 'dive']]],
+];
+function t_bg_opts($o): object
+{
+    $o = is_array($o) ? $o : [];
+    $out = [];
+    foreach (THEME_BG_OPTS as $m => $spec) {
+        $v = is_array($o[$m] ?? null) ? $o[$m] : [];
+        $r = [];
+        foreach ($spec['n'] as $k => [$lo, $hi, $def]) { if (array_key_exists($k, $v)) { $r[$k] = t_num($v[$k], $lo, $hi, $def); } }
+        foreach ($spec['c'] ?? [] as $k) { $h = t_hex($v[$k] ?? ''); if ($h !== '') { $r[$k] = $h; } }
+        foreach ($spec['e'] ?? [] as $k => $list) { if (in_array($v[$k] ?? '', $list, true)) { $r[$k] = $v[$k]; } }
+        if ($r) { $out[$m] = $r; }
+    }
+    return (object) $out;
+}
+
+// 게시판·방명록·캘린더·앨범 공통 꾸미기. 0·빈 값 = 건드리지 않음. 추가 CSS는 관리자 입력이지만 외부 주소·script성 구문은 걸러요.
+function t_page($p): array
+{
+    $p = is_array($p) ? $p : [];
+    $css = is_string($p['css'] ?? null) ? mb_substr($p['css'], 0, 4000) : '';
+    $css = preg_replace(['/[<\x5c]/','/@import[^;]*;?/i', '/expression\s*\(/i', '/javascript\s*:/i', '/url\s*\([^)]*:[^)]*\)/i', '/behavior\s*:/i'], '', $css);
+    return ['h1Font' => t_font($p['h1Font'] ?? ''), 'h1Size' => t_num($p['h1Size'] ?? null, 0, 200, 0), 'h1Weight' => t_num($p['h1Weight'] ?? null, 0, 900, 0), 'h1Color' => t_hex($p['h1Color'] ?? ''),
+        'h1Spacing' => t_num($p['h1Spacing'] ?? null, -20, 60, 0), 'h1Align' => in_array($p['h1Align'] ?? '', ['left', 'center', 'right'], true) ? $p['h1Align'] : '', 'h1Hide' => !empty($p['h1Hide']),
+        'crumbColor' => t_hex($p['crumbColor'] ?? ''), 'crumbSize' => t_num($p['crumbSize'] ?? null, 0, 40, 0), 'crumbHide' => !empty($p['crumbHide']),
+        'lineColor' => t_hex($p['lineColor'] ?? ''), 'lineWidth' => t_num($p['lineWidth'] ?? null, 0, 8, 0), 'lineHide' => !empty($p['lineHide']),
+        'wrapWidth' => t_num($p['wrapWidth'] ?? null, 0, 2000, 0), 'paperRadius' => t_num($p['paperRadius'] ?? null, 0, 60, 0), 'paperShadow' => t_num($p['paperShadow'] ?? null, 0, 100, 0),
+        'paperCorners' => !array_key_exists('paperCorners', $p) || !empty($p['paperCorners']), 'btnRadius' => t_num($p['btnRadius'] ?? null, 0, 60, 0),
+        'bannerStyle' => in_array($p['bannerStyle'] ?? '', ['', 'minimal', 'glass', 'card', 'neon', 'retro'], true) ? ($p['bannerStyle'] ?? '') : '',
+        'bannerWidth' => t_num($p['bannerWidth'] ?? null, 0, 1000, 0), 'bannerRadius' => t_num($p['bannerRadius'] ?? null, 0, 60, 0),
+        'bannerColumns' => t_num($p['bannerColumns'] ?? null, 1, 3, 1), 'bannerGap' => t_num($p['bannerGap'] ?? null, 0, 40, 12),
+        'bannerImageHeight' => t_num($p['bannerImageHeight'] ?? null, 0, 300, 0), 'bannerFit' => ($p['bannerFit'] ?? '') === 'cover' ? 'cover' : 'contain',
+        'bannerBg' => t_paint($p['bannerBg'] ?? ''), 'bannerInk' => t_hex($p['bannerInk'] ?? ''), 'bannerBorder' => t_hex($p['bannerBorder'] ?? ''),
+        'scrollStyle' => in_array($p['scrollStyle'] ?? '', ['', 'grid', 'slim', 'round', 'square', 'neon', 'stripe'], true) ? ($p['scrollStyle'] ?? '') : '',
+        'scrollThumb' => t_hex($p['scrollThumb'] ?? ''), 'scrollTrack' => t_hex($p['scrollTrack'] ?? ''), 'scrollWidth' => t_num($p['scrollWidth'] ?? null, 6, 20, 10), 'css' => trim($css)];
+}
+
+function theme_data_clean($v): array
+{
+    $v = is_array($v) ? $v : [];
+    $bg = is_array($v['bg'] ?? null) ? $v['bg'] : [];
+    $c = is_array($v['colors'] ?? null) ? $v['colors'] : [];
+    $fx = [];
+    foreach (is_array($v['fx'] ?? null) ? array_values($v['fx']) : [] as $f) {
+        if (count($fx) >= THEME_MAX_FX) { break; }
+        if (!is_array($f) || !in_array($f['type'] ?? '', THEME_FX, true)) { continue; }
+        $fx[] = ['type' => $f['type'], 'count' => t_num($f['count'] ?? null, 0, 300, 100), 'speed' => t_num($f['speed'] ?? null, 10, 300, 100),
+            'size' => t_num($f['size'] ?? null, 50, 300, 100), 'color' => t_hex($f['color'] ?? ''), 'angle' => t_num($f['angle'] ?? null, 0, 360, ($f['type'] ?? '') === 'rain' ? 100 : 65), 'thick' => t_num($f['thick'] ?? null, 1, 60, 10),
+            'weights' => array_map(fn($w) => t_num($w, 0, 100, 50), array_slice(array_values(is_array($f['weights'] ?? null) ? $f['weights'] : []), 0, 5)),
+            'colors' => array_slice(array_values(array_filter(array_map('t_hex', is_array($f['colors'] ?? null) ? array_slice($f['colors'], 0, 8) : []))), 0, 5), 'pages' => ($f['pages'] ?? '') === 'home' ? 'home' : 'all'];
+    }
+    $layers = [];
+    $ids = [];
+    foreach (is_array($v['layers'] ?? null) ? array_values($v['layers']) : [] as $l) {
+        if (count($layers) >= THEME_MAX_LAYERS) { break; }
+        $x = t_layer($l);
+        if ($x === null || isset($ids[$x['id']])) { continue; }
+        $ids[$x['id']] = true;
+        $layers[] = $x;
+    }
+    // 그룹 안의 그룹도 되지만: 부모는 실제 그룹이어야 하고, 자기 자신·순환·5단계 초과는 풀어요.
+    $at = [];
+    foreach ($layers as $i => $x) { $at[$x['id']] = $i; }
+    foreach ($layers as $i => $x) {
+        for ($p = $x['parent'], $depth = 0; $p !== ''; $p = $layers[$at[$p]]['parent']) {
+            if (!isset($at[$p]) || $layers[$at[$p]]['type'] !== 'group' || $p === $x['id'] || ++$depth > 4) { $layers[$i]['parent'] = ''; break; }
+        }
+    }
+    return ['v' => 1,
+        'bannerElement' => !empty($v['bannerElement']),
+        'bg' => ['color' => t_hex($bg['color'] ?? '') ?: '#f2f1ed', 'grid' => isset($bg['grid']) ? !empty($bg['grid']) : null, 'gridOp' => t_num($bg['gridOp'] ?? null, 10, 100, 100), 'grad' => t_hex($bg['grad'] ?? ''), 'angle' => t_num($bg['angle'] ?? null, 0, 360, 180),
+            'image' => t_image($bg['image'] ?? ''),
+            'fit' => in_array($bg['fit'] ?? '', ['cover', 'contain', 'repeat'], true) ? $bg['fit'] : 'cover', 'dim' => t_num($bg['dim'] ?? null, 0, 90, 0),
+            'px' => t_num($bg['px'] ?? null, 0, 100, 50), 'py' => t_num($bg['py'] ?? null, 0, 100, 50), 'zoom' => t_num($bg['zoom'] ?? null, 100, 400, 100),
+            'module' => in_array($bg['module'] ?? '', THEME_MODULES, true) ? ($bg['module'] ?? '') : '', 'opts' => t_bg_opts($bg['opts'] ?? null)],
+        'colors' => ['ink' => t_hex($c['ink'] ?? ''), 'pt' => t_hex($c['pt'] ?? ''), 'pt2' => t_hex($c['pt2'] ?? ''),
+            'pa' => t_hex($c['pa'] ?? ''), 'pbg' => t_hex($c['pbg'] ?? ''), 'pnk' => t_hex($c['pnk'] ?? ''),
+            'title' => t_hex($c['title'] ?? ''), 'navInk' => t_hex($c['navInk'] ?? ''), 'navAccent' => t_hex($c['navAccent'] ?? ''),
+            'navBg' => t_hex($c['navBg'] ?? ''), 'navBgOpacity' => t_num($c['navBgOpacity'] ?? null, 0, 100, 100), 'navLine' => t_hex($c['navLine'] ?? '')],
+        'font' => t_font($v['font'] ?? ''), 'nav' => !array_key_exists('nav', $v) || !empty($v['nav']), 'fx' => $fx, 'layers' => $layers, 'page' => t_page($v['page'] ?? null)];
+}
+
+// ---- 저장소 ----
+function theme_row(string $name): ?array
+{
+    $st = db()->prepare('SELECT value FROM settings WHERE name=?');
+    $st->execute([$name]);
+    $v = json_decode((string) $st->fetchColumn(), true);
+    return is_array($v) ? $v : null;
+}
+
+function theme_put(string $name, ?array $v): void
+{
+    if ($v === null) { db()->prepare('DELETE FROM settings WHERE name=?')->execute([$name]); return; }
+    db()->prepare('REPLACE INTO settings (name,value) VALUES (?,?)')->execute([$name, json_encode($v, JSON_UNESCAPED_UNICODE)]);
+}
+
+function theme_id($id): string
+{
+    $id = is_string($id) ? $id : '';
+    if (!preg_match('/^[a-f0-9]{8}$/D', $id) || theme_row('ctheme_' . $id) === null) { fail('테마를 찾을 수 없어요.', 404); }
+    return $id;
+}
+
+// 공개 페이지용: 적용 중인 내 테마(없으면 null = 기본 제공 테마 사용 중)
+function active_theme_data(): ?array
+{
+    $a = theme_row('active_theme');
+    return $a && isset($a['data']) ? theme_data_clean($a['data']) : null;
+}
+
+function route_themes(): void
+{
+    admin_read();
+    $list = [];
+    foreach (db()->query("SELECT name,value FROM settings WHERE name LIKE 'ctheme%'")->fetchAll() as $r) {
+        if (strpos($r['name'], 'ctheme_') !== 0) { continue; }
+        $v = json_decode((string) $r['value'], true);
+        $bg = is_array($v['data']['bg'] ?? null) ? $v['data']['bg'] : [];
+        $list[] = ['id' => substr($r['name'], 7), 'name' => (string) ($v['name'] ?? ''), 'updated' => (string) ($v['updated'] ?? ''),
+            'look' => ['color' => t_hex($bg['color'] ?? '') ?: '#f2f1ed', 'grad' => t_hex($bg['grad'] ?? ''), 'module' => (string) ($bg['module'] ?? ''),
+                'layers' => is_array($v['data']['layers'] ?? null) ? count($v['data']['layers']) : 0]];
+    }
+    usort($list, function ($a, $b) { return strcmp($b['updated'], $a['updated']); });
+    $a = theme_row('active_theme');
+    ok(['themes' => $list, 'active' => $a ? ['id' => (string) ($a['id'] ?? ''), 'name' => (string) ($a['name'] ?? ''), 'at' => (string) ($a['at'] ?? '')] : null,
+        'home' => (string) (site_settings()['home'] ?? 'c'), 'space' => space_oddity_available(), 'fonts' => THEME_FONTS]);
+}
+
+function route_theme_load(): void
+{
+    admin_read();
+    $id = theme_id($_GET['id'] ?? '');
+    $row = theme_row('ctheme_' . $id);
+    ok(['id' => $id, 'name' => (string) ($row['name'] ?? ''), 'data' => theme_data_clean($row['data'] ?? null)]);
+}
+
+function route_theme_store(): void
+{
+    require_admin();
+    $in = json_body();
+    $name = trim(t_str($in['name'] ?? '', 40));
+    if ($name === '') { fail('테마 이름을 입력해 주세요.'); }
+    $data = theme_data_clean($in['data'] ?? null);
+    if (strlen((string) json_encode($data, JSON_UNESCAPED_UNICODE)) > 300000) { fail('테마가 너무 커요. 레이어나 글을 줄여 주세요.'); }
+    if (($in['id'] ?? '') !== '' && $in['id'] !== null) {
+        $id = theme_id($in['id']);
+    } else {
+        $count = (int) db()->query("SELECT COUNT(*) FROM settings WHERE name LIKE 'ctheme%'")->fetchColumn();
+        if ($count >= THEME_MAX) { fail('테마는 ' . THEME_MAX . '개까지 저장할 수 있어요.'); }
+        $id = bin2hex(random_bytes(4));
+    }
+    theme_put('ctheme_' . $id, ['name' => $name, 'updated' => date('Y-m-d H:i:s'), 'data' => $data]);
+    ok(['id' => $id, 'data' => $data]);
+}
+
+function route_theme_remove(): void
+{
+    require_admin();
+    theme_put('ctheme_' . theme_id(json_body()['id'] ?? ''), null);   // 적용 중인 사본은 남아 있어 사이트는 그대로예요
+    ok();
+}
+
+function route_theme_apply(): void
+{
+    require_admin();
+    $in = json_body();
+    $builtin = (string) ($in['builtin'] ?? '');
+    if ($builtin !== '') {
+        if (!in_array($builtin, THEME_BUILTIN, true)) { fail('없는 기본 테마예요.'); }
+        $site = site_settings();
+        $site['home'] = $builtin;
+        db()->prepare("UPDATE settings SET value=? WHERE name='site'")->execute([json_encode($site, JSON_UNESCAPED_UNICODE)]);
+        theme_put('active_theme', null);
+        ok();
+    }
+    $id = theme_id($in['id'] ?? '');
+    $row = theme_row('ctheme_' . $id);
+    theme_put('active_theme', ['id' => $id, 'name' => (string) ($row['name'] ?? ''), 'data' => theme_data_clean($row['data'] ?? null), 'at' => date('Y-m-d H:i:s')]);
+    ok();
+}

@@ -1,0 +1,8 @@
+DirectoryIndex index.php index.html
+Options -Indexes
+<FilesMatch "^\.install-">
+Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^((?:board|guestbook|calendar|album|themes/mono|themes/custom)/(?:[\w-]+\.html)?)$ page.php?f=$1 [L,QSA]

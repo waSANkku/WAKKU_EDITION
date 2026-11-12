@@ -1,0 +1,46 @@
+/* MONO 테마(html.mono): C 포스터 구성 그대로, 행성·별·스티커는 걷어내고 글자만. 밝은 종이색 + 검정. */
+html.mono #sky,html.mono .grid{display:none!important}   /* 격자는 기본 꺼짐 — 배경 설정의 "격자" 옵션으로 켜요 */
+html.mono{--pt:#111;--pt-rgb:17,17,17;--pt-d:#0c0c0c;--pt-l:#707070;--pt2:#555;--pt2-rgb:85,85,85;--pt2-l:#a1a1a1;--ink:#111;--bg:#f2f1ed;--pa:#111;--pa-rgb:17,17,17;--pa-d:#0d0d0d;--pbg:#fff;--pnk:#111;--pnk-rgb:17,17,17;--pnk2:#2e2e2e;--dim:#77756f;--line:rgba(17,17,17,.14);--home-line:rgba(17,17,17,.22);--home-muted:#77756f;color-scheme:light}
+html.mono .tk{background:repeating-linear-gradient(to right,rgba(17,17,17,.3) 0 1px,transparent 1px 12px)}
+html.mono .nav{left:0;right:0;padding:14px 28px;background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none}
+@media(max-width:700px){html.mono .nav{padding:8px 14px}}   /* 모바일은 위아래·좌우 여백을 줄여요 */
+html.mono .logo{background:none;color:var(--ink)!important;-webkit-text-fill-color:currentColor}
+html.mono .nav-sub{background:var(--bg);border:1px solid var(--line)}
+@media(min-width:701px) and (min-height:641px){html.mono .home-bottom{inset:56px 48px 0 56px;align-items:center}}   /* 모바일·낮은 화면은 relative 흐름 배치라 inset을 주면 밀려요 */
+html.mono .home-bottom .poster::before{content:"01 / HOME";display:block;margin-bottom:16px;font:400 11px var(--mono);letter-spacing:.16em;color:var(--dim)}
+html.mono .home-bottom .poster h1{font-weight:800;letter-spacing:-.045em}
+html.mono .home-bottom .poster .sub{color:var(--dim)}
+html.mono .recent>h2{border-top-color:var(--ink)}
+html.mono .nav{box-shadow:none}
+html.mono :is(h1,h2,.prism){background:none;color:var(--ink)!important;-webkit-text-fill-color:currentColor;filter:none}
+html.mono .tp-phero-in h2{color:#fff!important}   /* TRPG 글 상단: 이미지 위에 얹히는 제목이라 MONO에서도 흰색 */
+/* pair 스킨의 .character-side가 --ink를 페어컬러(--pnk)로 덮어써서 h2가 페어컬러로 보이던 문제 */
+html.mono .pair-skin .character-side{--ink:#111;--pt-text:#111}
+html.mono .nav nav :is(a,span,button){color:#55534e}html.mono .nav nav :is(a,button):is(:hover,.cur){color:var(--ink)}
+html.mono .paper{box-shadow:none;border:1px solid var(--line)}
+html.mono .guest-card{box-shadow:none}
+html.mono .event-bar{filter:grayscale(1);color:var(--fg-mono,#111)!important}   /* 글자색은 흑백이 된 배경 기준(calendar.js paintEvent) */
+html.mono .thumb i{background:var(--ink);color:var(--bg);box-shadow:none}
+/* ==auto:mono-vars== */
+html.mono{--m-bd-080f20:#0f0f0c;--m-bd-1a2350:#242421;--m-bd-1f3a78:#393936;--m-bd-7d94b5:#91918e;--m-bd-8a93ad:#939390;--m-bd-8b9bb5:#999996;--m-bd-a3b7d6:#b5b5b2;--m-bd-aab9e0:#b9b9b6;--m-bd-b6c7df:#c5c5c2;--m-bd-b9c9e2:#c7c7c4;--m-bd-c6d3e8:#d2d2cf;--m-bd-c7dcff:#dadad7;--m-bd-c9d3ea:#d3d3d0;--m-bd-d0dbed:#dadad7;--m-bd-d5dcef:#dcdcd9;--m-bd-d5e0f1:#dfdfdc;--m-bd-dbe3f0:#e2e2df;--m-bd-dfe5f3:#e5e5e2;--m-bd-e0e7f2:#e6e6e3;--m-bd-e4e9f6:#e9e9e6;--m-bd-fff:#fffffc;--m-bd-rgba-160-175-255-4:rgba(18,18,15,0.4);--m-bd-rgba-160-190-255-35:rgba(18,18,15,0.35);--m-bd-rgba-23-35-62-2:rgba(34,34,31,0.2);--m-bd-rgba-255-255-255-35:rgba(18,18,15,0.35);--m-bd-rgba-255-255-255-4:rgba(18,18,15,0.4);--m-bd-rgba-255-255-255-45:rgba(18,18,15,0.45);--m-bd-rgba-255-255-255-55:rgba(18,18,15,0.55);--m-bg-05060f:#efefec;--m-bg-050b18:#ededea;--m-bg-070a1c:#ededea;--m-bg-080c26:#ecece9;--m-bg-080f20:#ebebe8;--m-bg-0a1030:#eaeae7;--m-bg-0b1030:#eaeae7;--m-bg-101a35:#e5e5e2;--m-bg-101d35:#e4e4e1;--m-bg-17233e:#e1e1de;--m-bg-17377c:#d8d8d5;--m-bg-b7f9ff:#ebebe8;--m-bg-c9d3ea:#d3d3d0;--m-bg-c9f7f4:#ededea;--m-bg-d9ecff:#e9e9e6;--m-bg-d9f7ff:#f1f1ee;--m-bg-dde7fb:#e6e6e3;--m-bg-e2eafb:#eaeae7;--m-bg-e4e9f6:#e9e9e6;--m-bg-e7ecf8:#ecece9;--m-bg-e7edfb:#ededea;--m-bg-e9edf7:#ededea;--m-bg-e9eefa:#eeeeeb;--m-bg-e9f0ff:#f0f0ed;--m-bg-e9fbf9:#f7f7f4;--m-bg-eaeff9:#efefec;--m-bg-edf2fb:#f2f2ef;--m-bg-eef2fb:#f2f2ef;--m-bg-eef4ff:#f4f4f1;--m-bg-eef6ff:#f5f5f2;--m-bg-f1f5fc:#f5f5f2;--m-bg-f3f6fd:#f6f6f3;--m-bg-f5f7fc:#f7f7f4;--m-bg-f5f8fd:#f8f8f5;--m-bg-f8faff:#fafaf7;--m-bg-fff:#fffffc;--m-bg-rgba-120-170-255-06:rgba(166,166,163,0.06);--m-bg-rgba-120-170-255-07:rgba(166,166,163,0.07);--m-bg-rgba-120-170-255-08:rgba(166,166,163,0.08);--m-bg-rgba-2-5-17-78:rgba(240,240,237,0.78);--m-bg-rgba-255-255-255-6:rgba(255,255,252,0.6);--m-bg-rgba-255-255-255-85:rgba(255,255,252,0.85);--m-bg-rgba-3-5-14-55:rgba(240,240,237,0.55);--m-bg-rgba-3-5-14-94:rgba(240,240,237,0.94);--m-bg-rgba-5-13-28-92:rgba(236,236,233,0.92);--m-bg-rgba-5-7-20-8:rgba(238,238,235,0.8);--m-bg-rgba-5-7-20-88:rgba(238,238,235,0.88);--m-bg-rgba-5-7-20-9:rgba(238,238,235,0.9);--m-bg-rgba-5-7-20-92:rgba(238,238,235,0.92);--m-bg-rgba-5-7-20-94:rgba(238,238,235,0.94);--m-bg-rgba-5-8-24-55:rgba(238,238,235,0.55);--m-bg-rgba-5-8-24-6:rgba(238,238,235,0.6);--m-bg-rgba-5-8-24-7:rgba(238,238,235,0.7);--m-bg-rgba-5-8-24-82:rgba(238,238,235,0.82);--m-bg-rgba-5-8-24-85:rgba(238,238,235,0.85);--m-bg-rgba-6-9-24-55:rgba(238,238,235,0.55);--m-bg-rgba-6-9-24-6:rgba(238,238,235,0.6);--m-bg-rgba-6-9-24-7:rgba(238,238,235,0.7);--m-bg-rgba-6-9-24-8:rgba(238,238,235,0.8);--m-bg-rgba-7-12-34-96:rgba(236,236,233,0.96);--m-bg-rgba-8-12-30-5:rgba(236,236,233,0.5);--m-bg-rgba-8-12-30-55:rgba(236,236,233,0.55);--m-bg-rgba-8-12-30-6:rgba(236,236,233,0.6);--m-bg-rgba-8-12-30-7:rgba(236,236,233,0.7);--m-bg-rgba-8-12-30-8:rgba(236,236,233,0.8);--m-bg-rgba-8-14-40-92:rgba(235,235,232,0.92);--m-fg-05060f:#060603;--m-fg-0c1230:#131310;--m-fg-17233e:#22221f;--m-fg-1d3a8a:#3a3a37;--m-fg-213656:#343431;--m-fg-253655:#353532;--m-fg-284575:#42423f;--m-fg-2a3558:#353532;--m-fg-2a56c4:#555552;--m-fg-31528c:#4f4f4c;--m-fg-33405f:#3f3f3c;--m-fg-3a7fe0:#777774;--m-fg-3d4a6b:#4a4a47;--m-fg-415c85:#595956;--m-fg-435775:#555552;--m-fg-4a5878:#575754;--m-fg-4a5f9e:#5f5f5c;--m-fg-4b5575:#555552;--m-fg-4f5f95:#5f5f5c;--m-fg-516581:#636360;--m-fg-5aa9ff:#42423f;--m-fg-5b6688:#666663;--m-fg-5b8def:#898986;--m-fg-5d6ea5:#6e6e6b;--m-fg-60718d:#6f6f6c;--m-fg-627795:#757572;--m-fg-64758f:#737370;--m-fg-6b7595:#757572;--m-fg-6d5bd0:#676764;--m-fg-7a8fc9:#4a4a47;--m-fg-7ab6ff:#3a3a37;--m-fg-8a93ad:#484845;--m-fg-98a3c9:#40403d;--m-fg-9ad8ff:#2b2b28;--m-fg-a4adc6:#3b3b38;--m-fg-b4c8ff:#2d2d2a;--m-fg-b6a4ff:#3a3a37;--m-fg-bccbe5:#2d2d2a;--m-fg-c4cff0:#2a2a27;--m-fg-c8dcff:#242421;--m-fg-c9d3ea:#282825;--m-fg-d2e3ff:#21211e;--m-fg-d6e2ff:#21211e;--m-fg-e8ecff:#1b1b18;--m-fg-e9fffe:#141411;--m-fg-fff:#12120f;--m-fg-rgba-160-190-255-28:rgba(51,51,48,0.28);--m-fg-rgba-188-212-255-5:rgba(40,40,37,0.5)}
+/* ==end:mono-vars== */
+
+/* 색 변수 값이 아니라 구조가 달라지는 곳 */
+html.mono .home-dialog{border:1px solid var(--ink)}
+html.mono .guest-card,html.mono .calendar-layout{box-shadow:none}
+html.mono .calendar-layout{--line:#dedbd4}
+html.mono .comment-surface{--comment-line:#e2e0da;--comment-muted:#77756f}
+html.mono :is(.tp-badge.solid,.tp-badge.link:hover){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+html.mono :is(.blog-composer .compose-toolbar>.btn,.comment-surface .btn.solid,.tp-seg.on,.tp-x,.rv-seg.on,.rv-x,.rv-clear:hover,.ed-kind.on,.rt-b.on,.rt-go,.paper .btn.solid){color:var(--bg)}   /* 강조색 배경 위 흰 글자 */
+
+/* 강조색(검정) 바탕 위 글자: 원래 어두운 글자(--m-fg-05060f)라 MONO에선 안 보여요 → 종이색으로.
+   선택한 페이지 번호·뱃지(solid)·칩 호버 등이 모두 이 변수를 써요. 자동 블록 뒤라 이 값이 이겨요. */
+html.mono{--m-fg-05060f:#f2f1ed}
+html.mono ::selection{background:#111;color:#f2f1ed}
+/* TRPG 카드: 썸네일 위 어두운 그라데이션에 놓인 글자는 밝게 */
+html.mono .cd-info{--ink:#f4f3ef;--pt2:#cfcdc6;--m-fg-c4cff0:#e2e0d9;color:#f4f3ef}
+/* 회차 수는 전용 색을 사용: 공통 :is()의 높은 명시도가 덮어쓰지 않게 해요. */
+html.mono .cd-info .cd-count{background:#f4f3ef;color:#111;border-color:#f4f3ef}
+html.mono .cd-chip{color:#f4f3ef;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.4)}
+html.mono .cd-chip:hover{background:#f4f3ef;color:#111;border-color:#f4f3ef}
+html.mono .cd-top .tp-badge:not(.solid){background:rgba(0,0,0,.5);color:#f4f3ef;border-color:rgba(255,255,255,.5)}

@@ -1,0 +1,353 @@
+:root{
+  --bg:#05060f; --ink:#e8ecff; --dim:#8b93b8; --line:rgba(160,175,255,.14);
+  --neon-cyan:#00f5e4; --neon-pink:#ff3cac; --neon-lime:#b6ff3c;
+  --pastel-lav:#c8b6ff; --pastel-pink:#ffd6e8; --pastel-mint:#b8f2e6;
+  --prism:linear-gradient(100deg,var(--pt,#33fff8),var(--pt2-l,#bcd4ff) 38%,var(--pt2,#7aa5ff) 70%,var(--pt,#33fff8)); /* blue tones only */
+  --mono:'Chakra Petch','Pretendard Variable','Pretendard','Malgun Gothic','Apple SD Gothic Neo',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{--ruler-space:34px;scroll-behavior:smooth;scrollbar-width:none}           /* native bar hidden -> custom ruler */
+html::-webkit-scrollbar{width:0;height:0;display:none}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.7 'Pretendard Variable','Pretendard','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.grid{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%);
+          mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%)}
+
+.nav{position:fixed;top:0;left:0;right:var(--ruler-space,34px);z-index:10;display:flex;align-items:center;gap:32px;
+  padding:14px 28px;font:600 11px var(--mono);letter-spacing:.14em;
+  background:linear-gradient(var(--bg),transparent);backdrop-filter:blur(6px)}
+.nav nav{display:flex;gap:22px;margin-right:auto}
+.nav nav span{color:var(--dim)}
+.logo{background:var(--prism);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+
+
+main{position:relative;z-index:5;padding:0 28px 0 28px;max-width:1080px;margin:0 auto}
+.crumb{font:400 11px var(--mono);letter-spacing:.16em;color:var(--dim);margin-bottom:18px}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:60px}
+h1{font:700 clamp(40px,7vw,84px)/1.08 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.03em}
+.prism{background:var(--prism);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shift 8s linear infinite alternate}
+@keyframes shift{to{background-position:100% 0}}
+.lead{max-width:520px;color:var(--dim);margin:26px 0 30px}
+.lead{margin-bottom:0}
+.hint{margin-top:56px;font:400 11px var(--mono);letter-spacing:.12em;color:var(--dim)}
+
+/* decorative scenes (design only) */
+.scene{min-height:100vh;padding:110px 0 60px;border-top:1px solid var(--line);display:flex;flex-direction:column}
+.scene.end{justify-content:center;min-height:70vh}
+h2{font:700 clamp(32px,5vw,56px)/1.15 'Pretendard Variable','Pretendard';letter-spacing:-.02em}
+.hud{position:relative;flex:1;min-height:420px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 50%,rgba(200,182,255,.07),transparent 60%)}
+.c{position:absolute;width:22px;height:22px;border:0 solid var(--ink);opacity:.7}
+.tl{top:0;left:0;border-width:1px 0 0 1px}.tr{top:0;right:0;border-width:1px 1px 0 0}
+.bl{bottom:0;left:0;border-width:0 0 1px 1px}.br{bottom:0;right:0;border-width:0 1px 1px 0}
+.hud dl{position:absolute;left:22px;bottom:20px;display:grid;gap:8px;font:400 11px var(--mono);letter-spacing:.12em}
+.hud dl div{display:flex;gap:14px}
+.hud dt{color:var(--dim);width:70px}.hud dd{color:var(--ink)}
+.foot{position:relative;z-index:5;text-align:center;padding:40px;font:400 11px var(--mono);letter-spacing:.14em;color:var(--dim);border-top:1px solid var(--line)}
+
+/* planet label that tracks the planet's screen position */
+.ptag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .3s;
+  padding:0 0 0 22px;font:400 10px/1.5 var(--mono);letter-spacing:.14em;color:var(--ink);
+  display:flex;flex-direction:column;border-left:0}
+.ptag::before{content:"";position:absolute;left:0;top:7px;width:18px;height:1px;background:var(--m-bg-rgba-255-255-255-6,rgba(255,255,255,.6));box-shadow:0 0 6px #fff}
+.ptag b{font-weight:600}.ptag span{color:var(--dim)}
+
+/* ---- ruler scrollbar (grid / tick style) ---- */
+.ruler{position:fixed;top:0;right:0;bottom:0;width:34px;z-index:20;cursor:ns-resize;
+  background:
+    repeating-linear-gradient(to bottom,var(--dim) 0 1px,transparent 1px 50px) right/16px 100% no-repeat,
+    repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 10px) right/8px 100% no-repeat;
+  border-left:1px solid var(--line)}
+.thumb{position:absolute;right:0;width:100%;height:2px;background:var(--m-bg-fff,#fff);will-change:top;
+  box-shadow:0 0 4px #fff,0 0 10px rgba(255,255,255,.9),0 0 22px rgba(190,205,255,.7),0 0 40px rgba(160,180,255,.45)}
+.thumb i{position:absolute;right:38px;top:-9px;font:600 10px var(--mono);font-style:normal;padding:2px 6px;
+  background:var(--m-bg-fff,#fff);color:var(--bg);box-shadow:0 0 12px rgba(255,255,255,.6)}
+
+@media (max-width:640px){.nav nav{display:none}.ruler{display:none}html{--ruler-space:0px}}  /* mobile: touch scroll, no ruler */
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.prism{animation:none}}
+
+/* no accidental text selection on decorative UI */
+.ruler,.ptag,.hud,.nav{user-select:none;-webkit-user-select:none}
+.ruler{touch-action:none}
+
+/* TOP button */
+.top{position:fixed;right:calc(16px + var(--ruler-space,34px));bottom:24px;z-index:20;font:600 11px var(--mono);letter-spacing:.14em;color:var(--ink);
+  background:var(--m-bg-rgba-8-12-30-55,rgba(8,12,30,.55));border:1px solid var(--m-bd-rgba-255-255-255-35,rgba(255,255,255,.35));padding:10px 14px;cursor:pointer;
+  box-shadow:0 0 12px rgba(255,255,255,.18);opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .25s,transform .25s,box-shadow .2s;user-select:none;-webkit-user-select:none}
+.top.on{opacity:1;pointer-events:auto;transform:none}
+.top:hover{box-shadow:0 0 20px rgba(255,255,255,.55),inset 0 0 8px rgba(255,255,255,.15)}
+
+/* HUD font: keep digits from jittering */
+.hud dd,.legend,#theta{font-variant-numeric:tabular-nums}
+
+.site-account{margin-left:auto;flex-shrink:0;display:flex;align-items:center}
+.site-account>a,.site-account>button{border:0;background:transparent;color:var(--pt2-l,#bcd4ff);padding:6px 0;font:500 12px/1.5 var(--mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.site-account>a:hover,.site-account>button:hover{color:var(--pt,#33fff8)}
+.site-account>a:focus-visible,.site-account>button:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:4px}
+.site-account>button:disabled{opacity:.5;cursor:wait}
+.account-status:empty{display:none}
+.account-status{position:absolute;right:24px;top:100%;background:var(--m-bg-101a35,#101a35);color:var(--m-fg-c8dcff,#c8dcff);padding:10px 14px;font-size:12px;border:1px solid var(--line)}
+
+/* 상단 로그인은 스크롤바의 퍼센트 표식보다 위에서 읽히게 해요. */
+.nav{z-index:21}
+
+/* 드롭다운 메뉴: 상단 메뉴의 묶음. 각진 모서리·푸른 톤 규칙을 지켜요. */
+.nav-group{position:relative}
+.nav-group-btn{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+.nav-group-btn>i{font-style:normal;font-size:9px;transition:transform .15s}
+.nav-group.open .nav-group-btn>i{transform:rotate(180deg)}
+.nav-group-btn.cur,.nav-group-btn:hover,.nav-group.open .nav-group-btn{color:var(--pt,#33fff8)}
+.nav-sub{position:absolute;left:-14px;top:100%;min-width:150px;padding:8px 0;margin-top:10px;display:none;flex-direction:column;
+  background:var(--m-bg-rgba-7-12-34-96,rgba(7,12,34,.96));border:1px solid var(--m-bd-1f3a78,#1f3a78);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.nav-sub::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
+.nav-group.open .nav-sub{display:flex}
+.nav-sub a{padding:9px 16px;white-space:nowrap}
+.nav-sub a:hover,.nav-sub a.cur{background:rgba(var(--pt-rgb,51,255,248),.08);color:var(--pt,#33fff8)}
+.nav-group-btn:focus-visible,.nav-sub a:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outline-offset:2px}
+
+/* site.js가 메뉴/제목을 채우기 전엔 기본 텍스트를 숨겨요. JS가 실패해도 1.5초 뒤엔 보여요. */
+html:not(.site-ready) :is(.nav .logo,.nav nav,.head h1){opacity:0;animation:siteShow 0s 1.5s forwards}
+.nav .logo,.nav nav,.head h1{transition:opacity .2s}
+@keyframes siteShow{to{opacity:1}}
+
+/* 메뉴 프리셋 — html[data-nav]: top(기본) · top-icon · side · side-icon. 아이콘은 FontAwesome(site.js가 필요할 때만 로드). */
+.nav nav :is(a,.nav-group-btn){display:inline-flex;align-items:center;gap:7px}
+.nav .ic{display:inline-flex;justify-content:center;min-width:1.2em}
+html[data-nav]:is([data-nav=top],[data-nav=top-center],[data-nav=side],[data-nav=side-right]) .nav .ic{display:none}
+html[data-nav][data-nav=side-icon] .nav nav .has-ic .nl{display:none}
+@media (min-width:641px){
+  html[data-nav][data-nav^=side] .nav{top:0;bottom:0;left:0;right:auto;width:150px;flex-direction:column;align-items:flex-start;gap:26px;padding:22px 18px;
+    background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));border-right:1px solid var(--line);border-bottom:0;box-shadow:none}
+  html[data-nav][data-nav^=side] .nav nav{flex-direction:column;align-items:flex-start;gap:16px;margin:0;width:100%}
+  html[data-nav][data-nav^=side] .site-account{margin:auto 0 0}
+  html[data-nav][data-nav^=side] .account-status{left:100%;right:auto;top:auto;bottom:0}
+  html[data-nav][data-nav^=side] .nav-sub{left:100%;top:-8px;margin:0 0 0 12px}
+  html[data-nav][data-nav^=side] .nav-sub::before{left:-12px;right:auto;top:0;bottom:0;width:12px;height:auto}
+  html[data-nav][data-nav=side] body{padding-left:150px}
+  html[data-nav][data-nav=side-icon] .nav{width:56px;align-items:center;padding:22px 0}
+  html[data-nav][data-nav=side-icon] .nav nav{align-items:center}
+  html[data-nav][data-nav=side-icon] .nav .logo{display:none}
+  html[data-nav][data-nav=side-icon] .nav .ic{font-size:17px}
+  html[data-nav][data-nav=side-icon] .site-account{margin:auto 0 0;font-size:0}
+  html[data-nav][data-nav=side-icon] body{padding-left:56px}
+}
+
+/* 유동형(float): 모서리의 버튼을 누르면 메뉴 패널이 펼쳐져요. 공간을 차지하지 않고 모든 화면 폭에서 같아요. */
+.nav-fab{display:none}
+html[data-nav][data-nav^=float] .nav{top:14px;left:14px;right:auto;bottom:auto;width:auto;max-width:calc(100vw - 28px);flex-direction:column;align-items:flex-start;gap:0;padding:0;
+  background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-nav][data-nav^=float] .nav-fab{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--line);background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));
+  color:var(--pt,#33fff8);font:600 16px var(--mono);cursor:pointer;box-shadow:0 0 18px rgba(var(--pt-rgb,51,255,248),.18)}
+html[data-nav][data-nav^=float] .nav-fab:hover{background:rgba(var(--pt-rgb,51,255,248),.12)}
+html[data-nav][data-nav^=float] .nav>:not(.nav-fab){display:none}
+html[data-nav][data-nav^=float] .nav.fab-open>nav{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin:0;padding:14px 18px;min-width:180px;background:var(--m-bg-rgba-5-7-20-94,rgba(5,7,20,.94));border:1px solid var(--line)}
+html[data-nav][data-nav^=float] .nav.fab-open>nav{margin-top:8px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html[data-nav][data-nav^=float] .nav.fab-open>.site-account{display:flex;margin:0;padding:10px 18px;background:var(--m-bg-rgba-5-7-20-94,rgba(5,7,20,.94));border:1px solid var(--line);border-top:0;width:100%}
+html[data-nav][data-nav^=float] .nav-sub{position:static;margin:6px 0 0;padding:4px 0 0 12px;border:0;background:none;box-shadow:none;min-width:0}
+html[data-nav][data-nav^=float] .nav-sub::before{display:none}
+html[data-nav][data-nav^=float] .nav-sub a{padding:6px 0}
+
+/* 추가 프리셋: top-center · top-float · side-right · bottom · float-right */
+@media (min-width:641px){
+  html[data-nav][data-nav=top-center] .nav{justify-content:center;position:fixed}
+  html[data-nav][data-nav=top-center] .nav nav{margin:0;gap:34px}
+  html[data-nav][data-nav=top-center] .nav .logo{position:absolute;left:34px}
+  html[data-nav][data-nav=top-center] .site-account{position:absolute;right:34px;margin:0}
+  html[data-nav][data-nav=top-float] .nav{top:14px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 100px);padding:10px 24px;gap:28px;
+    background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));border:1px solid var(--line);box-shadow:0 0 24px rgba(var(--pt-rgb,51,255,248),.15);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  html[data-nav][data-nav=top-float] .nav nav{margin:0}
+  html[data-nav][data-nav=top-float] .site-account{margin:0}
+  html[data-nav][data-nav=side-right] .nav{top:0;bottom:0;left:auto;right:var(--ruler-space,34px);width:150px;flex-direction:column;align-items:flex-end;gap:26px;padding:22px 18px;
+    background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));border-left:1px solid var(--line);border-bottom:0;box-shadow:none;text-align:right}
+  html[data-nav][data-nav=side-right] .nav nav{flex-direction:column;align-items:flex-end;gap:16px;margin:0;width:100%}
+  html[data-nav][data-nav=side-right] .site-account{margin:auto 0 0}
+  html[data-nav][data-nav=side-right] .account-status{left:auto;right:100%;top:auto;bottom:0}
+  html[data-nav][data-nav=side-right] .nav-sub{left:auto;right:100%;top:-8px;margin:0 12px 0 0}
+  html[data-nav][data-nav=side-right] .nav-sub::before{left:auto;right:-12px;top:0;bottom:0;width:12px;height:auto}
+  html[data-nav][data-nav=side-right] body{padding-right:150px}
+}
+html[data-nav][data-nav^=bottom] .nav{top:auto;bottom:0;left:0;right:var(--ruler-space,34px);justify-content:center;gap:10px;padding:8px 20px;border-top:1px solid var(--line);border-bottom:0;
+  background:var(--m-bg-rgba-5-7-20-92,rgba(5,7,20,.92));box-shadow:0 -8px 28px rgba(0,0,0,.35)}
+html[data-nav][data-nav^=bottom] .nav .logo{display:none}
+html[data-nav][data-nav^=bottom] .nav nav{display:flex;margin:0;gap:6px;overflow:visible;width:auto;order:0}
+html[data-nav][data-nav^=bottom] .nav nav :is(a,.nav-group-btn){flex-direction:column;gap:5px;padding:4px 14px;font-size:10px}
+html[data-nav][data-nav^=bottom] .nav .ic{font-size:17px}
+html[data-nav][data-nav^=bottom] .site-account{margin:0 0 0 12px}
+html[data-nav][data-nav^=bottom] .account-status{top:auto;bottom:100%}
+html[data-nav][data-nav^=bottom] .nav-sub{top:auto;bottom:100%;margin:0 0 10px}
+html[data-nav][data-nav^=bottom] .nav-sub::before{top:auto;bottom:-12px}
+html[data-nav][data-nav^=bottom] body{padding-bottom:62px}
+html[data-nav][data-nav=float-right] .nav{top:auto;bottom:22px;left:auto;right:calc(18px + var(--ruler-space,34px));align-items:flex-end}
+html[data-nav][data-nav=float-right] .nav-fab{order:2;margin-top:8px}
+html[data-nav][data-nav=float-right] .nav>:not(.nav-fab){order:1}
+html[data-nav][data-nav=float-right] .nav.fab-open>nav{margin:0}
+html[data-nav][data-nav=float-right] .nav.fab-open>.site-account{width:auto;min-width:180px}
+
+/* ===== 절제된 프리셋: editorial · index · dock · drawer · command (사이트 색 토큰을 따라가요) ===== */
+html[data-nav]{--glass:color-mix(in srgb,var(--bg,#05060f) 72%,transparent)}
+html[data-nav]:is([data-nav=editorial],[data-nav=index],[data-nav=drawer]) .nav .ic{display:none}
+html[data-nav]:is([data-nav=editorial],[data-nav=index],[data-nav^=dock],[data-nav=drawer]) .nav nav :is(a,.nav-group-btn){color:color-mix(in srgb,var(--ink,#e8ecff) 68%,transparent);text-shadow:none}
+html[data-nav]:is([data-nav=editorial],[data-nav=index],[data-nav^=dock],[data-nav=drawer]) .nav nav :is(a,.nav-group-btn):hover{color:var(--ink,#e8ecff);text-shadow:none}
+html[data-nav]:is([data-nav=editorial],[data-nav=index],[data-nav^=dock],[data-nav=drawer]) .nav nav :is(a.cur,.nav-group-btn.cur){color:var(--pt,#33fff8);text-shadow:none}
+html[data-nav]:is([data-nav=editorial],[data-nav=index],[data-nav^=dock],[data-nav=drawer]) .nav nav .nl{color:inherit;opacity:1}
+@media (min-width:641px){
+/* editorial: 가운데 로고 + 가는 선 사이의 메뉴 */
+html[data-nav][data-nav=editorial] .nav{flex-direction:column;align-items:center;gap:12px;padding:26px 34px 0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-nav][data-nav=editorial] .nav .logo{font-size:15px;letter-spacing:.42em;text-transform:uppercase}
+html[data-nav][data-nav=editorial] .nav nav{margin:0;gap:38px;justify-content:center;width:min(760px,100%);padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+html[data-nav][data-nav=editorial] .nav nav :is(a,.nav-group-btn){padding:2px 0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:underline transparent;text-underline-offset:7px;transition:color .2s,text-decoration-color .2s}
+html[data-nav][data-nav=editorial] .nav nav :is(a,.nav-group-btn):is(:hover,.cur){text-decoration-color:currentColor}
+html[data-nav][data-nav=editorial] .site-account{position:absolute;right:34px;top:24px;margin:0}
+html[data-nav][data-nav=editorial] .nav-sub{left:50%;translate:-50% 0}
+html[data-nav][data-nav=editorial] body{padding-top:44px}
+/* index: 책 목차처럼 번호가 붙은 좌측 세로 메뉴 */
+html[data-nav][data-nav=index] .nav{top:0;bottom:0;left:0;right:auto;width:200px;flex-direction:column;align-items:flex-start;gap:28px;padding:30px 26px;background:none;border:0;border-right:1px solid var(--line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-nav][data-nav=index] .nav nav{flex-direction:column;align-items:flex-start;gap:0;margin:0;width:100%;counter-reset:ix}
+html[data-nav][data-nav=index] .nav-group{width:100%}
+html[data-nav][data-nav=index] .nav nav :is(a,.nav-group-btn){width:100%;justify-content:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:.02em;text-transform:none;transition:padding-left .2s,color .2s}
+html[data-nav][data-nav=index] .nav nav :is(a,.nav-group-btn)::before{counter-increment:ix;content:counter(ix,decimal-leading-zero);font:500 10px var(--mono);letter-spacing:.1em;opacity:.55}
+html[data-nav][data-nav=index] .nav nav :is(a,.nav-group-btn):hover{padding-left:6px}
+html[data-nav][data-nav=index] .nav-group-btn>i{margin-left:auto}
+html[data-nav][data-nav=index] .nav-sub{left:100%;top:0;margin:0 0 0 10px}
+html[data-nav][data-nav=index] .nav-sub::before{left:-10px;right:auto;top:0;bottom:0;width:10px;height:auto}
+html[data-nav][data-nav=index] .nav-sub a::before{counter-increment:none;content:'–'}
+html[data-nav][data-nav=index] .site-account{margin:auto 0 0}
+html[data-nav][data-nav=index] .account-status{left:100%;right:auto;top:auto;bottom:0}
+html[data-nav][data-nav=index] body{padding-left:200px}
+}
+/* dock: 하단 중앙에 떠 있는 유리 독. 마우스를 올리면 솟아올라요 */
+html[data-nav][data-nav^=dock] .nav{top:auto;bottom:16px;left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100vw - 72px);padding:8px 10px;gap:4px;background:var(--glass);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 14px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+html[data-nav][data-nav^=dock] .nav .logo{display:none}
+html[data-nav][data-nav^=dock] .nav nav{display:flex;margin:0;gap:2px;overflow:visible;width:auto;order:0}
+html[data-nav][data-nav^=dock] .nav nav :is(a,.nav-group-btn){position:relative;flex-direction:column;gap:4px;min-width:58px;padding:9px 12px;border-radius:14px;font-size:10px;letter-spacing:.06em;transition:transform .22s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s}
+html[data-nav][data-nav^=dock] .nav nav :is(a,.nav-group-btn):hover{transform:translateY(-8px) scale(1.14);background:rgba(var(--pt-rgb,51,255,248),.1)}
+html[data-nav][data-nav^=dock] .nav nav :is(a.cur,.nav-group-btn.cur)::after{content:'';position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--pt,#33fff8)}
+html[data-nav][data-nav^=dock] .nav .ic{font-size:19px}
+html[data-nav][data-nav^=dock] .site-account{margin:0 0 0 6px;padding-left:10px;border-left:1px solid var(--line)}
+html[data-nav][data-nav^=dock] .account-status{top:auto;bottom:100%}
+html[data-nav][data-nav^=dock] .nav-sub{top:auto;bottom:100%;margin:0 0 14px;border-radius:14px}
+html[data-nav][data-nav^=dock] .nav-sub::before{top:auto;bottom:-14px;height:14px}
+html[data-nav][data-nav^=dock] body{padding-bottom:84px}
+/* drawer: 버튼을 누르면 화면 전체에 큰 글씨 메뉴가 펼쳐져요 */
+html[data-nav][data-nav=drawer] .nav{top:14px;left:14px;right:auto;bottom:auto;width:auto;display:block;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-nav][data-nav=drawer] .nav-fab{display:flex;position:fixed;z-index:3;top:14px;left:14px;width:42px;height:42px;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--glass);color:var(--ink,#e8ecff);font:500 16px var(--mono);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html[data-nav][data-nav=drawer] .nav>:not(.nav-fab){display:none}
+html[data-nav][data-nav=drawer] .nav.fab-open{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 clamp(28px,12vw,160px);background:color-mix(in srgb,var(--bg,#05060f) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-nav][data-nav=drawer] .nav.fab-open>nav{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;width:auto}
+html[data-nav][data-nav=drawer] .nav.fab-open>.site-account{display:flex;margin:36px 0 0}
+html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn){padding:4px 0;font:700 clamp(30px,6vw,64px)/1.15 var(--mono);letter-spacing:-.02em;text-transform:none;opacity:0;animation:drawerIn .45s cubic-bezier(.2,.8,.2,1) forwards;transition:color .2s,translate .2s}
+html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn):hover{translate:14px 0}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>:nth-child(2) :is(a,.nav-group-btn),html[data-nav][data-nav=drawer] .nav.fab-open nav>a:nth-child(2){animation-delay:.05s}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>:nth-child(3) :is(a,.nav-group-btn),html[data-nav][data-nav=drawer] .nav.fab-open nav>a:nth-child(3){animation-delay:.1s}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>:nth-child(4) :is(a,.nav-group-btn),html[data-nav][data-nav=drawer] .nav.fab-open nav>a:nth-child(4){animation-delay:.15s}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>:nth-child(5) :is(a,.nav-group-btn),html[data-nav][data-nav=drawer] .nav.fab-open nav>a:nth-child(5){animation-delay:.2s}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>:nth-child(n+6) :is(a,.nav-group-btn),html[data-nav][data-nav=drawer] .nav.fab-open nav>a:nth-child(n+6){animation-delay:.25s}
+html[data-nav][data-nav=drawer] .nav-sub{position:static;margin:0;padding:0 0 6px 22px;border:0;background:none;box-shadow:none;min-width:0}
+html[data-nav][data-nav=drawer] .nav-sub::before{display:none}
+html[data-nav][data-nav=drawer] .nav.fab-open .nav-sub a{font-size:clamp(20px,3.4vw,34px);font-weight:500}
+@keyframes drawerIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn){animation:none;opacity:1}}
+/* command: Ctrl+K 로 여는 메뉴 검색 팔레트 (site.js) */
+html[data-nav][data-nav=command] .nav{top:14px;left:14px;right:auto;bottom:auto;width:auto;display:block;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-nav][data-nav=command] .nav>:not(.nav-fab){display:none}
+html[data-nav][data-nav=command] .nav-fab{display:flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--glass);color:var(--ink,#e8ecff);font-size:0;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html[data-nav][data-nav=command] .nav-fab::before{content:'메뉴 찾기';font:500 12px var(--mono);letter-spacing:.04em}
+html[data-nav][data-nav=command] .nav-fab::after{content:'Ctrl K';margin-left:12px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;font:500 10px var(--mono);opacity:.6}
+.cmd{position:fixed;inset:0;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding-top:16vh;background:var(--m-bg-rgba-3-5-14-55,rgba(3,5,14,.55));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cmd-panel{width:min(520px,calc(100vw - 32px));overflow:hidden;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg,#05060f) 96%,#fff);box-shadow:0 24px 80px rgba(0,0,0,.6);font:500 14px/1.4 'Pretendard Variable','Pretendard',sans-serif}
+.cmd input{width:100%;padding:16px 18px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink,#e8ecff);font:inherit;font-size:15px;outline:0}
+.cmd-list{max-height:50vh;overflow:auto;padding:6px}
+.cmd-list a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:9px;color:var(--ink,#e8ecff);text-decoration:none}
+.cmd-list a.on{background:rgba(var(--pt-rgb,51,255,248),.14);color:var(--pt,#33fff8)}
+.cmd-list .ic{width:1.2em;text-align:center;opacity:.8}
+html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn){color:var(--ink,#e8ecff)}
+html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a.cur,.nav-group-btn.cur,a:hover,.nav-group-btn:hover){color:var(--pt,#33fff8)}
+
+/* ===== 하단 바·플로팅 독: 아이콘 + 글자 세로 정렬 =====
+   아이콘이 없는 메뉴·묶음 메뉴도 같은 높이의 자리표시 아이콘을 두어 아이콘 줄과 글자 줄이 한 줄로 맞아요. */
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav{align-items:stretch}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav>.nav-group{display:flex}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav :is(a,.nav-group-btn){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;line-height:1;white-space:nowrap}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav .ic{height:20px;align-items:center}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav :is(a:not(.has-ic),.nav-group-btn:not(.has-ic))::before{content:'\f192';display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:1.2em;font:var(--fa-font-solid);font-size:15px;opacity:.5}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav .nav-group-btn:not(.has-ic)::before{content:'\f141'}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav nav .nav-group-btn>i{display:none}
+html[data-nav]:is([data-nav=bottom],[data-nav=dock]) .nav .nl{line-height:1}
+html[data-nav][data-nav=dock] .nav nav :is(a,.nav-group-btn){padding:9px 12px 11px}
+html[data-nav][data-nav=dock] .nav nav :is(a.cur,.nav-group-btn.cur)::after{bottom:3px}
+html[data-nav]:is([data-nav^=bottom],[data-nav^=dock]) .site-account{align-self:center}
+
+/* ===== 하단 바·플로팅 독: 글자만 ===== */
+html[data-nav]:is([data-nav=bottom-text],[data-nav=dock-text]) .nav .ic{display:none}
+html[data-nav]:is([data-nav=bottom-text],[data-nav=dock-text]) .nav nav{align-items:center}
+html[data-nav]:is([data-nav=bottom-text],[data-nav=dock-text]) .nav nav :is(a,.nav-group-btn){flex-direction:row;align-items:center;gap:6px;min-width:0;line-height:1;white-space:nowrap;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+html[data-nav][data-nav=bottom-text] .nav{padding:0 20px}
+html[data-nav][data-nav=bottom-text] .nav nav{gap:4px}
+html[data-nav][data-nav=bottom-text] .nav nav :is(a,.nav-group-btn){position:relative;padding:17px 16px}
+html[data-nav][data-nav=bottom-text] .nav nav :is(a,.nav-group-btn)::after{content:'';position:absolute;left:16px;right:16px;top:-1px;height:2px;background:var(--pt,#33fff8);transform:scaleX(0);transition:transform .2s}
+html[data-nav][data-nav=bottom-text] .nav nav :is(a.cur,.nav-group-btn.cur,a:hover,.nav-group-btn:hover)::after{transform:none}
+html[data-nav][data-nav=bottom-text] body{padding-bottom:52px}
+html[data-nav][data-nav=dock-text] .nav{padding:6px;border-radius:999px}
+html[data-nav][data-nav=dock-text] .nav nav{gap:2px}
+html[data-nav][data-nav=dock-text] .nav nav :is(a,.nav-group-btn){padding:11px 18px;border-radius:999px;transition:background .2s,color .2s}
+html[data-nav][data-nav=dock-text] .nav nav :is(a,.nav-group-btn):hover{transform:none;background:rgba(var(--pt-rgb,51,255,248),.1)}
+html[data-nav][data-nav=dock-text] .nav nav :is(a.cur,.nav-group-btn.cur){background:rgba(var(--pt-rgb,51,255,248),.16)}
+html[data-nav][data-nav=dock-text] .nav nav :is(a.cur,.nav-group-btn.cur)::after{display:none}
+html[data-nav][data-nav=dock-text] .site-account{margin-left:4px;padding:0 14px 0 12px}
+html[data-nav][data-nav=dock-text] body{padding-bottom:72px}
+
+/* ===== 서랍: Pretendard 큰 타이포 ===== */
+html[data-nav][data-nav=drawer] .nav.fab-open{justify-content:safe center;overflow-y:auto;padding:clamp(64px,10vh,96px) clamp(24px,9vw,140px) 48px;font-family:'Pretendard Variable','Pretendard',-apple-system,sans-serif}
+html[data-nav][data-nav=drawer] .nav.fab-open::before{content:'MENU';display:block;margin:0 0 clamp(14px,3vh,28px);padding-bottom:12px;width:min(100%,640px);border-bottom:1px solid var(--line);font:500 11px var(--mono);letter-spacing:.32em;color:color-mix(in srgb,var(--ink,#e8ecff) 55%,transparent)}
+html[data-nav][data-nav=drawer] .nav.fab-open>nav{gap:0;counter-reset:dr}
+html[data-nav][data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn){gap:.22em;padding:.04em 0;font:800 clamp(40px,min(9vw,9.5vh),128px)/.98 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.045em;text-transform:uppercase}
+html[data-nav][data-nav=drawer] .nav.fab-open nav>a::before,html[data-nav][data-nav=drawer] .nav.fab-open nav>.nav-group>.nav-group-btn::before{counter-increment:dr;content:counter(dr,decimal-leading-zero);align-self:flex-start;margin-top:.55em;font:500 clamp(10px,1vw,13px) var(--mono);letter-spacing:.12em;opacity:.5}
+html[data-nav][data-nav=drawer] .nav.fab-open nav:hover :is(a,.nav-group-btn):not(:hover){color:color-mix(in srgb,var(--ink,#e8ecff) 30%,transparent)}
+html[data-nav][data-nav=drawer] .nav.fab-open nav .nav-group-btn>i{font-size:.3em;align-self:center}
+html[data-nav][data-nav=drawer] .nav.fab-open .nav-sub{padding:.2em 0 .5em clamp(30px,3vw,46px)}
+html[data-nav][data-nav=drawer] .nav.fab-open .nav-sub a{font:600 clamp(20px,3vw,36px)/1.25 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:-.025em;text-transform:none}
+html[data-nav][data-nav=drawer] .nav.fab-open>.site-account{font:500 14px 'Pretendard Variable','Pretendard',sans-serif}
+/* All navigation presets remain reachable on narrow screens. */
+@media(max-width:640px){
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav{display:flex;flex-flow:row wrap;align-items:center;gap:8px;max-height:100dvh;overflow-y:auto}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav>.nav-fab{display:flex;align-items:center;justify-content:center;position:static;flex:0 0 44px;width:44px;height:44px;padding:8px;border:0;background:transparent;color:var(--ink);font-size:22px}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav>.logo{display:block;position:static;min-width:0;flex:1;max-width:calc(100% - 60px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;padding:0;font-size:14px}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav>nav,html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav>.site-account{display:none}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav.fab-open>nav{display:flex;flex:1 0 100%;flex-direction:column;align-items:stretch;gap:2px;width:100%;min-width:0;margin:0;padding:8px 0;border:0;overflow:visible;background:transparent;order:2}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav.fab-open>.site-account{display:flex;flex:1 0 100%;order:3;margin:0;padding:12px 8px;border:0}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav nav :is(a,.nav-group-btn){position:static;display:flex;flex-direction:row;justify-content:flex-start;width:100%;min-width:0;min-height:44px;gap:10px;padding:10px;font-size:14px;white-space:normal;text-align:left;transform:none;translate:none}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav nav .nl{display:inline!important;overflow-wrap:anywhere}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav nav .nav-group-btn>i{display:inline}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav-sub{position:static;inset:auto;min-width:0;max-width:100%;margin:0 0 4px;padding:0 0 0 14px;border:0;box-shadow:none;transform:none;translate:none}
+  html:not([data-nav=drawer]):not([data-nav=command]):not([data-nav^=float]) .nav-sub::before{display:none}
+  /* Preserve each preset's desktop surface and screen edge; only collapse its contents. */
+  html[data-nav=top-center] .nav{justify-content:center}
+  html[data-nav=top-float] .nav{top:14px;left:50%;right:auto;transform:translateX(-50%);width:calc(100% - 28px - var(--ruler-space,34px));padding:10px 24px;background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));border:1px solid var(--line);box-shadow:0 0 24px rgba(var(--pt-rgb,51,255,248),.15)}
+  html[data-nav=editorial] .nav{background:none;border:0;box-shadow:none;padding:18px 24px;backdrop-filter:none}
+  html[data-nav=editorial] .nav.fab-open>nav{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  html[data-nav]:is([data-nav=side],[data-nav=side-icon],[data-nav=side-right],[data-nav=index]) .nav{top:0;bottom:0;left:0;right:auto;width:64px;padding:10px;align-content:flex-start;max-height:100dvh;background:var(--m-bg-rgba-5-7-20-88,rgba(5,7,20,.88));border:0;border-right:1px solid var(--line);box-shadow:none}
+  html[data-nav][data-nav]:is([data-nav=side],[data-nav=side-icon],[data-nav=side-right],[data-nav=index]) .nav>.logo{display:none}
+  html[data-nav]:is([data-nav=side],[data-nav=side-icon],[data-nav=side-right],[data-nav=index]) .nav.fab-open{width:min(260px,calc(100% - var(--ruler-space,34px)))}
+  html[data-nav]:is([data-nav=side],[data-nav=side-icon],[data-nav=side-right],[data-nav=index]) .nav.fab-open>.logo{display:block}
+  html[data-nav=side-right] .nav{left:auto!important;right:var(--ruler-space,34px)!important;border-right:0!important;border-left:1px solid var(--line)!important}
+  html[data-nav][data-nav][data-nav=index] .nav{background:none;backdrop-filter:none}
+  html[data-nav^=bottom] .nav{justify-content:flex-start}
+  html[data-nav][data-nav][data-nav^=bottom] .nav.fab-open>nav{order:-1}
+  html[data-nav^=dock] .nav{max-width:calc(100% - 24px - var(--ruler-space,34px));max-height:calc(100dvh - 32px)}
+  html[data-nav^=dock] .nav.fab-open{width:calc(100% - 24px - var(--ruler-space,34px))}
+  html[data-nav][data-nav][data-nav^=dock] .nav.fab-open>nav{order:-1}
+  html[data-nav^=float] .nav{max-height:calc(100dvh - 36px);overflow-y:auto}
+  html[data-nav=drawer] .nav.fab-open{overflow-y:auto;max-height:100dvh;padding:80px 24px 24px;justify-content:flex-start}
+  html[data-nav=drawer] .nav.fab-open>nav{width:100%;min-height:0;flex-shrink:0}
+  html[data-nav=drawer] .nav.fab-open nav :is(a,.nav-group-btn){font-size:clamp(22px,6vw,36px);overflow-wrap:anywhere;min-height:44px}
+  html[data-nav=command] .cmd{padding:80px 12px 16px}.cmd-panel{max-width:100%}
+  html[data-nav] body{padding-left:0;padding-right:0}
+}

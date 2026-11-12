@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Album · WAKKU HOME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../board/board.css">
+<link rel="stylesheet" href="../assets/comments.css">
+<link rel="stylesheet" href="../skins/content.css">
+<link rel="stylesheet" href="album.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="grid" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="logo" href="../themes/mono/poster.html">◢ WAKKU</a>
+  <nav><a href="../themes/mono/poster.html">HOME</a><a href="../board/index.html">BOARD</a><a href="../guestbook/index.html">GUESTBOOK</a><a href="index.html" class="cur" aria-current="page">ALBUM</a></nav>
+</header>
+
+<main class="wrap">
+  <p class="crumb">ALBUM</p>
+  <div class="head">
+    <h1>앨범</h1>
+    <div class="admin" id="admin"></div>
+  </div>
+
+  <form id="album-form" class="album-form" hidden>
+    <button type="button" id="drop" class="album-drop" aria-label="이미지·PDF 선택 (클릭하거나 끌어다 놓기, 여러 개 가능)">
+      <img id="drop-prev" alt="" hidden>
+      <span id="drop-text">이미지·PDF를 끌어다 놓거나 클릭해서 선택<small>JPG · PNG · GIF · WEBP · PDF · 여러 개 가능</small></span>
+      <b id="drop-count" class="album-drop-count" hidden></b>
+    </button>
+    <div class="album-fields">
+      <label>제목 <input class="in" id="f-title" name="title" maxlength="100" required autocomplete="off"></label>
+      <label>카테고리 (드라이브 폴더) <span class="album-row"><select class="in" id="f-cat" name="category_id" required></select><button class="btn" id="f-catadd" type="button" aria-label="카테고리 추가" title="카테고리 추가">+</button></span></label>
+      <label class="album-check"><input type="checkbox" id="f-spoiler" name="spoiler"> 스포일러 (흐리게 가리기)</label>
+      <div class="album-submit"><button class="btn solid" id="f-send" type="submit">Drive에 올리기</button><button class="btn" id="f-pull" type="button">드라이브에서 불러오기</button><button class="btn" id="f-edit" type="button" aria-pressed="false">편집</button><p id="f-status" role="status"></p></div>
+    </div>
+  </form>
+
+
+  <nav id="cats" class="album-cats" aria-label="카테고리"></nav>
+  <p id="list-status" role="status"></p>
+  <section id="album-grid" class="album-grid" aria-label="사진 목록"></section>
+  <nav id="pager" class="pager" aria-label="앨범 페이지"></nav>
+</main>
+
+<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="사진 보기" hidden>
+  <div class="lb-main">
+    <figure class="lb-fig" id="lb-fig">
+      <img id="lb-img" alt=""><iframe id="lb-pdf" class="lb-pdf" title="PDF 보기" sandbox="allow-scripts allow-same-origin allow-popups" referrerpolicy="no-referrer" hidden></iframe>
+      <button type="button" class="lb-reveal" id="lb-reveal">스포일러 보기</button>
+      <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="이전 사진">‹</button>
+      <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="다음 사진">›</button>
+    </figure>
+    <div class="lb-strip" id="lb-strip" role="group" aria-label="이 글의 파일" hidden></div>
+  </div>
+  <aside class="lb-side">
+    <div class="lb-info">
+      <div class="lb-head"><strong id="lb-title"></strong><span id="lb-meta"></span></div>
+      <div class="lb-tools"><span class="lb-share" id="lb-share"></span><span class="lb-admin" id="lb-admin"></span><button type="button" class="lb-x" id="lb-close" aria-label="닫기">✕</button></div>
+    </div>
+    <form id="lb-edit" class="lb-edit" hidden>
+      <input class="in" name="title" maxlength="100" required aria-label="제목">
+      <select class="in" name="category_id" aria-label="카테고리"></select>
+      <label class="album-check"><input type="checkbox" name="spoiler"> 스포일러</label>
+      <div class="lb-edit-btns"><button class="btn solid sm" type="submit">저장</button><button class="btn sm" type="button" id="lb-edit-cancel">취소</button></div>
+    </form>
+    <section class="lb-comments" id="lb-comments" aria-label="댓글"></section>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<button class="top" id="top" type="button" aria-label="맨 위로">▲ TOP</button>
+<div class="ruler" id="ruler" aria-hidden="true"><div class="thumb" id="thumb"><i id="pct">0%</i></div></div>
+
+<script src="../assets/bg.js"></script>
+<script src="../assets/ruler.js"></script>
+<script src="../assets/share.js"></script>
+<script src="../assets/activity.js"></script>
+<script src="../assets/comments.js"></script>
+<script src="album.js?v=20261110f"></script>
+<script src="drive.js?v=20261110f"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
