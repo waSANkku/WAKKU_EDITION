@@ -12,7 +12,7 @@ import package as pkg  # DENY 규칙·누출 검사 재사용
 
 ROOT = pkg.ROOT
 FILES = ['.gitignore', '.htaccess', 'index.php', 'page.php', 'board.html', 'guestbook.html', 'poster.html',
-         'php-releases.json', 'README.md', 'LICENSE', 'VERSION', 'CHANGELOG.md', 'INSTALL.md', 'INSTALL-GUIDE.html', 'ADMIN-GUIDE.html',
+         'php-releases.json', 'README.md', 'LICENSE', 'VERSION', 'latest.json', 'CHANGELOG.md', 'INSTALL.md', 'INSTALL-GUIDE.html', 'ADMIN-GUIDE.html',
          'data/.htaccess', 'uploads/.htaccess']
 DIRS = ['admin', 'album', 'api', 'assets', 'board', 'calendar', 'guestbook', 'install', 'skins', 'themes',
         'docs/screenshots', 'tools']

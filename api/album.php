@@ -432,6 +432,7 @@ function route_album_delete(): void
         $st->execute([$photo['id']]);
         $fileIds = array_values(array_unique(array_merge($fileIds, array_column($st->fetchAll(), 'file_id'))));
     }
+    album_skip($pdo, array_merge($fileIds, (string) $photo['folder_id'] !== '' && $photo['folder_id'] !== ALBUM_VIRTUAL ? [(string) $photo['folder_id']] : []), (string) $photo['title']);
     $pdo->prepare('DELETE FROM comments WHERE album_photo_id = ?')->execute([$photo['id']]);
     $pdo->prepare('DELETE FROM album_files WHERE photo_id = ?')->execute([$photo['id']]);
     $pdo->prepare('DELETE FROM album_photos WHERE id = ?')->execute([$photo['id']]);
@@ -473,6 +474,7 @@ function route_album_file_remove(): void
         error_log('[album] file_remove ' . $e->getMessage());
         fail('사진을 빼지 못했어요.', 500);
     }
+    album_skip($pdo, [$fid], (string) $photo['title']);
     gdrive_unshare($fid);
     ok(['id' => (int) $photo['id'], 'n' => count($left)]);
 }
@@ -513,7 +515,7 @@ const ALBUM_VIRTUAL = 'virtual';      // 글 합치기로 만든 묶음: 실제 
 
 function gdrive_children(string $folderId, bool $folders): array
 {
-    $mime = $folders ? "mimeType = 'application/vnd.google-apps.folder'" : "(mimeType = 'image/jpeg' or mimeType = 'image/png' or mimeType = 'image/gif' or mimeType = 'image/webp')";
+    $mime = $folders ? "mimeType = 'application/vnd.google-apps.folder'" : "(mimeType = 'image/jpeg' or mimeType = 'image/png' or mimeType = 'image/gif' or mimeType = 'image/webp' or mimeType = 'application/pdf')";
     $q = "'" . $folderId . "' in parents and trashed = false and " . $mime;
     $out = [];
     $tok = '';
@@ -539,11 +541,37 @@ function album_in_list(PDO $pdo, string $sql, array $ids): array
     return array_column($st->fetchAll(PDO::FETCH_NUM), 0);
 }
 
-// 앨범에 아직 없는 이미지만 남겨요.
+// 앨범에서 지운 파일·폴더 ID를 기억해 둬요(다시 불러오지 않도록). 이미 있는 ID는 건너뛰어요.
+function album_skip(PDO $pdo, array $ids, string $label): void
+{
+    $have = album_in_list($pdo, 'SELECT ref_id FROM album_skipped WHERE ref_id IN ({IN})', $ids);
+    $ins = $pdo->prepare('INSERT INTO album_skipped (ref_id, label) VALUES (?, ?)');
+    foreach (array_diff(array_unique($ids), $have) as $id) { $ins->execute([$id, mb_substr($label, 0, 200, 'UTF-8')]); }
+}
+
+// 제외 목록 보기 / 목록에서 빼기(다음 불러오기 때 다시 들어와요). 관리자만.
+function route_album_skipped(): void
+{
+    instance('album');
+    require_admin();
+    ok(db()->query('SELECT ref_id, label FROM album_skipped ORDER BY label, ref_id')->fetchAll());
+}
+
+function route_album_skipped_remove(): void
+{
+    instance('album');
+    require_admin();
+    $id = json_body()['ref_id'] ?? '';
+    if (is_string($id) && $id !== '') { db()->prepare('DELETE FROM album_skipped WHERE ref_id = ?')->execute([$id]); }
+    ok(['ref_id' => $id]);
+}
+
+// 앨범에 아직 없고 지운 적도 없는 이미지만 남겨요.
 function album_unregistered(PDO $pdo, array $files): array
 {
     $have = [];
     foreach (array_chunk(array_column($files, 'id'), 200) as $chunk) {
+        $have = array_merge($have, album_in_list($pdo, 'SELECT ref_id FROM album_skipped WHERE ref_id IN ({IN})', $chunk));
         $have = array_merge($have, album_in_list($pdo, 'SELECT file_id FROM album_photos WHERE file_id IN ({IN}) UNION SELECT file_id FROM album_files WHERE file_id IN ({IN})', $chunk));
     }
     return array_values(array_filter($files, function ($f) use ($have) { return !in_array($f['id'], $have, true); }));
@@ -571,14 +599,15 @@ function route_album_drive_import(): void
     $pdo = db();
     $bid = (int) $board['id'];
     @set_time_limit(280);
-    $cats = $pdo->prepare('SELECT id, folder_id FROM album_categories WHERE board_id = ? ORDER BY position, id');
-    $cats->execute([$bid]);
+    $only = (int) (json_body()['cat'] ?? 0);      // 0이면 전체, 아니면 그 카테고리 폴더에서만 불러와요
+    $cats = $pdo->prepare('SELECT id, folder_id FROM album_categories WHERE board_id = ?' . ($only ? ' AND id = ?' : '') . ' ORDER BY position, id');
+    $cats->execute($only ? [$bid, $only] : [$bid]);
     $budget = ALBUM_IMPORT_BUDGET;
     $made = 0;
     $more = false;
     foreach ($cats->fetchAll() as $cat) {
         $subs = gdrive_children((string) $cat['folder_id'], true);
-        $known = album_in_list($pdo, 'SELECT folder_id FROM album_photos WHERE folder_id IN ({IN})', array_column($subs, 'id'));
+        $known = album_in_list($pdo, 'SELECT folder_id FROM album_photos WHERE folder_id IN ({IN}) UNION SELECT ref_id FROM album_skipped WHERE ref_id IN ({IN})', array_column($subs, 'id'));
         foreach ($subs as $s) {
             if (in_array($s['id'], $known, true)) { continue; }
             $files = array_slice(album_unregistered($pdo, gdrive_children((string) $s['id'], false)), 0, ALBUM_MAX_FILES);

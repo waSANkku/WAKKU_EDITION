@@ -9,12 +9,12 @@ async function driveImport() {
   try {
     for (let i = 0; i < 50; i++) {      // 서버가 한 번에 일부만 처리하면 남은 만큼 이어서 불러요
       status.textContent = `드라이브에서 불러오는 중… ${made}개 등록`;
-      const out = (await api('album_drive_import', {})).data;
+      const out = (await api('album_drive_import', { cat: state.cat })).data;
       made += out.made;
       if (!out.more || !out.made) break;
     }
     status.textContent = made ? `드라이브에서 ${made}개를 불러왔어요.` : '새로 불러올 이미지가 없어요.';
-    if (made) { if (state.cat !== 0 || state.page !== 1) go(0, 1); else await load(); }
+    if (made) { if (state.page !== 1) go(state.cat, 1); else await load(); }
   } catch (e) { status.className = 'err'; status.textContent = e.message; }
   btn.disabled = false;
 }
@@ -96,8 +96,26 @@ function syncEdit() {
   bar.querySelector('b').textContent = `${picked.size}개 선택됨`;
 }
 
+// 제외 목록: 앨범에서 지운 드라이브 파일·폴더예요. "되돌리기"를 누르면 목록에서 빠져 다음 불러오기 때 다시 들어와요.
+async function showSkipped() {
+  let box = $('skip-box');
+  if (box) { box.remove(); return; }
+  box = el('div', null, 'skip-box'); box.id = 'skip-box';
+  $('f-status').after(box);
+  try {
+    const rows = (await api('album_skipped', null, '')).data;
+    if (!rows.length) { box.append(el('p', '제외한 항목이 없어요.')); return; }
+    for (const r of rows) {
+      const row = el('div', null, 'skip-row'), b = el('button', '되돌리기', 'btn sm'); b.type = 'button';
+      b.onclick = async () => { try { await api('album_skipped_remove', { ref_id: r.ref_id }); row.remove(); } catch (e) { toast(e.message); } };
+      row.append(el('span', r.label || r.ref_id), b); box.append(row);
+    }
+  } catch (e) { box.append(el('p', e.message)); }
+}
+
 function setupDrive() {
   $('f-pull').onclick = driveImport;
+  $('f-skip').onclick = showSkipped;
   const bar = el('div', null, 'sel-bar'); bar.id = 'sel-bar'; bar.hidden = true;
   const del = el('button', '선택 삭제', 'btn sm danger'), clr = el('button', '선택 해제', 'btn sm');
   del.type = clr.type = 'button'; del.onclick = removePicked; clr.onclick = () => { picked.clear(); syncEdit(); };

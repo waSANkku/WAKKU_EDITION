@@ -106,7 +106,6 @@
 .tp-loghead{font:600 11px var(--mono);letter-spacing:.2em;color:var(--pt2,#7aa5ff);margin:0 0 12px}
 .tp-paper{margin-bottom:0}.tp-paper .post{min-height:80px}
 .tp-paper:not(.tp-rv):not(:has(>.tp-form)){padding:0}.tp-paper:not(.tp-rv)>section{padding:20px clamp(16px,3vw,32px)}   /* 세션 로그 카드: 안쪽 여백 없이 로그를 꽉 채우고, 댓글 영역만 여백 */
-.tp-paper .html-frame{max-height:min(76vh,820px)}      /* 긴 로그는 프레임 안에서만 스크롤(바깥 스크롤과 이중이 되지 않게) */
 
 /* ---- 비밀번호 화면 */
 .tp-lockbox{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:420px;margin:50px auto;padding:36px 28px;border:1px solid var(--line);background:var(--m-bg-rgba-8-12-30-7,rgba(8,12,30,.7))}
@@ -159,7 +158,8 @@
 @media (max-width:800px){
   .tp-pbody{grid-template-columns:1fr}
   .cd-grid{grid-template-columns:1fr}.cd-grid.wide .cd-frame{aspect-ratio:16/9}
-  .tp-ep{grid-template-columns:26px 96px minmax(0,1fr)}.tp-epdate{display:none}
+  .tp-ep{grid-template-columns:26px 96px minmax(0,1fr);row-gap:2px}
+  .tp-epno,.tp-epthumb{grid-row:1/span 2}.tp-eptxt{align-self:end}.tp-epdate{grid-column:3;grid-row:2;align-self:start;font-size:11px}   /* 날짜는 제목 아래 줄 */
   .tp-grid2{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.cd-frame,.cd-frame .tp-thumb img,.cd-syn{transition:none}.cd:hover .cd-frame{transform:none}}
@@ -205,3 +205,98 @@
 @media(max-width:640px){.tp-rv.paper{padding:20px 18px}}
 .tp-rv .ql-editor{padding:0}
 @media(max-width:640px){.tp-rvf .tp-grid2{grid-template-columns:1fr}}
+
+/* ---- 모바일 (iPhone SE 375px 기준) */
+@media (max-width:560px){
+  .tp-bar{margin-bottom:18px;gap:8px}
+  .tp-chip{padding:10px 12px;min-height:40px}
+  .tp-iconbtn{width:40px;height:40px}
+  .tp-btn{padding:11px 14px}
+  .cd-grid,.cd-grid.wide{gap:20px}
+  .cd-syn,.cd-grid.wide .cd-syn,.cd-eps{display:none}   /* 모바일: 개요·EP 칩 숨김 */
+  .cd-grid.wide .cd-info{padding:14px 16px}
+  .cd-grid.wide .cd-info h4{font-size:20px}
+  .cd-grid.wide .cd-meta{font-size:12.5px}
+  .cd.camp .cd-frame{margin:10px 10px 0 0;box-shadow:5px -5px 0 -1px #0a1030,5px -5px 0 0 rgba(var(--pt2-rgb,122,165,255),.5),10px -10px 0 -1px #0a1030,10px -10px 0 0 rgba(var(--pt2-rgb,122,165,255),.28)}
+  /* 상세 히어로: aspect-ratio+min-height가 폭을 600px로 밀어내던 문제 → 높이만 지정 */
+  .tp-phero{aspect-ratio:auto;height:clamp(240px,62vw,300px);min-height:0}
+  .tp-phero-in{gap:10px;padding-bottom:10px}
+  .tp-phero h2{font-size:clamp(22px,6.4vw,28px);overflow-wrap:anywhere}
+  .tp-phero .tp-ph{font-size:15px}
+  .tp-back{left:10px;top:10px}.tp-share{right:10px;top:10px}
+  .tp-pbody{padding:16px 4px 20px;gap:22px}
+  .tp-syn{font-size:15px;line-height:1.8}
+  .tp-spoil-tag{margin-left:8px}
+  /* 회차 목록: 날짜 숨기고 번호 · 썸네일 · 제목 3칸 */
+  .tp-eps-sec{padding-left:0;padding-right:0}
+  .tp-ep{grid-template-columns:22px 84px minmax(0,1fr);gap:10px;padding:10px 8px}
+  .tp-epno{font-size:16px}
+  .tp-eptxt strong{font-size:14px}.tp-eptxt small{font-size:12.5px}
+  /* 세션 로그 · 후기 */
+  .tp-tabs{margin-bottom:12px}
+  .tp-tab{padding:12px 14px;min-height:44px}
+  .tp-paper:not(.tp-rv):not(:has(>.tp-form))>section{padding:16px 14px}
+  .tp-rv{padding:12px}
+  .tp-rvtop{flex-wrap:wrap}
+  /* 비밀번호 */
+  .tp-lockbox{margin:28px auto;padding:28px 18px}
+  .tp-lockform{flex-direction:column}
+  /* 입력폼 */
+  .tp-sec{padding:14px 12px 4px}
+  .tp-formtitle{font-size:21px}
+  .tp-in{font-size:16px}                         /* iOS 입력 시 자동 확대 방지 */
+  .tp-search{font-size:16px;width:100%}
+  .tp-chipin input{min-width:100px;font-size:16px}
+  .tp-check{min-height:36px}.tp-check input{width:20px;height:20px}
+  .tp-spoilrow{gap:4px 18px}
+  .tp-seg{padding:11px 14px;min-height:44px}
+  .tp-tprev{max-width:100%}
+  .tp-txtprev .html-frame{height:280px}
+  .tp-foot .pager{gap:4px}
+  .tp-foot .tp-search{width:100%}
+}
+
+/* ---- 발췌 이미지 미리보기 */
+.nh-ex{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgba(3,5,14,.82)}
+.nh-ex-card{display:flex;flex-direction:column;gap:12px;width:min(760px,100%);max-height:100%;padding:12px;border:1px solid var(--line);background:var(--bg,#05060f)}
+.nh-ex-img{overflow:auto;min-height:0;background:#fff}
+.nh-ex-bar{display:flex;gap:8px;justify-content:flex-end}
+.nh-ex-hint{margin:0;font-size:12.5px;color:var(--dim)}
+.nh-ex-fit{position:relative;min-height:40px;overflow:hidden}
+.nh-ex-bar{flex-wrap:wrap}.nh-ex-save{margin-left:auto}
+.nh-ex-fab{position:fixed;z-index:8500;padding:11px 16px;font:600 14px/1 var(--mono,sans-serif);letter-spacing:.06em;color:#fff;background:#10162e;border:1px solid #fff;border-radius:0;box-shadow:0 4px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+/* 발췌 카드(B안) */
+.nh-ex-card{overflow:auto}
+.nh-ex-tabs{justify-content:flex-start}.nh-ex-tabs .tp-btn:last-child{margin-left:auto}
+.nh-ex-cardpanel{display:flex;flex-direction:column;gap:10px}
+.nh-ex-cvwrap{display:grid;place-items:center}
+.nh-ex-cv{display:block;max-width:100%;max-height:46vh;width:auto;height:auto}
+.nh-ex-ctl{display:flex;flex-direction:column;gap:8px}
+.nh-ex-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nh-ex-lab{width:44px;flex:none;font:600 11px var(--mono);letter-spacing:.1em;color:var(--dim)}
+.nh-ex-sw{width:36px;height:36px;padding:0;border:2px solid var(--line);border-radius:50%;cursor:pointer}
+.nh-ex-sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--pt,#33fff8)}
+.nh-ex-sel2,.nh-ex-ta{font:400 16px/1.5 'Pretendard Variable','Pretendard',sans-serif;color:var(--ink);background:rgba(8,12,30,.7);border:1px solid var(--line);padding:9px 11px;min-width:0;outline:none}
+.nh-ex-ta{width:100%;box-sizing:border-box;resize:vertical}
+.nh-ex-chk{cursor:pointer;gap:8px;font-size:14px}.nh-ex-chk input{width:20px;height:20px}
+/* 발췌: 아이콘 버튼 · 원문 상자 */
+.nh-ex-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;letter-spacing:.04em}
+.nh-ex-ico{display:inline-flex}.nh-ex-ico svg{width:22px;height:22px}
+.nh-ex-tabs .nh-ex-ib:last-child{margin-left:auto}
+.nh-ex-apanel .nh-ex-bar{justify-content:flex-start}.nh-ex-apanel .nh-ex-save{margin-left:auto}
+.nh-ex-tabs{flex-wrap:nowrap}.nh-ex-tabs .nh-ex-ib{padding:0 8px}
+/* 카드 컨트롤: 버튼 크기 통일 · 배경 동그라미 · 사이트 스타일 체크박스 */
+.nh-ex-segb{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:0 12px}
+.nh-ex-sw{display:inline-grid;place-items:center;background-size:cover;background-position:center}
+.nh-ex-swplus{font:400 24px/1 var(--mono,monospace);color:var(--ink);background:rgba(8,12,30,.6);border-style:dashed}
+.nh-ex-swwrap{position:relative;display:inline-flex}
+.nh-ex-swdel{position:absolute;right:-6px;top:-6px;width:20px;height:20px;padding:0;font-size:11px;line-height:1;color:#fff;background:#10162e;border:1px solid #fff;border-radius:50%;cursor:pointer}
+.nh-ex-chk input{appearance:none;-webkit-appearance:none;display:inline-grid;place-items:center;flex:none;width:22px;height:22px;margin:0;background:rgba(8,12,30,.6);border:1px solid rgba(255,255,255,.45);border-radius:0;cursor:pointer;transition:.2s}
+.nh-ex-chk input:hover{border-color:#fff}
+.nh-ex-chk input:checked{background:var(--pt,#33fff8);border-color:var(--pt,#33fff8)}
+.nh-ex-chk input:checked::after{content:"";width:11px;height:6px;margin-top:-2px;border:solid #05060f;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.nh-ex-chk input:focus-visible{outline:2px solid var(--pt,#33fff8);outline-offset:2px}
+.nh-ex-chk input:disabled{opacity:.4;cursor:default}
+.nh-ex-range{flex:1;min-width:120px;height:44px;accent-color:var(--pt,#33fff8);cursor:pointer;background:transparent}
+.nh-ex-val{width:44px;text-align:right;font:600 12px var(--mono);color:var(--dim)}
+.nh-ex-cv{touch-action:auto}

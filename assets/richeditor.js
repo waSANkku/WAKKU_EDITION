@@ -17,6 +17,8 @@
     '#bfdbfe','#a5f3fc','#99f6e4','#bbf7d0','#d9f99d','#e5e7eb',
     '#f43f5e','#f97316','#facc15','#22c55e','#a855f7','#171717'];
   const FX = [   // [class suffix, label shown on the chip]  -- CSS lives in editor.css (.ql-fx-*)
+    ['musicplayer', '음악 플레이어'], ['window', '윈도우창'], ['browser', '브라우저창'],
+    ['rpgdialog', 'RPG 대화창'], ['rpgchoice', 'RPG 선택지'], ['rpgsave', 'RPG 세이브'],
     ['prismflow', '프리즘 흐름'], ['shimmer', '빛 스치기'], ['neonpulse', '네온 맥박'], ['floattext', '둥실 글자'], ['jitter', '덜덜 자막'], ['scanline', '스캔 라인'], ['candyflow', '캔디 흐름'], ['chromatic', '색분리 글리치'],
     ['variety', '예능 강조'], ['shout', '버럭!'], ['shock', '충격 자막'], ['mutter', '속마음'], ['panic', '당황 자막'], ['touching', '감동 자막'],
     ['pixel', '도트 글씨'], ['pixelbox', '도트 박스'], ['dotpop', '망점'], ['polka', '땡땡이'], ['gingham', '깅엄 체크'], ['stitch', '스티치'],
@@ -236,7 +238,8 @@
     const colorReset = el('button', 'rt-link', '효과 기본 색'); colorReset.type = 'button';
     colorReset.onclick = () => { if (fxRange) quill.setSelection(fxRange.index, fxRange.length, 'silent'); setFmt('fxcolor', false); setFmt('fxaccent', false); fxWrap.querySelectorAll('.rt-fx>span').forEach(sample => { sample.style.removeProperty('--fx-color'); sample.style.removeProperty('--fx-accent'); }); };
     const fxColors = el('div', 'rt-row'); fxColors.append(effectColor('fxcolor', '효과 색 · 보조색 자동 맞춤', '#ec4899'), colorReset);
-    const fxWrap = el('div', 'rt-fxwrap'); fxWrap.append(fxColors, fxPanel, fxOff);
+    const fxHelp = el('p', 'rt-fxhelp', '글자를 선택해 링크와 FX를 함께 적용하면 꾸민 바로가기가 돼요. 플레이어·창의 버튼은 장식이며 음악은 재생되지 않아요.');
+    const fxWrap = el('div', 'rt-fxwrap'); fxWrap.append(fxColors, fxHelp, fxPanel, fxOff);
     fxDD = dropdown(button('<span class="rt-fxb">FX</span>', '글자 꾸미기 · 효과 색 · 움직이는 FX', () => {}, f => f.fx), fxWrap, () => {
       fxRange = quill.getSelection(true); const f = quill.getFormat(fxRange);
       fxWrap.querySelectorAll('.rt-fx>span').forEach(sample => {

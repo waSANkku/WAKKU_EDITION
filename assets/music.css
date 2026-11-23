@@ -71,6 +71,19 @@
 .mp-msg{min-height:1.5em;color:var(--pt2,#7aa5ff);font-size:12px}
 .mp-yt{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:2147483000}
 @media (max-width:480px){.mp-panel{width:86vw;left:-90vw}.mp-tab.open{left:86vw}}
+/* ---- 모바일: 옆 탭 대신 다른 앱처럼 하단 미니 플레이어. 탭은 패널이 열렸을 때 닫기용으로만 보여요 */
+.mp-mini{display:none}.mp-close{display:none}
+@media (max-width:640px){
+  .mp-tab,.mp-tab.open{display:none!important}
+  .mp-mini.show{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:28;align-items:center;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--bg,#080c22) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(10px);color:var(--ink);font:400 12px/1.35 var(--mono)}
+  .mp-mini button{font:inherit;color:var(--ink);background:transparent;border:0;padding:8px 12px;cursor:pointer}
+  .mp-mini .mp-mini-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;text-align:left}
+  .mp-mini-art{flex:none;width:40px;height:40px;background:#1a2036 center/cover no-repeat}
+  .mp-mini-txt{display:flex;flex-direction:column;min-width:0}
+  .mp-mini-txt b,.mp-mini-txt small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .mp-mini-txt small{color:color-mix(in srgb,var(--ink) 60%,transparent)}
+}
 
 /* ---- 버튼: 기본은 테두리 없는 아이콘, 재생 버튼만 강조 */
 .mp-panel button{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;padding:3px 8px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
@@ -137,3 +150,28 @@
   background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02));clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
 .tp-bottom i{width:7px;height:7px;border-radius:50%;background:#05060c;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
 .tp-bottom i:nth-child(2),.tp-bottom i:nth-child(3){width:9px;height:6px;border-radius:0}
+
+/* ---- 모바일: 유튜브 뮤직처럼 전체 화면 "지금 재생 중" 화면이 아래에서 위로 올라와요. 위에 앨범아트·곡 정보·진행바·큰 조작 버튼, 아래에 재생목록 (이 블록은 위 버튼 규칙보다 뒤에 있어야 해요) */
+@media (max-width:640px){
+  .mp-panel{left:0;right:0;top:0;bottom:0;width:auto;height:100dvh;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 22px calc(10px + env(safe-area-inset-bottom));border:0;
+    transform:translateY(100%);visibility:hidden;transition:transform .3s ease-out,visibility 0s .3s;background:var(--bg,#080c22);backdrop-filter:none}
+  .mp-panel.open{left:0;transform:none;visibility:visible;transition:transform .3s ease-out}
+  .mp-headrow{position:relative;justify-content:center;min-height:36px}
+  .mp-head{margin:0 auto}
+  .mp-panel .mp-close{display:block;position:absolute;right:-10px;top:0;width:44px;height:36px;font-size:22px;padding:0}
+  .mp-skins{position:absolute;left:0;top:6px}
+  .mp-art{height:min(210px,15vh);display:flex;align-items:center;justify-content:center}
+  .mp-art>*{zoom:1.05}
+  .mp-now{align-items:flex-start;text-align:left;min-height:0}
+  .mp-title{font-size:20px}
+  .mp-artist{font-size:14px}
+  .mp-bar{height:6px;border-radius:3px;overflow:hidden;margin:4px 0}
+  .mp-ctl{justify-content:space-between;gap:0;padding:0 4px}
+  .mp-ctl button{width:48px;height:48px;font-size:20px}
+  .mp-ctl .mp-play{width:68px;height:68px;font-size:24px;border-radius:50%}
+  .mp-sub{margin-top:8px}
+  .mp-list{min-height:0}
+  .mp-acts{opacity:1}
+}
+
+.mp-ctl sup{font-size:9px;margin-left:1px}

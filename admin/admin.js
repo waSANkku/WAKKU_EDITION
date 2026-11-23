@@ -107,9 +107,19 @@ const queryKey=type=>type==='board'?'board':type==='calendar'?'calendar':type===
 const TYPE_NAMES={board:'게시판',calendar:'캘린더',album:'앨범',guestbook:'방명록'};
 const url=b=>`../${b.type}/?${queryKey(b.type)}=${encodeURIComponent(b.slug)}`;
 function record(title,description,buttons) {const row=node('div',undefined,'record'),body=node('div');body.append(node('strong',title),node('p',description));const a=node('div',undefined,'actions');a.append(...buttons);row.append(body,a);return row;}
+function renderExcerpt(){
+  const f=$('excerpt-form'),chosen=new Set(model.site.excerpt_boards||[]),box=$('excerpt-boards');
+  f.elements.on.checked=!!model.site.excerpt_on;box.disabled=!f.elements.on.checked;
+  const rows=model.boards.filter(b=>b.type==='board').map(b=>{const l=node('label',undefined,'check switch'),c=node('input');c.type='checkbox';c.setAttribute('role','switch');c.value=b.slug;c.checked=chosen.has(b.slug);l.append(c,' '+b.title);return l;});
+  box.replaceChildren(node('legend','사용할 게시판'),...(rows.length?rows:[node('p','게시판이 없어요.','hint')]));
+}
+$('excerpt-form').elements.on.onchange=e=>{$('excerpt-boards').disabled=!e.target.checked;};
+$('excerpt-form').onsubmit=e=>{e.preventDefault();run(async()=>{const f=e.target;await api('excerpt_save',{on:f.elements.on.checked,boards:[...$('excerpt-boards').querySelectorAll('input:checked')].map(c=>c.value)});await refresh();notice('저장했어요.');});};
 async function refresh() {
   model=(await api('manage')).data;
   $('app-version').textContent=model.version?'v'+model.version:'';
+  $('app-update').hidden=!model.update;
+  if(model.update){const a=$('app-update');a.href=model.update.url;a.title=model.update.notes.join('\n');a.textContent=`새 버전 v${model.update.version} 있어요 →`;}
   const home=(await api('home')).data;
   if(!bannerNotice.started) startBannerNotice(home.banner_notice||{});
   for(const k of ['name','image_url','site_url']) $('own-banner-form').elements[k].value=home.own_banner?.[k]||'';
@@ -120,6 +130,7 @@ async function refresh() {
   $('site-label').textContent=model.site.title;
   if(model.space_oddity===false)$('site-form').elements.home.querySelector('option[value=c]')?.remove();
   for(const [k,v]of Object.entries(model.site)) if($('site-form').elements[k]) $('site-form').elements[k].value=v;
+  renderExcerpt();
   for(const k of ['favicon','cursor']) upState(k);
   window.navPreviewLoad?.();
   $('board-list').replaceChildren(...model.boards.map(b=>record(b.title,`${TYPE_NAMES[b.type]||b.type} / ${b.slug} / ${+b.enabled?'공개':'비활성'} / ${b.skin==='compact'?'간결':b.skin==='trpg'?'TRPG':b.skin==='fuse'?'후세터':b.skin==='review'?'리뷰':b.skin==='pair'?'페어':'기본'}`,[link('열기',url(b)),...(b.type==='board'&&b.skin==='trpg'?[action('룰 관리',()=>boardRules(b))]:[]),action('글 관리',()=>{$('content-board').value=b.id;contentPage=1;location.hash='content';}),action('수정',()=>{fill('board-form',b);$('board-form-title').textContent='공간 설정';$('board-form').elements.type.disabled=true;}),action('삭제',async()=>{if(confirm(`“${b.title}”을 삭제할까요? 글이 있는 공간은 삭제되지 않습니다.`)){await api('board_delete',{id:b.id});await refresh();notice('공간을 삭제했어요.');}})])));

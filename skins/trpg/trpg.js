@@ -251,7 +251,7 @@
       cover.classList.toggle('sp-blur', hidI(p) && !shown);
       if (p.synopsis && hidS(p)) { synEl.textContent = shown ? p.synopsis : mask(p.synopsis); synEl.classList.toggle('sp-text', !shown); }
     });
-    const frame = p.body ? htmlFrame(p.body) : h('p', { class: 'dim' }, '본문이 비어 있어요.');
+    const frame = p.body ? htmlFrame(p.body, p.title || '세션 로그') : h('p', { class: 'dim' }, '본문이 비어 있어요.');
     const paper = h('div', { class: 'paper tp-paper' }, h('article', { class: 'post' }, frame));
     const comments = document.createElement('section');
     comments.setAttribute('aria-label', '게시글 댓글');

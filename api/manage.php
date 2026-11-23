@@ -18,6 +18,30 @@ function app_version(): string
     return preg_match('/^[0-9A-Za-z.+-]{1,32}$/D', $v) ? $v : '';
 }
 
+// 업데이트 확인: GitHub에 올린 latest.json({"version","url","notes"[]})을 하루에 한 번 읽어요.
+// 주소는 저장소를 만든 뒤 한 번만 채우면 돼요. 비어 있으면 확인을 하지 않아요. (실패해도 조용히 넘어감)
+const UPDATE_JSON_URL = 'https://raw.githubusercontent.com/waSANkku/WAKKU_EDITION/main/latest.json';
+const UPDATE_TTL = 86400;
+
+function update_available(): ?array
+{
+    $cur = app_version();
+    if (UPDATE_JSON_URL === '' || $cur === '') { return null; }
+    $cache = dirname(__DIR__) . '/data/update-check.json';
+    $j = null;
+    if (is_file($cache) && time() - (int) filemtime($cache) < UPDATE_TTL) {
+        $j = json_decode((string) file_get_contents($cache), true);
+    } else {
+        $j = holiday_http_json(UPDATE_JSON_URL);
+        @file_put_contents($cache, json_encode($j ?: new stdClass()));   // 실패도 캐시해서 매 접속마다 재시도하지 않음
+    }
+    $v = is_array($j) ? (string) ($j['version'] ?? '') : '';
+    $url = (string) ($j['url'] ?? '');
+    if (!preg_match('/^[0-9A-Za-z.+-]{1,32}$/D', $v) || !version_compare($v, $cur, '>') || !preg_match('~^https://github\.com/~', $url)) { return null; }
+    $notes = array_slice(array_map(fn($n) => mb_substr((string) $n, 0, 100, 'UTF-8'), array_filter((array) ($j['notes'] ?? []), 'is_scalar')), 0, 5);
+    return ['version' => $v, 'url' => $url, 'notes' => array_values($notes)];
+}
+
 function site_settings(): array
 {
     $st = db()->query("SELECT value FROM settings WHERE name = 'site'");
@@ -59,7 +83,7 @@ function route_site(): void
 function route_manage(): void
 {
     admin_read();
-    ok(['version'=>app_version(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
+    ok(['version'=>app_version(), 'update'=>update_available(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
         'menus'=>db()->query('SELECT * FROM menus ORDER BY position, id')->fetchAll()]);
 }
 
@@ -81,7 +105,23 @@ function route_settings_save(): void
         $icons[$k] = $v;
     }
     if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
-    db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons, JSON_UNESCAPED_UNICODE)]);
+    $old = site_settings();   // 발췌 설정은 이 폼에 없으니 그대로 이어받아요
+    $keep = ['excerpt_on'=>!empty($old['excerpt_on']), 'excerpt_boards'=>array_values((array) ($old['excerpt_boards'] ?? []))];
+    db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons + $keep, JSON_UNESCAPED_UNICODE)]);
+    ok();
+}
+
+// 발췌(글 드래그 → 이미지 카드) 기능: 켜고 끄기 + 쓸 게시판 선택
+function route_excerpt_save(): void
+{
+    require_admin();
+    $in = json_body();
+    $slugs = array_column(db()->query("SELECT slug FROM boards WHERE type = 'board'")->fetchAll(), 'slug');
+    $boards = array_values(array_intersect($slugs, array_map('strval', (array) ($in['boards'] ?? []))));
+    $site = site_settings();
+    $site['excerpt_on'] = !empty($in['on']);
+    $site['excerpt_boards'] = $boards;
+    db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode($site, JSON_UNESCAPED_UNICODE)]);
     ok();
 }
 

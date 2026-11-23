@@ -15,8 +15,11 @@
   const parseId = s => { s = s.trim(); if (/^[\w-]{11}$/.test(s)) return s; try { const u = new URL(s); return u.hostname === 'youtu.be' ? u.pathname.slice(1, 12) : u.searchParams.get('v') || (u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || ''; } catch (e) { return ''; } };
   const thumb = it => it.thumb ? new URL(it.thumb, root).href : 'https://i.ytimg.com/vi/' + it.id + '/hqdefault.jpg';
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
-  const btn = (text, title, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; };
+  const ico = n => '<i class="fa-solid fa-' + n + '"></i>';   // Font Awesome 아이콘. btn 글자가 '@이름'이면 아이콘으로 그려요
+  const setBtn = (b, text) => { if (text[0] === '@') b.innerHTML = ico(text.slice(1)); else b.textContent = text; };
+  const btn = (text, title, fn, cls) => { const b = el('button', cls); setBtn(b, text); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; };
 
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css' }));
   // ---- UI
   const tab = btn('♪', '음악 열기', () => setOpen(!S.open), 'mp-tab');
   const panel = el('aside', 'mp-panel'); panel.setAttribute('aria-label', '뮤직 플레이어');
@@ -32,14 +35,14 @@
   const [tapeTitle, tapeArtist] = art.querySelectorAll('.tp-txt b, .tp-txt small');
   const headRow = el('div', 'mp-headrow'), skinBtns = el('span', 'mp-skins');
   for (const [k, name] of Object.entries(SKINS)) skinBtns.append(btn(name, '플레이어 스킨: ' + name, () => setSkin(k)));
-  headRow.append(el('span', 'mp-head', 'MUSIC'), skinBtns);
+  headRow.append(el('span', 'mp-head', 'MUSIC'), skinBtns, btn('@chevron-down', '닫기', () => setOpen(false), 'mp-close'));   // 모바일 바텀시트 닫기(넓은 화면에서는 CSS로 숨겨요)
   const now = el('div', 'mp-now'), nowTitle = el('b', 'mp-title'), nowArtist = el('span', 'mp-artist'); now.append(nowTitle, nowArtist);
   const bar = el('div', 'mp-bar'), fill = el('i'); bar.append(fill); bar.title = '재생 위치';
   bar.onclick = e => { if (!ready) return; const d = yt.getDuration(); if (d) { const r = e.offsetX / bar.clientWidth; yt.seekTo(r * d, true); S.t = r * d; save(); } };
   const ctl = el('div', 'mp-ctl');
-  const bPrev = btn('⏮︎', '이전 곡', () => step(-1)), bPlay = btn('▶︎', '재생/일시정지', () => toggle(), 'mp-play'), bNext = btn('⏭︎', '다음 곡', () => step(1));
-  const bShuf = btn('⇄', '셔플', () => { S.shuffle = !S.shuffle; save(); paint(); });
-  const bRep = btn('↻', '반복', () => { S.repeat = { off: 'all', all: 'one', one: 'off' }[S.repeat]; save(); paint(); });
+  const bPrev = btn('@backward-step', '이전 곡', () => step(-1)), bPlay = btn('@play', '재생/일시정지', () => toggle(), 'mp-play'), bNext = btn('@forward-step', '다음 곡', () => step(1));
+  const bShuf = btn('@shuffle', '셔플', () => { S.shuffle = !S.shuffle; save(); paint(); });
+  const bRep = btn('@repeat', '반복', () => { S.repeat = { off: 'all', all: 'one', one: 'off' }[S.repeat]; save(); paint(); });
   ctl.append(bShuf, bPrev, bPlay, bNext, bRep);
   // 플레이리스트 고르기(+ 관리자: 새로 만들기·이름 바꾸기·삭제)
   const plRow = el('div', 'mp-pls'), sel = el('select'); sel.setAttribute('aria-label', '플레이리스트');
@@ -66,7 +69,14 @@
   nameRow.onsubmit = e => { e.preventDefault(); const n = nameIn.value.trim(); nameRow.hidden = true; if (n) nameDone(n); };
   const askName = (initial, done) => { nameDone = done; nameIn.value = initial; nameRow.hidden = false; nameIn.focus(); nameIn.select(); };
   panel.append(headRow, art, now, bar, ctl, el('div', 'mp-sub', 'PLAYLIST'), plRow, nameRow, ul, ed.form, addBtn, msg);
-  document.body.append(tab, panel, holder);
+  // 모바일 전용 하단 미니 플레이어(CSS가 넓은 화면에서는 숨겨요). 곡 부분을 누르면 전체 패널이 열려요.
+  const mini = el('div', 'mp-mini'), miniOpen = el('button', 'mp-mini-open'), miniArt = el('i', 'mp-mini-art'), miniTxt = el('span', 'mp-mini-txt');
+  const miniTitle = el('b'), miniArtist = el('small');
+  miniOpen.type = 'button'; miniOpen.setAttribute('aria-label', '음악 열기'); miniOpen.onclick = () => setOpen(true);
+  miniTxt.append(miniTitle, miniArtist); miniOpen.append(miniArt, miniTxt);
+  const miniPlay = btn('@play', '재생/일시정지', () => toggle(), 'mp-play');
+  mini.append(miniOpen, btn('@backward-step', '이전 곡', () => step(-1)), miniPlay, btn('@forward-step', '다음 곡', () => step(1)));
+  document.body.append(tab, panel, mini, holder);
 
   function setOpen(o) { S.open = o; save(); panel.classList.toggle('open', o); tab.classList.toggle('open', o); tab.title = o ? '음악 닫기' : '음악 열기'; }
   const say = t => { msg.textContent = t || ''; };
@@ -79,9 +89,16 @@
     [tapeTitle.textContent, tapeArtist.textContent] = c ? songLine(c) : ['NO TAPE', ''];
     skinBtns.hidden = !admin; [...skinBtns.children].forEach((b, n) => b.classList.toggle('on', Object.keys(SKINS)[n] === skin));
     [nowTitle.textContent, nowArtist.textContent] = c ? songLine(c) : ['재생할 곡이 없어요', ''];
-    bPlay.textContent = on ? '❚❚' : '▶︎'; // ponytail: 이모지로 바뀌지 않게 ⏸ 대신 ❚❚, 나머지는 텍스트 표시 선택자(FE0E)
+    [miniTitle.textContent, miniArtist.textContent] = c ? songLine(c) : ['재생할 곡이 없어요', ''];
+    miniArt.style.backgroundImage = c ? 'url(' + JSON.stringify(thumb(c)) + ')' : 'none';
+    setBtn(miniPlay, on ? '@pause' : '@play');
+    if (c && 'mediaSession' in navigator) {      // 잠금화면·알림창의 "재생 중" 표시에 곡 정보와 조작 버튼을 달아요
+      const [title, artist] = songLine(c);
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist, artwork: [{ src: thumb(c) }] });
+    }
+    setBtn(bPlay, on ? '@pause' : '@play');
     bShuf.classList.toggle('on', S.shuffle); bRep.classList.toggle('on', S.repeat !== 'off');
-    bRep.textContent = S.repeat === 'one' ? '↻1' : '↻'; bRep.title = '반복: ' + { off: '끔', all: '전체', one: '한 곡' }[S.repeat];
+    bRep.innerHTML = ico('repeat') + (S.repeat === 'one' ? '<sup>1</sup>' : ''); bRep.title = '반복: ' + { off: '끔', all: '전체', one: '한 곡' }[S.repeat];
     sel.replaceChildren(...pls.map((p, n) => Object.assign(el('option', '', p.name + (n === S.pl ? ' ♪' : '')), { value: n })));
     sel.value = view; plTools.hidden = !admin;
     defaultBtn.textContent = pls[view] && pls[view].default ? '★' : '☆';
@@ -242,7 +259,9 @@
     if (S.i >= songs(S.pl).length) S.i = 0;
     view = S.pl;
     save();
-    tab.style.display = 'flex'; panel.classList.toggle('open', S.open); tab.classList.toggle('open', S.open);
+    tab.style.display = 'flex'; mini.classList.add('show');
+    if ('mediaSession' in navigator) for (const [a, fn] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)]]) { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* 미지원 동작 */ } }
+    panel.classList.toggle('open', S.open); tab.classList.toggle('open', S.open);
     paint();
     window.onYouTubeIframeAPIReady = () => { apiReady = true; makePlayer(); };
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);

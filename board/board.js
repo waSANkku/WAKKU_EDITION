@@ -79,26 +79,32 @@ async function showList(page) {
 }
 
 // one sandboxed iframe, re-renderable. auto=true -> grows to its content (post view); false -> fills its pane (editor preview)
-function liveFrame(auto) {
+// excerpt = 파일 이름(문자열)을 주면 드래그 → "발췌" 버튼 → PNG 저장이 켜져요(TRPG 세션 로그만 사용)
+function liveFrame(auto, excerpt) {
   let cur = '';
   const f = h('iframe', { class: 'html-frame', sandbox: 'allow-scripts', title: 'HTML 글' });
-  const editorCss = new URL('../assets/editor.css?v=20261108-fx-tone', location.href).href;
+  const editorCss = new URL('../assets/editor.css?v=20261120-rpg-fx', location.href).href;
   const head = '<meta charset="utf-8"><base target="_blank"><style>html{color:#10162e;font:16px/1.7 "Pretendard Variable",Pretendard,sans-serif}a{color:#1d4ed8}html,body{max-width:100%;overflow-x:hidden!important}body{overflow-wrap:anywhere}img,video,canvas,svg,iframe,table{max-width:100%}img,video{height:auto}pre{white-space:pre-wrap}</style>';
   const on = e => {
-    if (auto && e.source === f.contentWindow && e.data && e.data.nhFrame === cur) f.style.height = Math.min(Math.max(+e.data.h || 0, 120), 8000) + 'px';
+    if (e.source !== f.contentWindow || !e.data) return;
+    if (auto && e.data.nhFrame === cur) f.style.height = Math.min(Math.max(+e.data.h || 0, 120) + (f.offsetHeight - f.clientHeight), excerpt ? 60000 : 8000) + 'px';   // + 테두리(border-box라 위아래 1px씩): 안 더하면 2px 모자라 안쪽 스크롤바가 생겨요
+    else if (excerpt && e.data.nhExcerptSel === cur) fl.show(e.data.rect);
+    else if (excerpt && e.data.nhExcerpt === cur) NHExcerpt.capture(e.data, excerpt);
   };
+  const fl = excerpt ? NHExcerpt.floater(f, () => f.contentWindow.postMessage({ nhExcerptGo: cur }, '*')) : null;   // 떠 있는 발췌 버튼은 부모 화면에(긴 iframe 안 fixed가 안드로이드에서 스크롤을 튀게 해서)
   addEventListener('message', on);
-  cleanups.push(() => removeEventListener('message', on));
+  cleanups.push(() => { removeEventListener('message', on); if (fl) fl.destroy(); });
   return {
     el: f,
     set(body) {                                    // owner-authored HTML: isolated (scripts allowed, no same-origin access)
       cur = Math.random().toString(36).slice(2);
       const tail = auto ? `<script>(function(){function send(){parent.postMessage({nhFrame:'${cur}',h:document.documentElement.scrollHeight},'*')}addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.documentElement)})()<\/script>` : '';
-      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + head + body + tail;
+      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + head + body + tail + (excerpt ? NHExcerpt.inject(cur) : '');
     }
   };
 }
-const htmlFrame = body => { const lf = liveFrame(true); lf.set(body); return lf.el; };
+let EXCERPT_ON = false;
+const htmlFrame = (body, excerpt) => { const lf = liveFrame(true, EXCERPT_ON && excerpt); lf.set(body); return lf.el; };
 
 async function pdfViewer(url) {
   const info = h('span', { class: 'pgi' }, '…'), cvs = h('canvas');
@@ -135,7 +141,7 @@ async function postBody(p) {
     inner.innerHTML = p.body;                                   // server-sanitized allow-list HTML
     return h('div', { class: 'ql-snow' }, inner);
   }
-  if (p.kind === 'html') return htmlFrame(p.body);
+  if (p.kind === 'html') return htmlFrame(p.body, p.title || '발췌');
   return h('div', null, p.body ? h('p', { class: 'note' }, p.body) : null, await pdfViewer(p.file_url));
 }
 
@@ -310,13 +316,14 @@ async function route() {
   let skinName = '';
   try {                                            // skin hook: 이 게시판의 스킨(TRPG·리뷰) 파일을 첫 화면 전에 불러와요
     const { data } = await api('site');
+    EXCERPT_ON = !!data.site.excerpt_on && (data.site.excerpt_boards || []).includes(BOARD);   // 관리자 > 발췌 기능에서 켠 게시판만
     const me = data.boards.concat(data.hidden_boards || []).find(x => x.type === 'board' && x.slug === BOARD);
     const def = me && SKINS[me.skin];
     if (def) {
       skinName = def[1];
       document.body.dataset.skin = me.skin;
-      const cssVersion = me.skin === 'pair' ? '20261112-pair-score-neurimbo' : '20261112-trpg-form-pad';
-      await Promise.all([loadCss(`../skins/${me.skin}/${me.skin}.css?v=${cssVersion}`), loadScript(`../skins/${me.skin}/${me.skin}.js?v=20261112-paper-pad`)]);
+      const cssVersion = me.skin === 'pair' ? '20261112-pair-score-neurimbo' : '20261119-card10';
+      await Promise.all([loadCss(`../skins/${me.skin}/${me.skin}.css?v=${cssVersion}`), loadScript(`../skins/${me.skin}/${me.skin}.js?v=20261119-card10`)]);
       SKIN = window[def[0]];
     }
   } catch (e) { toast(`${skinName || '스킨'} 스킨을 불러오지 못했어요. 기본 화면으로 표시합니다.`, true); }

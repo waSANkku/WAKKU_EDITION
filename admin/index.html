@@ -5,8 +5,8 @@
 <meta name="color-scheme" content="light">
 <title>사이트 관리</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../assets/editor.css?v=20261112-up">
-<link rel="stylesheet" href="admin.css?v=20261112-file-name">
+<link rel="stylesheet" href="../assets/editor.css?v=20261120-rpg-fx">
+<link rel="stylesheet" href="admin.css?v=20261124-excerpt3">
 </head>
 <body>
 <a class="skip-link" href="#main-content" hidden>본문으로 건너뛰기</a>
@@ -48,6 +48,7 @@
       <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>기본 정보</h2><p>사이트에 표시할 이름과 첫 화면을 설정합니다.</p></div><form id="site-form"><label>사이트 이름<input name="title" maxlength="80" required></label><label>관리자 닉네임<input name="admin_nick" maxlength="20" placeholder="관리자"><small>관리자로 방명록에 글을 쓸 때 기본으로 쓰는 이름이에요.</small></label><label>파비콘<span class="up-row"><span class="up-picker"><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-up="favicon"><span class="up-name" hidden><span data-up-name="favicon"></span></span></span><img data-up-prev="favicon" alt="" hidden><button type="button" class="up-x" data-up-clear="favicon" title="지우기" aria-label="지우기" hidden>✕</button></span><input type="hidden" name="favicon"><small data-up-state="favicon">기본 아이콘</small></label><label>마우스 커서<span class="up-row"><span class="up-picker"><input type="file" accept="image/png,image/gif" data-up="cursor"><span class="up-name" hidden><span data-up-name="cursor"></span></span></span><img data-up-prev="cursor" alt="" hidden><button type="button" class="up-x" data-up-clear="cursor" title="지우기" aria-label="지우기" hidden>✕</button></span><input type="hidden" name="cursor"><small data-up-state="cursor">기본 커서 · 32×32 PNG 권장 (최대 128px)</small></label><label>메인 화면<select name="home"><option value="c">SPACE ODDITY</option><option value="m">MONO · 글자만 있는 흑백</option></select></label><label>메뉴 스타일<select name="nav"><optgroup label="상단"><option value="top">상단 고정 (글자)</option><option value="top-icon">상단 고정 (아이콘 + 글자)</option><option value="top-center">상단 중앙 정렬 (글자)</option><option value="top-float">상단 떠 있는 바 (아이콘 + 글자)</option></optgroup><optgroup label="좌·우측"><option value="side">좌측 작게 (글자)</option><option value="side-icon">좌측 작게 (아이콘만)</option><option value="side-right">우측 작게 (글자)</option></optgroup><optgroup label="하단"><option value="bottom">하단 바 (아이콘 + 글자)</option><option value="bottom-text">하단 바 (글자)</option></optgroup><optgroup label="절제된 스타일"><option value="editorial">에디토리얼 (상단 중앙, 가는 선)</option><option value="index">목차 (좌측, 번호 붙은 세로 메뉴)</option><option value="dock">플로팅 독 (하단 유리, 아이콘 + 글자)</option><option value="dock-text">플로팅 독 (하단 유리, 글자)</option><option value="drawer">서랍 (버튼 → 전체 화면 큰 타이포)</option><option value="command">팔레트 (Ctrl+K 로 검색해서 이동)</option></optgroup><optgroup label="유동형 (버튼을 누르면 펼쳐짐)"><option value="float">좌상단 버튼</option><option value="float-right">우하단 버튼</option></optgroup></select><small>아이콘은 아래 메뉴 편집에서 FontAwesome 클래스로 정해요.</small></label><div class="nav-preview"><div class="nav-preview-bar"><strong>미리보기</strong><span>저장하기 전 모습이에요. 화면 안에서 메뉴를 눌러 볼 수 있어요.</span><span class="nav-preview-seg" role="group" aria-label="미리보기 화면 크기"><button type="button" data-npv="d" aria-pressed="true">PC</button><button type="button" data-npv="m" aria-pressed="false">모바일</button></span></div><div id="nav-preview-box" class="nav-preview-box"><iframe id="nav-preview" title="메뉴 스타일 미리보기" tabindex="-1"></iframe></div></div><div class="form-footer"><span>저장 후 공개 페이지에 반영됩니다.</span><button class="primary">변경사항 저장</button></div></form></div></div>
       
       <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>관리자 비밀번호 변경</h2><p>로그인할 때 쓰는 비밀번호를 바꿉니다. 저장된 API 키는 그대로 유지됩니다.</p></div><form id="password-form" autocomplete="off"><label>현재 비밀번호<input name="current" type="password" autocomplete="current-password" required></label><label>새 비밀번호<input name="next" type="password" minlength="12" maxlength="72" autocomplete="new-password" required><small>12자 이상. 다른 사이트와 다른 비밀번호를 쓰세요.</small></label><label>새 비밀번호 확인<input name="confirm" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label><div class="form-footer"><span>바꾼 뒤에는 자동 로그인이 풀려요.</span><button class="primary">비밀번호 변경</button></div></form></div></div>
+      <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>발췌 기능</h2><p>글에서 문장을 드래그하면 "발췌" 버튼이 떠서 이미지 카드로 저장할 수 있어요. 켜면 아래에서 고른 게시판에서만 동작해요.</p></div><form id="excerpt-form"><label class="check switch"><input name="on" type="checkbox" role="switch"> 발췌 기능 사용</label><fieldset id="excerpt-boards"><legend>사용할 게시판</legend></fieldset><div class="form-footer"><span>HTML 글 본문에서 동작해요.</span><button class="primary">변경사항 저장</button></div></form></div></div>
       <div id="keys" aria-label="API 키와 공휴일">
       <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>API 키</h2><p>외부 서비스 키는 암호화해 DB에 저장하며, 저장한 뒤에는 화면과 서버 응답 어디에도 다시 표시되지 않습니다. 바꾸려면 새 값을 덮어쓰세요.</p></div><div id="key-list" class="key-list"></div></div>
       <aside class="settings-help"><h2>안전하게 쓰는 법</h2><p>키는 서버 안에서만 복호화되어 외부 API를 부를 때 사용됩니다. 의심되면 발급처에서 키를 재발급하고 여기서 덮어쓰세요.</p></aside></div>
@@ -83,16 +84,16 @@
     <section id="clear" class="panel" hidden><h1>공간 비우기</h1><p class="hint">게시판·방명록·캘린더 한 곳을 초기화해요. 가져오기를 다시 하기 전에 쓰세요.</p>
       <form id="clear-form" class="rules-box"><p class="hint">고른 게시판·방명록의 글·방명록·댓글, 캘린더의 일정을 모두 지워요. 공간 설정과 메뉴는 남아요. 매칭을 바꿔 다시 가져올 때 쓰세요. 되돌릴 수 없어요.</p><label>비울 공간<select id="clear-board"></select></label><label>확인: 공간 주소를 그대로 입력<input id="clear-confirm" autocomplete="off" spellcheck="false" required></label><div class="actions"><button class="danger">모두 지우기</button></div></form>
     </section>
-    <footer class="workspace-footer">WAKKU HOME <span>사이트 관리</span> <span id="app-version"></span></footer>
+    <footer class="workspace-footer">WAKKU HOME <span>사이트 관리</span> <span id="app-version"></span> <a id="app-update" href="#" target="_blank" rel="noopener" hidden></a></footer>
     </main>
   </div>
 </div>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <script src="../assets/filepicker.js"></script>
 <script src="../assets/resizer.js"></script>
-<script src="../assets/richeditor.js"></script>
+<script src="../assets/richeditor.js?v=20261120-rpg-fx"></script>
 <script src="../assets/codeeditor.js"></script>
-<script src="admin.js?v=20261112-file-name"></script>
+<script src="admin.js?v=20261124-excerpt"></script>
 <script src="g5parse.js?v=20261106"></script>
 <script src="import-map.js?v=20261106"></script>
 <script src="import.js?v=20261106"></script>

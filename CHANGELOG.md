@@ -13,6 +13,14 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.0.1 — 2026-11-24
+
+- 글 발췌 카드 이미지 저장 기능 추가
+- 앨범, 음악, 에디터·게시판, TRPG 스킨 개선
+- 서버(API) 일부 수정
+
+바뀐 파일: `admin/index.html`, `album/drive.js`, `album/index.html`, `api/album.php`, `api/db.php`, `api/index.php`, `assets/editor.css`, `assets/music.css`, `assets/music.js`, `assets/richeditor.js`, `board/board.js`, `board/index.html`, `skins/trpg/trpg.css`, `skins/trpg/trpg.js`, `themes/mono/intro.html`, `themes/mono/poster.html`, 새 파일 `assets/excerpt.js`, `assets/excerpt-card.js`, `assets/html-to-image.js`
+
 ## 1.0.0 — 2026-11-12
 
 첫 공개 버전.

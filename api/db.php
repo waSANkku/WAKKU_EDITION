@@ -49,6 +49,11 @@ function migrate(PDO $pdo, bool $sqlite): void
         if (!in_array('big', array_column($cols, $sqlite ? 'name' : 'Field'), true)) { $pdo->exec('ALTER TABLE album_photos ADD COLUMN big INT NOT NULL DEFAULT -1'); }
         $pdo->exec('INSERT INTO schema_version (version) VALUES (34)');
     }
+    if ($version < 35) {      // 앨범: 지운 Drive 파일·폴더 ID(드라이브에서 불러올 때 건너뛰어요)
+        $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS album_skipped (ref_id VARCHAR(100) NOT NULL PRIMARY KEY, label VARCHAR(200) NOT NULL DEFAULT '')$tail");
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (35)');
+    }
 }
 
 function migrate_base(PDO $pdo, bool $sqlite): void
