@@ -35,11 +35,17 @@ def stamp(arc: str, data: bytes) -> bytes:
         return m.group(1) + m.group(2) + b'?v=' + hashlib.sha1(target.read_bytes()).hexdigest()[:8].encode() + m.group(3)
     return ASSET.sub(sub, data)
 
+def is_addon_skin(rel: str) -> bool:
+    """skins/<id>/skin.json이 있는 추가 스킨은 따로 배포해요(본체 ZIP에 넣지 않아요)."""
+    parts = rel.split('/')
+    return len(parts) > 2 and parts[0] == 'skins' and (ROOT / 'skins' / parts[1] / 'skin.json').is_file()
+
 def files():
     for name in ALLOW:
         p = ROOT / name
         for f in ([p] if p.is_file() else sorted(p.rglob('*'))):
-            if f.is_file() and not f.relative_to(ROOT).as_posix().startswith(DENY_DIRS) and f.name not in DENY_NAMES and not f.name.endswith(DENY_SUFFIX):
+            rel = f.relative_to(ROOT).as_posix()
+            if f.is_file() and not rel.startswith(DENY_DIRS) and not is_addon_skin(rel) and f.name not in DENY_NAMES and not f.name.endswith(DENY_SUFFIX):
                 yield f.relative_to(ROOT).as_posix(), f
     for d, ht in EMPTY_DIRS.items():
         if ht.is_file():
