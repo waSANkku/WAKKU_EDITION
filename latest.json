@@ -1,10 +1,9 @@
 {
-  "version": "1.0.6",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.6",
+  "version": "1.0.7",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.7",
   "notes": [
-    "새 틀 5종을 시안대로 다듬고 포인트 색 적용",
-    "테마 스튜디오: 목록 접기·카드 순서·글자 크기 개선",
-    "배경 효과 ‘우주’가 MONO·틀 테마에서도 나와요",
-    "관리자 화면에 새 버전 알림 팝업"
+    "새 틀 캘린더·라벨 글꼴·배경 이미지 슬라이더 개선",
+    "스크린 효과 불투명도·배경으로 표시",
+    "본문 폭·종이 카드·버튼 설정이 모든 테마에서 적용"
   ]
 }

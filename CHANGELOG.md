@@ -13,6 +13,19 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.0.7 — 2026-12-05
+
+1.0.6 위에 올리는 업데이트예요. DB 구조 변경 없음.
+
+- 새 틀의 작은 라벨·버튼 글꼴을 틀마다 성격에 맞게 바꿨어요(KEY VISUAL·MAG COVER·GRID 프리텐다드, OBI 명조, HUD Chakra Petch). 예전엔 모두 IBM Plex Mono였어요.
+- 새 프리셋에서 캘린더가 흑백으로 나오던 문제를 고쳤어요. 일정 색이 그대로 나오고, 오늘 표시는 프리셋 색을 따라요.
+- 배경 이미지: 가로·세로 위치 슬라이더, 맞춤 “직접 크기”(너비·높이 %, 높이 0 = 비율 유지)
+- 장식 묶음(OBI 권수 명패 상자, KV 세로 캐치프레이즈 묶음, HUD 아래 흐르는 띠)도 테마 스튜디오 요소로 편집해요.
+- 스크린 효과마다 불투명도와 “카드·게시판 아래에 표시(배경으로)”를 정해요.
+- “본문 영역 · 종이 카드 · 버튼” 설정이 MONO·틀 테마에서 적용되지 않던 문제를 고쳤어요.
+
+바뀐 파일: `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/theme.php`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-news.css`, `assets/frame-obi.css`, `assets/mono.css`, `assets/site.js`, `assets/theme.js`, `themes/mono/frame-elements.js`
+
 ## 1.0.6 — 2026-12-05
 
 1.0.5 위에 올리는 업데이트예요. DB 구조 변경 없음.
@@ -24,10 +37,7 @@
 - 배경 효과 “우주”가 MONO·틀 테마(메인·게시판)에서 나오지 않던 문제를 고쳤어요.
 - TRPG 게시판의 채운 배지(규칙 이름 등) 바탕이 포인트 색을 따라가요.
 - 복제본 카드 순서 바꾸기는 자유 배치(미리보기에서 카드를 끌어 옮긴 화면)에서도 두 카드의 위치·크기를 맞바꿔요. 새 틀을 자유 배치하면 화면보다 140px 길어져 늘 스크롤이 생기던 문제도 고쳤어요.
-- 새 틀의 작은 라벨·버튼 글꼴을 틀마다 성격에 맞게 바꿨어요(KEY VISUAL·MAG COVER·GRID 프리텐다드, OBI 명조, HUD Chakra Petch). 예전엔 모두 IBM Plex Mono였어요.
 - 새 틀의 “오늘 날짜 숫자” 요소에서 날짜 형식을 골라요(기본 / 5 / 05 / 12.05 / 12월 5일 / 2026.12.05).
-- 배경 이미지: 가로·세로 위치 슬라이더와 맞춤 “직접 크기”(너비·높이 %). 장식 묶음(OBI 명패 상자·KV 캐치프레이즈 묶음·HUD 흐르는 띠)도 요소로 편집해요.
-- 새 프리셋의 캘린더가 흑백으로 나오던 문제(일정 색 그대로, 오늘 표시는 프리셋 색), 스크린 효과마다 불투명도와 “카드·게시판 아래에 표시”, “본문 영역 · 종이 카드 · 버튼” 설정이 테마에 따라 안 먹던 문제를 고쳤어요.
 - 관리자 화면에 새 버전이 있으면 “새 업데이트가 있어요” 팝업이 떠요(릴리즈 페이지로 바로 가기, “나중에”는 그 버전을 다시 안 띄움). 업데이트 확인은 6시간마다, 실패하면 1시간 뒤 다시 해요.
 
 바뀐 파일: `page.php`, `admin/admin.css`, `admin/admin.js`, `admin/index.html`, `api/manage.php`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/theme.php`, `assets/bg.js`, `assets/dashboard.css`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/mono.css`, `assets/site.js`, `assets/theme.js`, `themes/dashboard/dashboard.js`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`
