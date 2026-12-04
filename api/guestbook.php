@@ -80,6 +80,7 @@ function route_guestbook_save(): void
     $id = activity_insert('INSERT INTO guestbook (nick, msg, ip_hash, created_at, board_id, is_secret, image, image_mime, is_spoiler, ext_image, og_thumb, extra, secret_pw, delete_pw, is_notice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$nick, $msg, $ip, date('Y-m-d H:i:s'), $book['id'], $secret, $image, $mime, $spoiler, $ext, $thumb, $extra, $secretPw, $deletePw, $notice], [6, 10]);
     if ($secretPw !== '') { $_SESSION['gb_unlocked'][(int) $id] = true; }      // 방금 쓴 사람은 비밀번호를 다시 묻지 않고 바로 볼 수 있어요
+    if ($deletePw !== '') { $_SESSION['gb_owner'][(int) $id] = true; }         // 이 세션이 작성자예요(관리자 글은 글 비밀번호가 없어 해당 없음)
     ok(['id' => $id, 'extra_saved' => $extra !== '']);
 }
 
@@ -91,14 +92,15 @@ function guestbook_delete_password($pw): string
     return password_hash($pw, PASSWORD_DEFAULT);
 }
 
-// 비로그인 작성자 본인 확인: 열람 비밀번호가 있는 비밀글을 방금 썼거나 그 비밀번호로 연 세션이어야 해요. 세션을 쓰므로 CSRF 토큰도 함께 확인해요.
+// 비로그인 작성자 본인 확인: 열람 비밀번호가 있는 비밀글을 이 세션에서 썼거나 글 비밀번호로 연 경우만이에요(guestbook_author).
+// 열람 비밀번호로 열기만 한 방문자, 글 비밀번호가 없는 관리자 글은 본인이 아니에요. 세션을 쓰므로 CSRF 토큰도 함께 확인해요.
 function guestbook_owner(int $id, int $boardId): bool
 {
-    if ($id < 1 || is_admin() || !guestbook_unlocked($id)) { return false; }
-    $st = db()->prepare('SELECT is_secret, secret_pw FROM guestbook WHERE id=? AND board_id=?');
+    if ($id < 1 || !guestbook_author($id)) { return false; }
+    $st = db()->prepare('SELECT is_secret, secret_pw, delete_pw FROM guestbook WHERE id=? AND board_id=?');
     $st->execute([$id, $boardId]);
     $row = $st->fetch();
-    if (!$row || empty($row['is_secret']) || (string) $row['secret_pw'] === '') { return false; }
+    if (!$row || empty($row['is_secret']) || (string) $row['secret_pw'] === '' || (string) $row['delete_pw'] === '') { return false; }
     $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     return is_string($sent) && hash_equals((string) ($_SESSION['csrf'] ?? ''), $sent);
 }

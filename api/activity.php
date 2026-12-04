@@ -58,6 +58,13 @@ function guestbook_unlocked(int $id): bool
     return !empty($_SESSION['gb_unlocked'][$id]);
 }
 
+// 작성자 본인(수정·삭제 가능): 이 세션에서 직접 썼거나 글 비밀번호(삭제·수정용)로 연 글만이에요.
+// 열람 비밀번호로 열기만 한 방문자는 본인이 아니고, 글 비밀번호가 없는 관리자 글은 누구의 것도 아니에요.
+function guestbook_author(int $id): bool
+{
+    return !is_admin() && !empty($_SESSION['gb_owner'][$id]);
+}
+
 // 방명록 글의 원문(숨김표 안 글·접은 글·댓글)이 이 요청에서 잠겨 있는지.
 function guestbook_locked(bool $secret, string $pw, int $id): bool
 {
@@ -81,7 +88,7 @@ function activity_present(array $row, string $type, bool $partialView = true): a
     $row['locked'] = $locked;
     if ($guest) {
         $row['pw_locked'] = $partial;
-        $row['mine'] = $secret && $pw !== '' && !is_admin() && guestbook_unlocked((int) $row['id']);      // 비밀번호로 연 작성자 본인: 편집·삭제할 수 있어요
+        $row['mine'] = $secret && $pw !== '' && guestbook_author((int) $row['id']);      // 작성자 본인만 편집·삭제 버튼이 보여요
     }
     $ext = (string) ($row['ext_image'] ?? '');      // 후세터 스킨: 외부 링크·IMGUR 이미지는 주소를 그대로 써요.
     $row['image_url'] = $locked ? null : ($ext !== '' ? $ext : (!empty($row['has_image'])

@@ -45,7 +45,7 @@ function route_fuse_unlock(): void
     $id = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $pw = $in['password'] ?? '';
     if (!$id || $id < 1 || !is_string($pw) || $pw === '' || strlen($pw) > 72) { fail('비밀번호를 입력해 주세요.'); }
-    $st = db()->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, is_spoiler, ext_image, extra, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE id = ? AND board_id = ?');
+    $st = db()->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, delete_pw, is_spoiler, ext_image, extra, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE id = ? AND board_id = ?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
     if (!$row || empty($row['is_secret']) || (string) $row['secret_pw'] === '') { fail('글을 찾을 수 없어요.', 404); }
@@ -53,7 +53,10 @@ function route_fuse_unlock(): void
         comment_limit('post_unlock_rate', 10);       // 같은 IP는 10분에 10번까지만 시도할 수 있어요
         if (!password_verify($pw, (string) $row['secret_pw'])) { usleep(300000); fail('비밀번호가 맞지 않아요.', 403); }
         $_SESSION['gb_unlocked'][(int) $id] = true;
+        // 글 비밀번호로도 맞으면 작성자 본인이에요. 후세터처럼 열람 비밀번호를 따로 둔 글은 열람 비밀번호만으로는 본인이 아니에요.
+        if ((string) $row['delete_pw'] !== '' && password_verify($pw, (string) $row['delete_pw'])) { $_SESSION['gb_owner'][(int) $id] = true; }
     }
+    unset($row['delete_pw']);      // 해시는 응답에 넣지 않아요
     ok(activity_present($row, 'guestbook'));
 }
 
