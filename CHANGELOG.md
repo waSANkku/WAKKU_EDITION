@@ -13,6 +13,18 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.0.5 — 2026-12-05
+
+1.0.4 위에 올리는 업데이트예요. **보안 수정이 들어 있어서 꼭 올려 주세요.**
+
+- **보안 수정 (방명록·후세터)**: 비밀글을 열람 비밀번호로 열기만 한 방문자가 관리자 글이나 다른 사람의 비밀글을 수정·삭제할 수 있던 문제를 막았어요. 이제 이 브라우저에서 직접 쓴 글이거나 글 비밀번호로 연 글만 수정·삭제할 수 있어요. (업데이트 후에는 이미 열어 둔 방문자도 권한이 사라져요.)
+- 새 기본 테마 5종: 그림 위 오버레이 틀 **KEY VISUAL**(극장판)·**MAG COVER**(잡지)·**OBI**(단행본 띠지)·**HUD**(게임 티저)·**GRID**(투명 그리드). DESKTOP·NEWSPAPER처럼 MONO 게시판에 바깥 틀만 더한 테마예요.
+- 테마 스튜디오: 새 틀을 복제해 전체 수정 가능. 캐치프레이즈·크레딧·티커 같은 장식 문구를 요소로 고치고, 포인트 색이 틀 강조색, “배경” 탭 이미지가 그림이 돼요.
+- 새 틀은 모바일에서 ☰ 버튼과 오른쪽 메뉴 패널로 바뀌어요.
+- DB 구조 변경 없음
+
+바뀐 파일: `index.php`, `page.php`, `admin/index.html`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/activity.php`, `api/fuse.php`, `api/guestbook.php`, `api/manage.php`, `api/theme.php`, `assets/site.js`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`, 새 파일 `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/frame-hud.css`, `assets/frame-grid.css`
+
 ## 1.0.4 — 2026-12-04
 
 1.0.3 위에 올리는 업데이트예요. 1.0.3 기능(큰 요청 나눠 올리기, 링크 미리보기, MONO 화면 깜빡임 방지 등)은 그대로 두고 아래 내용을 더했어요.

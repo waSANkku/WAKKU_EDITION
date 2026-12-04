@@ -1,9 +1,9 @@
 {
-  "version": "1.0.4",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.4",
+  "version": "1.0.5",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.5",
   "notes": [
-    "새 테마: 대시보드, DESKTOP·NEWSPAPER 틀",
-    "테마 스튜디오·캘린더·음악 개선",
-    "추가 게시판 스킨은 따로 배포"
+    "보안 수정: 방명록 비밀글 수정·삭제 권한",
+    "새 테마: 그림 위 오버레이 틀 5종",
+    "모바일 메뉴(☰) 지원"
   ]
 }
