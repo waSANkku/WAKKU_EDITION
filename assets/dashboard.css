@@ -1,0 +1,401 @@
+/* DASHBOARD 테마(html.dashboard): MONO 톤(종이색 #f2f1ed + 화이트 + 검정 #111) 기반 대시보드 스타일 */
+html.dashboard #sky,
+html.dashboard .grid {
+  display: none !important;
+}
+
+html.dashboard {
+  --pt: #111111;
+  --pt-rgb: 17, 17, 17;
+  --pt-d: #0c0c0c;
+  --pt-l: #707070;
+  --pt2: #555555;
+  --pt2-rgb: 85, 85, 85;
+  --pt2-l: #a1a1a1;
+  --ink: #111111;
+  --bg: #f2f1ed;
+  --pa: #111111;
+  --pa-rgb: 17, 17, 17;
+  --pa-d: #0d0d0d;
+  --pbg: #ffffff;
+  --pnk: #111111;
+  --pnk-rgb: 17, 17, 17;
+  --pnk2: #2e2e2e;
+  --dim: #77756f;
+  --line: rgba(17, 17, 17, 0.14);
+  --home-line: rgba(17, 17, 17, 0.22);
+  --home-muted: #77756f;
+  color-scheme: light;
+}
+
+html.dashboard body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Raleway', 'Pretendard Variable', sans-serif;
+}
+
+html.dashboard .tk {
+  background: repeating-linear-gradient(to right, rgba(17, 17, 17, 0.25) 0 1px, transparent 1px 12px);
+}
+
+html.dashboard .nav {
+  left: 0;
+  right: 0;
+  padding: 14px 28px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (max-width: 700px) {
+  html.dashboard .nav {
+    padding: 8px 14px;
+  }
+}
+
+html.dashboard .logo {
+  background: none;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: currentColor;
+  letter-spacing: 0.14em;
+}
+
+html.dashboard .nav-sub {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+html.dashboard .nav nav :is(a, span, button) {
+  color: #55534e;
+  letter-spacing: 0.08em;
+}
+
+html.dashboard .nav nav :is(a, button):is(:hover, .cur) {
+  color: var(--ink);
+}
+
+html.dashboard :is(h1, h2, .prism) {
+  background: none;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+}
+
+html.dashboard .head {
+  border-bottom-color: var(--line);
+}
+
+html.dashboard .head .crumb {
+  color: var(--dim);
+  letter-spacing: 0.14em;
+}
+
+html.dashboard .paper,
+html.dashboard .guest-card,
+html.dashboard .calendar-layout {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html.dashboard .paper::before,
+html.dashboard .paper::after {
+  display: none;
+}
+
+html.dashboard .btn {
+  border-radius: 0;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html.dashboard .btn:hover {
+  border-color: var(--ink);
+}
+
+html.dashboard :is(.btn.solid, .tp-badge.solid, .tp-badge.link:hover, .tp-seg.on, .rv-seg.on, .ed-kind.on, .rt-b.on, .rt-go) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+html.dashboard .comment-surface {
+  --comment-line: #e2e0da;
+  --comment-muted: #77756f;
+}
+
+html.dashboard .thumb i {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+html.dashboard ::selection {
+  background: #111111;
+  color: #f2f1ed;
+}
+
+/* ---- 1안 · 하위 화면(게시판·방명록·캘린더·앨범): 왼쪽 고정 메뉴 + 오른쪽 본문 (전체 화면) ----
+   메뉴 너비는 테마 설정(--dash-side-w, 기본 196px)이고 본문은 나머지를 채워요. 메인(body.dash-home)은 자체 틀을 써요. */
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 12;
+  width: var(--dash-side-w, 196px);
+  max-width: none;
+  height: auto;
+  max-height: none;
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 26px 0 20px;
+  overflow-y: auto;
+  background: #e7e5de;
+  border: 0;
+  box-shadow: 2px 2px 15px rgba(73, 88, 103, 0.28);
+}
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav::before {
+  content: attr(data-initials);
+  order: -2;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--pt, #111111);
+  color: #ffffff;
+  font-size: 1.45rem;
+  letter-spacing: 1px;
+}
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav > .nav-fab { display: none; }
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav > .logo {
+  order: -1;
+  display: block;
+  max-width: 100%;
+  margin: 0 0 18px;
+  padding: 0 12px;
+  font: 400 0.78rem/1.5 'Raleway', 'Pretendard Variable', sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: var(--ink) !important;
+}
+
+html.dashboard[data-nav]:not(.dash-framed) body:not(.dash-home) header.nav > nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  overflow: visible;
+}
+
+html.dashboard[data-nav]:not(.dash-framed) body:not(.dash-home) header.nav nav :is(a, .nav-group-btn) {
+  display: block;
+  width: 100%;
+  padding: 13px 18px;
+  font: 400 0.78rem/1.5 'Raleway', 'Pretendard Variable', sans-serif;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav nav .nl { display: inline !important; color: inherit; opacity: 1; }
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav nav .ic { display: none; }
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav nav a:hover { background: #ffffff; color: var(--ink); text-shadow: none; }
+html.dashboard[data-nav]:not(.dash-framed) body:not(.dash-home) header.nav nav a.cur {
+  width: calc(100% + 10px);
+  margin-left: -10px;
+  background: var(--pt, #111111);
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+/* 묶음 메뉴는 메인처럼 하위 항목을 그대로 펼쳐 보여요. */
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav .nav-group { display: contents; }
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav .nav-group-btn { display: none; }
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav .nav-sub {
+  position: static;
+  display: contents;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav > .site-account {
+  order: 9;
+  margin: auto 0 0;
+  padding-top: 16px;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+html.dashboard:not(.dash-framed) body:not(.dash-home) main.wrap {
+  width: auto;
+  max-width: none;
+  margin: 0 0 0 var(--dash-side-w, 196px);
+}
+
+@media (max-width: 740px) {
+  html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav {
+    position: relative;
+    inset: auto;
+    width: auto;
+    flex-flow: row wrap;
+    justify-content: center;
+    padding: 16px 12px 8px;
+    overflow: visible;
+  }
+  html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav::before { width: 44px; height: 44px; margin: 0 0 8px; font-size: 1.1rem; flex: 1 0 100%; margin-inline: auto; flex-basis: 44px; }
+  html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav > .logo { flex: 1 0 100%; margin-bottom: 8px; }
+  html.dashboard[data-nav]:not(.dash-framed) body:not(.dash-home) header.nav > nav { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  html.dashboard[data-nav]:not(.dash-framed) body:not(.dash-home) header.nav nav :is(a, .nav-group-btn) { width: auto; padding: 8px 12px; }
+  html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav nav a.cur { width: auto; margin-left: 0; }
+  html.dashboard:not(.dash-framed) body:not(.dash-home) header.nav > .site-account { margin: 0; padding-top: 4px; }
+  html.dashboard:not(.dash-framed) body:not(.dash-home) main.wrap { margin: 0; width: auto; }
+}
+
+/* ---- 2안 · 하위 화면: 메인 화면의 틀(카드형 메뉴 + 오른쪽 카드)을 그대로 유지하고 오른쪽에 내용을 보여줘요 ----
+   테마의 “하위 화면” 설정이 2안일 때 html.dash-framed 가 붙어요. 메뉴 너비는 1안과 같은 --dash-side-w 예요. */
+html.dashboard.dash-framed body:not(.dash-home) {
+  display: grid;
+  grid-template-columns: var(--dash-side-w, 196px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  width: min(1040px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav {
+  position: sticky;
+  inset: auto;
+  top: 28px;
+  grid-column: 1;
+  z-index: 5;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: calc(100vh - 56px);
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 0;
+  padding: 22px 12px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav::before {
+  content: attr(data-initials);
+  order: -2;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 8px 12px;
+  border-radius: 16px;
+  background: var(--pt, #111111);
+  color: #ffffff;
+  font: 800 1.35rem/1 'Archivo', 'Pretendard Variable', sans-serif;
+}
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav > .nav-fab { display: none; }
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav > .logo {
+  order: -1;
+  display: block;
+  margin: 0 0 28px;
+  padding: 0 8px;
+  font: 800 1.05rem/1.35 'Pretendard Variable', 'Pretendard', sans-serif;
+  letter-spacing: -0.01em;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--ink) !important;
+}
+
+html.dashboard.dash-framed[data-nav] body:not(.dash-home) header.nav > nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+  overflow: visible;
+}
+
+html.dashboard.dash-framed[data-nav] body:not(.dash-home) header.nav nav :is(a, .nav-group-btn) {
+  display: block;
+  width: auto;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font: 500 0.875rem/1.4 'Pretendard Variable', 'Pretendard', sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  text-shadow: none;
+  color: color-mix(in srgb, var(--ink) 62%, #ffffff);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav nav .nl { display: inline !important; color: inherit; opacity: 1; }
+html.dashboard.dash-framed body:not(.dash-home) header.nav nav .ic { display: none; }
+html.dashboard.dash-framed[data-nav] body:not(.dash-home) header.nav nav a:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+html.dashboard.dash-framed[data-nav] body:not(.dash-home) header.nav nav a.cur { background: var(--pt, #111111); color: #ffffff; font-weight: 700; }
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav .nav-group { display: contents; }
+html.dashboard.dash-framed body:not(.dash-home) header.nav .nav-group-btn { display: none; }
+html.dashboard.dash-framed body:not(.dash-home) header.nav .nav-sub { position: static; display: contents; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
+
+html.dashboard.dash-framed body:not(.dash-home) header.nav > .site-account { order: 9; margin: 20px 0 0; padding: 0 8px; display: flex; }
+
+html.dashboard.dash-framed body:not(.dash-home) main.wrap {
+  grid-column: 2;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 420px;
+  margin: 0;
+  padding: 28px 30px 36px;
+  background: #ffffff;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 740px) {
+  html.dashboard.dash-framed body:not(.dash-home) { grid-template-columns: minmax(0, 1fr); padding: 14px 12px 36px; }
+  html.dashboard.dash-framed body:not(.dash-home) header.nav { position: static; grid-column: 1; max-height: none; overflow: visible; flex-flow: row wrap; align-items: center; gap: 4px 12px; padding: 14px 12px; }
+  html.dashboard.dash-framed body:not(.dash-home) header.nav::before { margin: 0; width: 40px; height: 40px; border-radius: 12px; font-size: 1.05rem; }
+  html.dashboard.dash-framed body:not(.dash-home) header.nav > .logo { margin: 0; flex: 1 1 0; }
+  html.dashboard.dash-framed[data-nav] body:not(.dash-home) header.nav > nav { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; }
+  html.dashboard.dash-framed body:not(.dash-home) header.nav > .site-account { margin: 0; }
+  html.dashboard.dash-framed body:not(.dash-home) main.wrap { grid-column: 1; padding: 20px 16px 28px; }
+}

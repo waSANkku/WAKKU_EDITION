@@ -1,0 +1,25 @@
+'use strict';
+// Each entry points to an existing dashboard element. Defaults remain in the dashboard HTML, CSS and widgets.
+window.WakkuDashboardElements = {
+  'sidebar-mark':    { card: 'sidebar', name: '프로필 이니셜', selector: '#dash-initials', kind: 'text' },
+  'sidebar-name':    { card: 'sidebar', name: '사이트 이름', selector: '#dash-site-name', kind: 'text' },
+  'sidebar-menu':    { card: 'sidebar', name: '사이트 메뉴', selector: '.leftside-menu .menu', kind: 'menu' },
+  'clock-time':      { card: 'clock', name: '현재 시간', selector: '#dash-clock', kind: 'clock' },
+  'clock-greeting':  { card: 'clock', name: '인사 문구', selector: '#dash-greeting', kind: 'text' },
+  'clock-subtitle':  { card: 'clock', name: '인사 보조 문구', selector: '#dash-greeting-sub', kind: 'text' },
+  'music-label':     { card: 'music', name: '음악 카드 제목', selector: '[data-title-for="music"]', kind: 'text' },
+  'music-progress':  { card: 'music', name: '재생 진행 표시', selector: '.music-info .progress-row', kind: 'music' },
+  'music-title':     { card: 'music', name: '재생 곡 제목', selector: '#dash-m-title', kind: 'text' },
+  'music-artist':    { card: 'music', name: '아티스트 이름', selector: '#dash-m-artist', kind: 'text' },
+  'music-controls':  { card: 'music', name: '음악 재생 버튼', selector: '.music-controls', kind: 'music' },
+  'intro-title':     { card: 'intro', name: '인트로 제목', selector: '[data-title-for="intro"]', kind: 'text' },
+  'intro-body':      { card: 'intro', name: '인트로 소개 문구', selector: '#dash-intro-sub', kind: 'text' },
+  'intro-link':      { card: 'intro', name: '인트로 링크 버튼', selector: '#dash-intro-link', kind: 'link' },
+  'date-today':      { card: 'date', name: '오늘 날짜', selector: '#dash-date', kind: 'date' },
+  'date-events':     { card: 'date', name: '일정 안내 문구', selector: '#dash-events', kind: 'text' },
+  'recent-title':    { card: 'recent', name: '최근 글 제목', selector: '[data-title-for="recent"]', kind: 'text' },
+  'recent-feed':     { card: 'recent', name: '최근 글 목록', selector: '#dash-recent-list', kind: 'recent' },
+  'banners-title':   { card: 'banners', name: '배너 카드 제목', selector: '[data-title-for="banners"]', kind: 'text' },
+  'banners-open':    { card: 'banners', name: '배너 전체 보기 버튼', selector: '#banner-open', kind: 'banner' },
+  'banners-list':    { card: 'banners', name: '배너 목록', selector: '#dash-banner-quick', kind: 'banners' },
+};

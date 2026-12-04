@@ -71,7 +71,7 @@ function site_payload(): array
     $theme = active_theme_data();   // 내 테마 적용 중이면 home='t' (MONO 등 기본 테마 처리를 끄기 위해)
     // 비활성 공간(가져오기 직후 등)은 메뉴·목록에는 안 나오지만, 관리자가 스킨 그대로 확인할 수 있게 따로 내려줘요.
     $hidden = is_admin() ? db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
-    return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 1 ORDER BY id')->fetchAll(),
+    return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'dashboardGrid'=>dashboard_grid_data(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 1 ORDER BY id')->fetchAll(),
         'pages'=>array_merge([['slug'=>'intro','title'=>(string) (home_setting('home_intro')['title'] ?? 'INTRO')]], array_map(fn($p) => ['slug'=>$p['slug'],'title'=>$p['title']], pages_extra())),
         'menus'=>db()->query('SELECT id, label, target, position, parent_id, icon FROM menus WHERE visible = 1 ORDER BY position, id')->fetchAll()];
 }
@@ -95,7 +95,7 @@ function route_settings_save(): void
     $title = trim((string) ($in['title'] ?? ''));
     $home = (string) ($in['home'] ?? 'c');
     if ($home === 'c' && !space_oddity_available()) { $home = 'm'; }
-    $nav = (string) ($in['nav'] ?? 'top');   // 메뉴 프리셋: 상단 / 상단+아이콘 / 좌측 / 좌측 아이콘만
+    $nav = (string) ($in['nav'] ?? (site_settings()['nav'] ?? 'top'));   // 메뉴 프리셋: 상단 / 상단+아이콘 / 좌측 / 좌측 아이콘만
     $adminNick = trim((string) ($in['admin_nick'] ?? '')) ?: '관리자';   // 관리자가 방명록에 쓸 때 기본 닉네임
     if (mb_strlen($adminNick, 'UTF-8') > 20 || preg_match('/[\x00-\x1f\x7f<>]/', $adminNick)) { fail('관리자 닉네임은 20자 이하로 입력해 주세요.'); }
     // 파비콘·커서: 관리자가 올린 이미지 경로(uploads/<hex>.<ext>)만 허용, 빈 값이면 기본값
@@ -105,7 +105,7 @@ function route_settings_save(): void
         if ($v !== '' && !preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $v)) { fail('파비콘·커서 이미지를 확인해 주세요.'); }
         $icons[$k] = $v;
     }
-    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
+    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m','d','w','n'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
     $old = site_settings();   // 발췌 설정은 이 폼에 없으니 그대로 이어받아요
     $keep = ['excerpt_on'=>!empty($old['excerpt_on']), 'excerpt_boards'=>array_values((array) ($old['excerpt_boards'] ?? []))];
     db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons + $keep, JSON_UNESCAPED_UNICODE)]);

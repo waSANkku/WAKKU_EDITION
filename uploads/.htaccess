@@ -1,13 +1,6 @@
-# uploads are data, never code. (php_flag only inside IfModule: on CGI/FPM hosts a bare php_flag would 500.)
-<IfModule mod_php7.c>
-  php_flag engine off
-</IfModule>
-<IfModule mod_php.c>
-  php_flag engine off
-</IfModule>
-RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .phps
-RemoveType .php .phtml
+# uploads는 데이터 폴더라 스크립트를 실행하지 않게 막아요.
+# 닷홈 등 일부 호스팅은 php_flag·RemoveHandler·Options를 .htaccess에서 허용하지 않아 폴더 전체가 500이 나요.
+# 그래서 어디서나 동작하는 접근 차단만 둡니다.
 <FilesMatch "\.(php|phtml|php[0-9]?|phar|pl|py|cgi|sh)$">
   Require all denied
 </FilesMatch>
-Options -Indexes -ExecCGI

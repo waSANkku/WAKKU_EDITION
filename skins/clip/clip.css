@@ -1,0 +1,82 @@
+.clip-paste {
+  margin-bottom: 24px;
+}
+.clip-field.in {
+  display: block;
+  min-height: 48px;
+  resize: none;
+  border-style: dashed;
+}
+.clip-field::placeholder {
+  color: var(--ink);
+  opacity: .85;
+}
+.clip-field:focus-visible, .clip-card a:focus-visible, .clip-delete:focus-visible {
+  outline: 2px solid var(--pt);
+  outline-offset: 3px;
+}
+.clip-status {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: .85rem;
+}
+.clip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.clip-single .clip-grid {
+  grid-template-columns: minmax(0, 44rem);
+  margin-top: 16px;
+}
+.clip-card {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.clip-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+.clip-card-head a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.clip-delete.btn {
+  padding: 5px 8px;
+  letter-spacing: normal;
+}
+.clip-text {
+  margin: 0;
+  padding: 18px 16px 21px;
+  font-size: 1rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.clip-image {
+  display: block;
+}
+.clip-image:focus-visible {
+  outline-offset: -3px;
+}
+.clip-image img {
+  display: block;
+  width: 100%;
+  max-height: 330px;
+  object-fit: contain;
+}
+.clip-single .clip-image img {
+  max-height: none;
+}

@@ -62,3 +62,41 @@ body[data-skin=compact] .calendar-week{--week-min:90px}
 .event-bar.cancelled,.agenda-item.cancelled .agenda-time{filter:grayscale(1);opacity:.55;text-decoration:line-through}.agenda-item.cancelled h3{text-decoration:line-through;opacity:.6}.agenda-item .cancel-note{font-weight:600;margin:6px 0 0}.agenda-item .btn+.btn{margin-left:6px}
 .event-form #merge-run{align-self:flex-start;font-family:inherit;letter-spacing:0;background:transparent;color:var(--pnk2,#1b2547);border-color:var(--m-bd-a3b7d6,#a3b7d6)}.event-form #merge-fields{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--m-bd-d0dbed,#d0dbed);padding-top:16px}
 .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 날짜별 일정 목록 접기: 접히면 오른쪽에 얇은 바만 남고, 바 전체가 펼치기 버튼이에요. 날짜를 골라도 펼쳐져요. */
+.agenda{position:relative}
+.agenda-tools{display:flex;gap:2px;align-items:center}
+.agenda-btn{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--pnk,#10162e);cursor:pointer;transition:background .15s}
+.agenda-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.agenda-btn:hover{background:rgba(var(--pa-rgb,53,86,201),.08)}
+.agenda-chev{transition:transform .2s ease}
+.calendar-layout.agenda-collapsed .agenda-chev{transform:rotate(180deg)}   /* PC: 접힘 ›, 펼침 ‹ (화살표가 패널 쪽을 가리켜요) */
+.agenda-count{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--pa,#3556c9);color:#fff;font:700 10px/17px var(--mono);font-style:normal;text-align:center}
+.agenda-count{display:none!important}   /* 개수 배지는 쓰지 않아요 */
+.calendar-layout{transition:grid-template-columns .2s ease}
+.calendar-layout.agenda-collapsed{grid-template-columns:minmax(0,1fr) 28px}
+.calendar-layout.agenda-collapsed .agenda{padding:0;transition:background .15s}
+.calendar-layout.agenda-collapsed .agenda:hover{background:rgba(var(--pa-rgb,53,86,201),.07)}
+.calendar-layout.agenda-collapsed .agenda-heading{padding:0;border:0}
+.calendar-layout.agenda-collapsed #day-label,.calendar-layout.agenda-collapsed #day-events{display:none}
+/* 접힌 바: 버튼이 바 전체를 덮어요. 아이콘은 위쪽에 둬요. */
+.calendar-layout.agenda-collapsed #agenda-toggle{position:absolute;inset:0;width:auto;height:auto;border-radius:0;display:flex;align-items:flex-start;justify-content:center;padding-top:14px;background:none}
+.calendar-layout.agenda-collapsed #agenda-toggle .agenda-count{top:10px;right:auto;left:calc(50% + 3px)}
+@media(max-width:720px){
+  .calendar-layout.agenda-collapsed{grid-template-columns:1fr}
+  /* 접힌 바: PC처럼 얇은 바 하나. 바 전체가 버튼이고 아이콘은 가운데예요. */
+  .calendar-layout.agenda-collapsed .agenda{padding:0;height:28px}
+  .calendar-layout.agenda-collapsed #agenda-toggle{align-items:center;justify-content:center;padding:0}
+  .agenda{padding:14px 16px}
+  .calendar-layout.agenda-collapsed .agenda-chev{transform:rotate(-90deg)}
+  .calendar-layout:not(.agenda-collapsed) .agenda-chev{transform:rotate(90deg)}
+  /* 휴대폰: 일정은 글자 대신 날짜 아래 둥근 색 띠로 보여주고, 날짜를 누르면 아래 목록에 제목이 나와요. */
+  .calendar-week{min-height:max(68px,calc(44px + var(--lanes)*11px))}
+  .week-events{grid-auto-rows:7px;row-gap:4px;padding-top:38px;padding-bottom:6px}
+  .event-bar{height:7px;margin:0 4px;padding:0;border-radius:4px;font-size:0;line-height:0;min-height:0;filter:saturate(2.6) brightness(.8)}
+  .event-bar.continues-before{margin-left:0;padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+  .event-bar.continues-after{margin-right:0;padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+  .event-bar.continues-before::before,.event-bar.continues-after::after{content:none}
+  .day-cell{padding:8px 3px}.day-number{font-size:14px}
+  .holiday-name{display:none}
+}

@@ -6,7 +6,7 @@
   const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const parseDate = value => new Date(value + 'T12:00:00');
   const today = dateKey(new Date());
-  const state = { month: today.slice(0,7), selected: today, events: [], occurrences: [], holidays: {}, palette: [], admin: false, csrf: '', ready: false, edit: null, busy: false };
+  const state = { month: today.slice(0,7), selected: today, events: [], occurrences: [], holidays: {}, palette: [], admin: false, csrf: '', ready: false, edit: null, busy: false, open: false };
   const slug = new URLSearchParams(location.search).get('calendar') || 'calendar';
   const dialog = $('event-dialog');
   let request = 0, returnFocus;
@@ -106,7 +106,9 @@
       if (state.admin) card.append(button('수정', () => openEditor(event)), button(off ? '취소 해제' : '이 날 취소', () => setCancelled(event, !off)));
       $('day-events').append(card);
     }
-    $('day-add').hidden = !state.admin || !state.ready;
+    $('day-add').hidden = !state.open || !state.admin || !state.ready;
+    const count = $('agenda-count');   // 접힌 상태에서도 고른 날에 일정이 있는지 알 수 있게 숫자를 보여줘요
+    count.hidden = !items.length; count.textContent = items.length;
   }
   async function setCancelled(event, cancelled) {
     if (state.busy) return;
@@ -165,8 +167,18 @@
       cell.append(head);
       return cell;
   }
+  // 날짜별 일정 목록은 기본으로 접혀 있고, 날짜를 고르면 펼쳐져요.
+  function setAgenda(open) {
+    state.open = open;
+    document.querySelector('.calendar-layout').classList.toggle('agenda-collapsed', !open);
+    const toggle = $('agenda-toggle');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.title = toggle.ariaLabel = open ? '일정 접기' : '일정 보기';
+    $('day-add').hidden = !open || !state.admin || !state.ready;
+  }
   function selectDate(date) {
     state.selected = date;
+    setAgenda(true);
     document.querySelectorAll('.day-cell[data-date]').forEach(el => {
       el.classList.toggle('selected', el.dataset.date === date);
       el.setAttribute('aria-pressed', String(el.dataset.date === date));
@@ -352,6 +364,8 @@
       document.querySelector(`[name=weekday][value="${parseDate($('start-date').value).getDay()}"]`).checked = true; syncFields();
     }
   });
+  $('agenda-toggle').onclick = () => setAgenda(!state.open);
+  setAgenda(false);
   $('prev').onclick = () => moveMonth(-1); $('next').onclick = () => moveMonth(1);
   $('today').onclick = () => { state.month = today.slice(0,7); state.selected = today; load(); };
   $('new-event').onclick = () => openEditor(); $('day-add').onclick = () => openEditor();

@@ -6,7 +6,7 @@
   if (window.top !== window.self) { location.replace(f.src); return; }
   const root = new URL('./', location.href);
   window.WakkuRoot = root;
-  const PAGES = /^(?:board|guestbook|calendar|album|themes\/mono|themes\/custom)\//;
+  const PAGES = /^(?:board|guestbook|calendar|album|themes\/mono|themes\/dashboard|themes\/custom)\//;
   const sync = d => {
     const path = d.wakkuNav.split(/[?#]/)[0];
     history.replaceState(null, '', path === home ? location.pathname : location.pathname + '?p=' + encodeURIComponent(d.wakkuNav));
@@ -22,6 +22,7 @@
       ['pointerdown', 'keydown'].forEach(ev => w.addEventListener(ev, () => window.wakkuMusicKick && window.wakkuMusicKick(), { once: true, capture: true }));
     } catch (e) { /* 다른 출처면 그대로 둬요 */ }
   });
-  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/music.css', root) }));
-  document.head.append(Object.assign(document.createElement('script'), { src: new URL('assets/music.js', root) }));
+  const version = new URL(document.currentScript.src).search;
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/music.css' + version, root) }));
+  document.head.append(Object.assign(document.createElement('script'), { src: new URL('assets/music.js' + version, root) }));
 })();

@@ -27,7 +27,7 @@
       <div id="month-grid" class="month-grid"></div>
     </section>
     <aside class="agenda" aria-labelledby="day-label">
-      <div class="agenda-heading"><h2 id="day-label"></h2><button type="button" class="btn sm" id="day-add" hidden>추가</button></div>
+      <div class="agenda-heading"><h2 id="day-label"></h2><span class="agenda-tools"><button type="button" class="agenda-btn" id="day-add" title="일정 추가" aria-label="일정 추가" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="agenda-btn" id="agenda-toggle" title="일정 보기" aria-label="일정 보기" aria-expanded="false" aria-controls="day-events"><svg class="agenda-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><i id="agenda-count" class="agenda-count" hidden></i></button></span></div>
       <div id="day-events"></div>
     </aside>
   </div>

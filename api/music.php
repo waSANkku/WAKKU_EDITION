@@ -34,7 +34,7 @@ function music_thumb($v): string
     return '';
 }
 
-const MUSIC_SKINS = ['lp', 'cover', 'tape'];
+const MUSIC_SKINS = ['lp', 'cover', 'tape', 'player'];
 
 function music_skin(): string
 {

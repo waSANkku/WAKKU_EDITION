@@ -14,7 +14,17 @@
 /* 앨범아트 — 스킨별로 하나만 보여요. --art = 곡 썸네일, .on = 실제 재생 중 */
 .mp-art{flex:none;height:170px;position:relative}
 .mp-art>*{display:none}
-.mp-art[data-skin=lp] .mp-lp,.mp-art[data-skin=cover] .mp-cover,.mp-art[data-skin=tape] .mp-tape{display:flex}
+.mp-art[data-skin=lp] .mp-lp,.mp-art[data-skin=cover] .mp-cover,.mp-art[data-skin=tape] .mp-tape,.mp-art[data-skin=player] .mp-card{display:flex}
+/* PLAYER 스킨: 미니멀 직각 카드형 플레이어 */
+.mp-card{height:100%;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 16px;
+  background:var(--pbg,var(--bg,#ffffff));border:1px solid var(--line);text-align:center}
+.mp-card-kicker{font:600 10px/1 var(--mono);letter-spacing:.22em;color:color-mix(in srgb,var(--ink) 50%,transparent)}
+.mp-card-progress{display:flex;align-items:center;gap:8px;width:100%;color:var(--pnk,var(--ink));font-size:11px;font-variant-numeric:tabular-nums}
+.mp-card-bar{flex:1;min-width:18px;height:5px;border-radius:10px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden;cursor:pointer}
+.mp-card-bar i{display:block;height:100%;width:0;border-radius:10px;background:var(--pt,#33fff8);transition:width .4s linear}
+.mp-card-title{font:600 13px/1.35 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--pnk,var(--ink));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-card-artist{font:400 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--pnk,var(--ink)) 62%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-panel[data-skin=player] :is(.mp-now,.mp-progress){display:none}
 .mp-now{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:3em;line-height:1.35}
 .mp-title{font:600 15px 'Pretendard Variable','Pretendard',sans-serif;color:var(--ink)}
 .mp-artist{font-size:12px;color:color-mix(in srgb,var(--ink) 60%,transparent)}
@@ -47,6 +57,9 @@
 @keyframes mp-spin{to{transform:rotate(360deg)}}
 .mp-bar{flex:none;height:6px;background:var(--line);cursor:pointer}
 .mp-bar i{display:block;height:100%;width:0;background:var(--pt,#33fff8)}
+.mp-progress{flex:none}
+.mp-times{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;font-variant-numeric:tabular-nums}
+.mp-panel [role=slider][aria-disabled=true]{cursor:default}
 .mp-empty{padding:12px 4px;color:color-mix(in srgb,var(--ink) 55%,transparent);font-size:12px}
 .mp-panel [hidden]{display:none!important}
 .mp-sub{font:600 10px var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--ink) 55%,transparent);margin-top:4px}
@@ -119,7 +132,7 @@
 .mp-panel .mp-acts button:hover{color:var(--pt,#33fff8)}
 @media (hover:none){.mp-acts{opacity:1}}
 /* ---- 카세트: 반투명 남색 몸체 + 얼음색 라벨 + 창 속 릴. 왼쪽 테이프는 재생할수록 줄어요(--rem). 카세트는 물건이라 모서리를 살짝 둥글게 */
-.mp-tape{--rem:1;position:relative;flex-direction:column;align-items:center;width:240px;height:156px;margin:6px auto 0;padding:10px 12px 0;box-sizing:border-box;border-radius:7px;
+.mp-tape{position:relative;flex-direction:column;align-items:center;width:240px;height:156px;margin:6px auto 0;padding:10px 12px 0;box-sizing:border-box;border-radius:7px;
   background:radial-gradient(circle at 10px 10px,#7d88ad 0 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 10px) 10px,#7d88ad 0 2.5px,transparent 3px),
     radial-gradient(circle at 10px calc(100% - 10px),#7d88ad 0 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#7d88ad 0 2.5px,transparent 3px),
     linear-gradient(165deg,#2c3556 0%,#161c33 55%,#0c1022 100%);
@@ -140,8 +153,8 @@
 .tp-win::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 40%,transparent 50%);pointer-events:none}
 .tp-spool{flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;position:relative}
 .tp-spool::before{content:'';position:absolute;border-radius:50%;background:radial-gradient(circle,#04050a 60%,#20263d 62%,#04050a 66%,#1a2033 72%,#04050a 76%);transition:width .5s,height .5s}
-.tp-spool.l::before{width:calc(24px + 24px * var(--rem));height:calc(24px + 24px * var(--rem))}
-.tp-spool.r::before{width:calc(48px - 24px * var(--rem));height:calc(48px - 24px * var(--rem))}
+.tp-spool.l::before{width:calc(24px + 24px * var(--rem,1));height:calc(24px + 24px * var(--rem,1))}
+.tp-spool.r::before{width:calc(48px - 24px * var(--rem,1));height:calc(48px - 24px * var(--rem,1))}
 .mp-reel{position:relative;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid #e6ecff;
   background:radial-gradient(circle,#0a0d18 0 3px,transparent 3.5px),conic-gradient(#e6ecff 0 8%,transparent 8% 25%,#e6ecff 25% 33%,transparent 33% 50%,#e6ecff 50% 58%,transparent 58% 75%,#e6ecff 75% 83%,transparent 83%);
   animation:mp-spin 2.2s linear infinite;animation-play-state:paused}

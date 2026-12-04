@@ -438,14 +438,6 @@ $('abanner-form').onsubmit=e=>{e.preventDefault();run(async()=>{const f=e.target
 
 
 
-// 사이트 설정: 메뉴 스타일·메인 화면을 고르면 저장 전에 미리보기(실제 메인을 ?navpreview·?look로 열어 축소)
-{const box=$('nav-preview-box'),fr=$('nav-preview'),F=$('site-form').elements;let view='d',t=0;
- const fit=()=>{const[W,H]=view==='m'?[390,760]:[1280,720],s=Math.min(box.clientWidth/W,box.clientHeight/H)||0;Object.assign(fr.style,{width:W+'px',height:H+'px',transform:`scale(${s})`,left:(box.clientWidth-W*s)/2+'px',top:(box.clientHeight-H*s)/2+'px'});};
- const load=()=>{clearTimeout(t);t=setTimeout(()=>{const src=`../themes/mono/poster.html?look=${encodeURIComponent(F.home.value||'c')}&navpreview=${encodeURIComponent(F.nav.value||'top')}`;if(fr.getAttribute('src')!==src)fr.setAttribute('src',src);},150);};
- F.nav.addEventListener('change',load);F.home.addEventListener('change',load);
- document.querySelectorAll('[data-npv]').forEach(b=>b.onclick=()=>{view=b.dataset.npv;box.classList.toggle('m',view==='m');document.querySelectorAll('[data-npv]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fit();});
- new ResizeObserver(fit).observe(box);
- const start=()=>{if(F.nav.value)load();};window.navPreviewLoad=start;}
 
 // 페이지 관리: 'intro'(자기소개)는 고정 페이지, 나머지는 자유롭게 추가·삭제. 편집기는 예전 자기소개 편집기를 그대로 써요.
 const pageUrl=p=>'../themes/mono/intro.html'+(p.slug==='intro'?'':'?page='+encodeURIComponent(p.slug));

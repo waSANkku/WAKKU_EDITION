@@ -12,6 +12,10 @@ const S = { csrf: '', lib: null, id: null, builtin: null, draft: null, sel: null
 const BUILTIN = {
   c: { name: 'SPACE ODDITY', desc: '우주·행성 포스터 · 메인 꾸미기(스티커·배경 보정) 포함' },
   m: { name: 'MONO', desc: '밝은 흑백' },
+  d: { name: 'DASHBOARD', desc: '흑백 모노톤 대시보드' },
+  // frame: MONO 게시판 스킨은 그대로 두고 바깥 틀만 바꾸는 테마. 복제하면 data.frame 이 붙은 내 테마가 돼요.
+  w: { name: 'DESKTOP', desc: '창과 독이 있는 흑백 데스크톱', frame: true },
+  n: { name: 'NEWSPAPER', desc: '제호와 괘선이 있는 흑백 신문', frame: true },
 };
 
 const notice = (text, bad = false) => { clearTimeout(notice.t); $('status').textContent = text; $('status').className = bad ? 'status error' : 'status'; if (text && !bad) notice.t = setTimeout(() => { $('status').textContent = ''; }, 3500); };
@@ -103,6 +107,54 @@ function stickerLayers() {
     return { ...imageLayer('uploads/' + s.file), name: '스티커 ' + (i + 1), d: pos(s.desktop) || { x: 40, y: 30, w: 10, r: 0 }, m: pos(s.mobile) };
   });
 }
+const LEGACY_DASHBOARD_GROUPS = ['사이드바', '시계 · 인사 카드', '뮤직 카드', '인트로 카드', '날짜 · 캘린더 카드', '최근 글 카드', '배너 카드'];
+const DASHBOARD_CARDS = [
+  ['sidebar', '사이드바'], ['clock', '시계 · 인사'], ['music', '뮤직 플레이어'], ['intro', '인트로'],
+  ['date', '날짜 · 일정'], ['recent', '최근 글'], ['banners', '배너'],
+];
+function dashboardCardLayers() {
+  if (!S.draft?.dashboard) return [];
+  return (S.draft.frame ? window.WakkuFrameCards : DASHBOARD_CARDS).map(([key, name]) => ({
+    id: 'dash-' + key, card: key, type: 'dashboard', name, hidden: S.draft.dashboard[key]?.hidden === true,
+  }));
+}
+function dashboardElementLayers() {
+  if (!S.draft?.dashboard) return [];
+  return Object.entries((S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements) || {}).map(([element, spec]) => ({
+    ...spec, element, id: 'dash-el-' + element, type: 'dashboard-element', hidden: S.draft.dashboard.elements?.[element]?.hidden === true,
+  }));
+}
+function dashboardItemData(id) {
+  return (id.startsWith('dash-el-') ? S.draft.dashboard.elements?.[id.slice(8)] : S.draft.dashboard[id.slice(5)]) || {};
+}
+const dashboardItemPos = (id, view) => dashboardItemData(id)[view] || { x: 0, y: 0, w: 100, r: 0 };
+function setDashboardItem(id, key, value) {
+  const items = id.startsWith('dash-el-') ? (S.draft.dashboard.elements ??= {}) : S.draft.dashboard;
+  const name = id.slice(id.startsWith('dash-el-') ? 8 : 5);
+  if (value === null) delete items[name]?.[key];
+  else items[name] = { ...items[name], [key]: value };
+}
+function setDashboardLayout(draft, groups) {
+  draft.layout = 'dashboard';
+  let top = 12;
+  // 모바일 캔버스 390×1050, 카드 너비 94%, 사이 간격 12px.
+  const ratios = [48, 32, 37, 34, 22, 44, 33];
+  groups.forEach((group, i) => {
+    const ar = ratios[i];
+    if (!group.mobileIndependent) {
+      group.m = { x: 3, y: Math.round(top * 10000 / 1050) / 100, w: 94, r: group.d.r, ar };
+      group.mobileIndependent = true;
+    }
+    top += 390 * .94 * ar / 100 + 12;
+  });
+}
+function dashboardPreset() {
+  let grid = S.lib?.dashboardGrid;
+  if (grid == null) {
+    try { grid = JSON.parse(localStorage.getItem('wakku-dash-grid')); } catch { /* 기본 카드 설정 */ }
+  }
+  return { ...baseData(), dashboard: !grid || Array.isArray(grid) || typeof grid !== 'object' ? {} : clone(grid) };
+}
 const TEMPLATES = {
   blank: () => ({ name: '새 테마', data: { ...baseData(), layers: [
     textLayer('새 테마', { name: '제목', d: { x: 8, y: 58, w: 70, r: 0 }, m: { x: 7, y: 60, w: 86, r: 0 }, size: 96, weight: 800 }),
@@ -110,7 +162,31 @@ const TEMPLATES = {
   c: () => ({ name: 'SPACE ODDITY', data: { ...baseData(), bg: { ...baseData().bg, color: S.bg?.bgc || '#05060f', module: 'c-orbit', opts: { 'c-orbit': Object.fromEntries(['hue','sat','bri','op','star','starn','planet','comet','pl1','pl2','pl3'].filter(k => S.bg?.[k] !== undefined).map(k => [k, S.bg[k]])) } },
     colors: Object.fromEntries(['ink', 'pt', 'pt2', 'pa', 'pbg', 'pnk'].map(k => [k, S.bg?.[k] || ''])), layers: [...stickerLayers(), ...posterLayers('#e8ecff', '#bccbe5')] } }),
   m: () => ({ name: 'MONO 편집본', data: { ...baseData(), layers: [...stickerLayers(), ...posterLayers('#111111', '#77756f')] } }),
+  d: () => ({ name: 'DASHBOARD 편집본', data: dashboardPreset() }),
+  w: () => frameTemplate('w', '#dedcd5'),
+  n: () => frameTemplate('n', '#111111'),
 };
+// 틀 테마 복제본: 바깥 바탕색만 원본에 맞추고, 카드 설정은 비워 두면 원본 모양 그대로예요.
+const frameTemplate = (frame, color) => ({ name: BUILTIN[frame].name + ' 편집본',
+  data: { ...baseData(), frame, dashboard: {}, bg: { ...baseData().bg, color },
+    colors: Object.fromEntries(['paper', 'win', 'winInk', 'titleInk', 'dot1', 'dot2', 'dot3', 'title', 'ink', 'pt', 'pt2', 'pa', 'pbg', 'pnk'].map(k => [k, ''])) } });
+// 창 자유 배치(미리보기에서 끌기·크기 조절)를 카드별 설정으로 저장해요.
+function setFrameLayout(view, positions) {
+  for (const [card, position] of Object.entries(positions)) {
+    setDashboardItem('dash-' + card, 'free', { ...S.draft.dashboard[card]?.free, [view]: position });
+  }
+  push(); UI.props();
+}
+function resetFrameLayout(view) {
+  for (const [card] of window.WakkuFrameCards) {
+    const settings = S.draft.dashboard[card];
+    if (!settings) continue;
+    delete settings[view];
+    if (settings.free) delete settings.free[view];
+    if (settings.free && !Object.keys(settings.free).length) delete settings.free;
+  }
+  push(); UI.props();
+}
 
 // ---- 미리보기 ----
 const frame = $('tm-frame');
@@ -142,7 +218,13 @@ const fwin = () => { try { return frame.contentWindow; } catch { return null; } 
 const PAGES = { home: null, board: '../board/index.html', guestbook: '../guestbook/index.html' };
 function pageSrc() {
   const p = $('tm-page').value, nav = S.navPreview ? '&navpreview=' + encodeURIComponent(S.navPreview) : '';   // 메뉴 스타일 미리보기(저장 전)
-  if (S.builtin) return (PAGES[p] || '../themes/mono/poster.html') + '?studio=1&look=' + S.builtin + nav;
+  if (S.builtin) {
+    const homeUrl = S.builtin === 'd' ? '../themes/dashboard/index.html'
+      : BUILTIN[S.builtin].frame ? '../themes/mono/frame.html' : '../themes/mono/poster.html';
+    return (PAGES[p] || homeUrl) + '?studio=1&look=' + S.builtin + nav;
+  }
+  if (!PAGES[p] && S.draft?.frame) return '../themes/mono/frame.html?studio=1' + nav;
+  if (!PAGES[p] && S.draft?.dashboard) return '../themes/dashboard/index.html?studio=1' + nav;
   return (PAGES[p] ? PAGES[p] + '?studio=1' : '../themes/custom/index.html?edit=1&studio=1') + nav;
 }
 function loadFrame(force = false) {
@@ -152,6 +234,14 @@ function loadFrame(force = false) {
 let raf = 0;
 function preview() {
   const w = fwin(); if (!w || !S.draft) return;
+  if (S.draft.dashboard) {
+    w.WakkuDashboard?.apply(S.draft.dashboard, {
+      onSelect: id => selectLayer(id, true),
+      onMove: (id, view, position) => { setDashboardItem(id, view, position); push(); UI.props(); },
+      onLayout: setFrameLayout,
+    });
+    w.WakkuDashboard?.select(S.sel);
+  }
   if (w.NHRender) {
     const m = w.NHRender.module();   // 우주 배경 효과는 스크립트라 바꾸면 새로 불러와요
     if (m && m !== S.draft.bg.module) { loadFrame(true); return; }
@@ -187,7 +277,7 @@ function historyRestore(step) {
   S.draft = state.draft; if (S.builtin) S.bg = state.bg;
   S.sel = state.sel; $('tm-name').value = state.name; S.dirty = true;
   UI.all(); historyButtons();
-  if (S.builtin) fwin()?.WakkuBg?.apply(S.bg, true);
+  if (S.builtin && !S.draft) fwin()?.WakkuBg?.apply(S.bg, true);
   else preview();
 }
 function historyKey(e) {
@@ -229,7 +319,7 @@ $('tm-undo').onclick = () => historyRestore(-1);
 $('tm-redo').onclick = () => historyRestore(1);
 function push() {   // 값이 바뀔 때마다: 표시 갱신 + 다음 프레임에 미리보기 다시 그리기
   historyRecord(); S.dirty = true; UI.foot();
-  if (S.builtin) { fwin()?.WakkuBg?.apply(S.bg, true); return; }   // SPACE ODDITY 색감: 실제 화면에 바로 입혀 봐요
+  if (S.builtin && !S.draft) { fwin()?.WakkuBg?.apply(S.bg, true); return; }   // SPACE ODDITY 색감: 실제 화면에 바로 입혀 봐요
   cancelAnimationFrame(raf); raf = requestAnimationFrame(preview);
 }
 function deleteLayer(id) {   // 요소 삭제 (그룹이면 안에 든 요소도 함께). Delete/Backspace·목록 ×·설정 패널 공통
@@ -251,7 +341,10 @@ function onChange(id, view, q) {
 function selectLayer(id, fromPreview = false) {
   S.sel = id; UI.list(); UI.props();
   if (id) { UI.show('layers'); requestAnimationFrame(() => $('tm-props')?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
-  if (!fromPreview) fwin()?.NHRender?.select(id);
+  const w = fwin();
+  w?.WakkuDashboard?.select(id);
+  if (id?.startsWith('dash-')) w?.NHRender?.select(null);
+  else if (!fromPreview) w?.NHRender?.select(id);
 }
 // Ctrl(⌘)+클릭: 미리보기에서 누른 요소의 설정 화면으로 바로 이동 (요소 → '요소' 탭 설정, 그 밖 → '배경 · 색' 탭)
 function jumpToEditor(e) {
@@ -259,7 +352,8 @@ function jumpToEditor(e) {
   e.preventDefault(); e.stopPropagation();   // 끌기·링크 이동은 막고
   if (e.type !== 'pointerdown') return;      // 이동은 pointerdown 한 번만
   const id = !S.builtin && e.target.closest?.('.ly[data-id]')?.dataset.id;
-  if (id && S.draft?.layers.some(x => x.id === id)) { selectLayer(id); return; }   // 미리보기 안 선택 표시도 맞춰요
+  const card = S.draft?.dashboard && e.target.closest?.('[data-dash-id], [data-card]');
+  if (card || (id && S.draft?.layers.some(x => x.id === id))) { selectLayer(card ? card.dataset.dashId || 'dash-' + card.dataset.card : id); return; }
   gotoColor(e.target);
 }
 // 누른 요소가 쓰는 색(--pt 등)을 찾아 '배경 · 색' 탭의 그 색 칸으로 이동 + 잠깐 깜빡여 알려줘요.
@@ -308,9 +402,10 @@ frame.onload = () => {
     const doc = w.document;
     if (!w.WakkuTheme || !doc.documentElement.classList.contains('site-ready')) return;
     if (!S.builtin && doc.getElementById('ct-stage') && !w.NHRender) return;
+    if (S.draft?.dashboard && doc.querySelector('#dashboard-container, .frame-home') && !w.WakkuDashboard) return;
     if (!rendered) {
       rendered = true;
-      if (S.builtin) { if (S.builtin === 'c' && S.dirty && S.bg) w.WakkuBg?.apply(S.bg, true); }
+      if (S.builtin && !S.draft) { if (S.builtin === 'c' && S.dirty && S.bg) w.WakkuBg?.apply(S.bg, true); }
       else preview();
     }
     if (token !== frameLoad || doc.documentElement.classList.contains('theme-loading')) return;
@@ -346,7 +441,16 @@ function openDraft(id, name, data) {
   ++themeRequest;
   if (S.builtin && S.dirty) S.bg = { ...S.home.bg };
   S.builtin = null; S.id = id; S.draft = clone(data); S.sel = null; S.dirty = false;
-  if (!S.draft.bannerElement && (S.draft.layers.some(L => L.kind === 'banner') || S.draft.layers.length < 150)) {
+  if (!S.draft.dashboard && !S.draft.layout) {
+    // 이전 복제본은 기본 카드 이름으로 식별하고, 편집한 위치는 그대로 써요.
+    const groups = LEGACY_DASHBOARD_GROUPS.map(name =>
+      S.draft.layers.find(L => L.type === 'group' && !L.parent && L.name === name));
+    if (groups.every(Boolean)) {
+      setDashboardLayout(S.draft, groups);
+      S.dirty = true;
+    }
+  }
+  if (!S.draft.dashboard && !S.draft.bannerElement && (S.draft.layers.some(L => L.kind === 'banner') || S.draft.layers.length < 150)) {
     if (!S.draft.layers.some(L => L.kind === 'banner')) S.draft.layers.push(bannerLayer({ banner: Object.fromEntries(Object.entries(S.draft.page || {}).filter(([k]) => k.startsWith('banner'))) }));
     S.draft.bannerElement = true; S.dirty = true;
   }
@@ -357,8 +461,9 @@ function openBuiltin(key) {
   if (!leave()) return;
   ++themeRequest;
   if (S.dirty) S.bg = { ...S.home.bg };   // 저장 안 한 색감은 버려요
-  S.builtin = key; S.id = null; S.draft = null; S.sel = null; S.dirty = false;
+  S.builtin = key; S.id = null; S.draft = key === 'd' ? dashboardPreset() : null; S.sel = null; S.dirty = false;
   UI.all(); historyReset(); loadFrame();
+  return true;
 }
 async function refreshLib() { S.lib = await api('themes'); UI.lib(); UI.foot(); }
 async function openTheme(id) {
@@ -373,7 +478,10 @@ async function newTheme(key, layout) {
   if (!leave()) return;
   if (key === 'c' && !S.home) S.home = await api('home');
   const t = TEMPLATES[key](); if (layout) t.name = ('MONO ' + layout).slice(0, 40);
-  openDraft(null, t.name, t.data); S.dirty = true; UI.foot();   // 탭은 그대로 둬요 (테마 탭에서 계속 고를 수 있게)
+  const cardTheme = key === 'd' || !!BUILTIN[key]?.frame;   // 메인이 카드로 된 테마는 바로 요소 탭을 열어요
+  if (cardTheme) $('tm-page').value = 'home';
+  openDraft(null, t.name, t.data); S.dirty = true; UI.foot();
+  if (cardTheme) UI.show('layers');
   if (layout) applyLayout(layout);
   else notice('편집용 새 테마를 만들었어요. 저장하면 내 테마 목록에 추가돼요.');
 }
@@ -386,8 +494,14 @@ async function duplicateTheme(t) {
 let saveInFlight = null;
 async function save() {
   if (saveInFlight) return saveInFlight;
-  saveInFlight = saveDraft().finally(() => { saveInFlight = null; });
+  saveInFlight = (S.builtin === 'd' ? saveDashboardGrid() : saveDraft()).finally(() => { saveInFlight = null; });
   return saveInFlight;
+}
+async function saveDashboardGrid() {
+  const request = themeRequest, revision = historySnapshot();
+  await api('dashboard_grid_save', { grid: S.draft.dashboard });
+  if (request === themeRequest) S.dirty = historySnapshot() !== revision;
+  await refreshLib();
 }
 async function saveDraft() {
   const name = $('tm-name').value.trim(); if (!name) { $('tm-name').focus(); throw new Error('테마 이름을 입력해 주세요.'); }
@@ -408,6 +522,8 @@ async function applyTheme(t) {   // 목록에서 바로 적용(편집 중이 아
 }
 async function applyBuiltin(key) {
   if (!confirm(`기본 테마 ${BUILTIN[key].name}(으)로 바꿀까요?\n내 테마 적용은 해제돼요(내 테마는 목록에 그대로 남아요).`)) return;
+  if (key === 'c' && S.builtin === key && S.dirty) await saveColors();
+  if (key === 'd' && S.builtin === key && S.dirty) await save();
   await api('theme_apply', { builtin: key }); await refreshLib(); notice(`${BUILTIN[key].name} 테마를 적용했어요.`);
 }
 async function removeTheme(t) {
@@ -417,9 +533,24 @@ async function removeTheme(t) {
   await refreshLib(); notice('삭제했어요.');
 }
 async function saveColors() {
-  S.bg = (await api('bg_save', S.bg)).bg; S.home.bg = { ...S.bg }; S.dirty = false; UI.foot(); notice('색감을 저장했어요. 사이트에 바로 반영돼요.');
+  const palette = S.bg, submitted = { ...palette };
+  const { bg } = await api('bg_save', submitted);
+  S.home.bg = { ...bg };
+  if (S.builtin === 'c' && S.bg === palette) {
+    for (const key of Object.keys(bg)) {
+      if (palette[key] === submitted[key]) palette[key] = bg[key];
+    }
+    S.dirty = Object.keys(bg).some(key => palette[key] !== bg[key]);
+    UI.foot();
+  }
+  notice('색감을 저장했어요.');
 }
-$('tm-save').onclick = () => run(async () => { if (S.builtin) return saveColors(); await save(); notice('저장했어요. 사이트에 보이게 하려면 “적용”을 눌러 주세요.'); });
+$('tm-save').onclick = () => run(async () => {
+  if (S.builtin && S.builtin !== 'd') return saveColors();
+  const builtinDashboard = S.builtin === 'd';
+  await save();
+  notice(builtinDashboard ? '기본 DASHBOARD의 요소 설정을 저장했어요.' : '저장했어요. 사이트에 보이게 하려면 “적용”을 눌러 주세요.');
+});
 $('tm-apply').onclick = () => run(async () => {
   if (S.builtin) return applyBuiltin(S.builtin);
   if (S.dirty || !S.id) await save();
@@ -473,5 +604,5 @@ run(async () => {
   // 지금 사이트에 보이는 테마를 열어요: 내 테마면 편집 화면, 기본 테마면 실제 화면 미리보기.
   const act = S.lib.active && S.lib.themes.find(t => t.id === S.lib.active.id);
   if (location.hash === '#colors') { if (act) await openTheme(act.id); else openBuiltin(S.lib.space ? 'c' : 'm'); UI.show('global'); }   // 관리자 > 사이트 설정 > 색감에서 왔을 때
-  else if (act) await openTheme(act.id); else openBuiltin(S.lib.home === 'm' || !S.lib.space ? 'm' : 'c');
+  else if (act) await openTheme(act.id); else openBuiltin(BUILTIN[S.lib.home] && (S.lib.home !== 'c' || S.lib.space) ? S.lib.home : 'm');
 });

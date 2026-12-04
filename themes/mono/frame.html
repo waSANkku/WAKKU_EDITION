@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAKKU HOME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=Noto+Serif+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../board/board.css">
+<link rel="stylesheet" href="../custom/custom.css">
+<link rel="stylesheet" href="frame-home.css">
+</head>
+<body class="frame-home">
+<header class="nav"><a class="logo" href="../../">WAKKU</a><nav><a href="../../">HOME</a></nav></header>
+
+<main class="wrap home-grid">
+  <section class="w w-intro" data-card="intro">
+    <h2 class="w-title">소개</h2>
+    <div class="w-body">
+      <p class="face" id="home-initials" aria-hidden="true"></p>
+      <h1 class="home-name" id="home-name">WAKKU HOME</h1>
+      <p class="lead">나만의 홈페이지에 오신 것을 환영해요.</p>
+      <a class="go" href="intro.html">소개 읽기</a>
+    </div>
+  </section>
+
+  <section class="w w-music" data-card="music">
+    <h2 class="w-title">음악</h2>
+    <div class="w-body">
+      <p class="song" id="m-title">재생할 곡이 없어요</p>
+      <p class="artist" id="m-artist"></p>
+      <div class="ctl" role="group" aria-label="음악 제어">
+        <button type="button" id="m-prev" aria-label="이전 곡">◀◀</button>
+        <button type="button" id="m-play" class="play" aria-label="재생">▶</button>
+        <button type="button" id="m-next" aria-label="다음 곡">▶▶</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="w w-recent" data-card="recent">
+    <h2 class="w-title">최근 글</h2>
+    <div class="w-body" id="home-recent"><p class="empty">최근 글을 불러오는 중…</p></div>
+  </section>
+
+  <section class="w w-date" data-card="date">
+    <h2 class="w-title">오늘</h2>
+    <div class="w-body">
+      <p id="today-month"></p>
+      <p class="today-day" id="today-day"></p>
+      <p id="today-week"></p>
+      <ul class="today-events" id="today-events"></ul>
+    </div>
+  </section>
+
+  <section class="w w-banner" data-card="banners">
+    <h2 class="w-title">배너</h2>
+    <div class="w-body">
+      <div class="quick" id="home-banners"></div>
+      <button type="button" class="go" id="banner-open" aria-haspopup="dialog" aria-controls="banner-panel">배너 전체 보기</button>
+    </div>
+  </section>
+
+  <div id="ct-stage" class="ct-stage ct-dashboard-overlay"></div>
+</main>
+
+<dialog id="banner-panel" class="home-dialog" aria-labelledby="banner-title">
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="go" id="banner-close">닫기</button></div>
+  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+  <div id="banner-list" class="banner-list"></div>
+  <form id="banner-form" hidden><a class="go" href="../../admin/#home">배너 관리</a></form>
+  <p id="banner-status" role="status"></p>
+</dialog>
+
+<script src="../../assets/banners.js"></script>
+<script src="../../assets/site.js"></script>
+<script src="frame-elements.js"></script>
+<script src="frame-edit.js"></script>
+<script src="frame-home.js"></script>
+<script src="../custom/render.js"></script>
+</body>
+</html>

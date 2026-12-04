@@ -2,6 +2,8 @@
 // 공통 메뉴와 로그인 상태는 하위 폴더 설치 경로를 기준으로 연결해요.
 (() => {
   const root = new URL('../', document.currentScript.src);
+  // DESKTOP(w)·NEWSPAPER(n)는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
+  const FRAMES = { w: ['desk', 'frame-desktop.css'], n: ['news', 'frame-news.css'] };
   let studio = null;
   try { studio = parent !== window && parent.WakkuStudioPreview?.(window); } catch { /* Separate origin. */ }
   if (studio) {
@@ -14,7 +16,10 @@
       const path = url.pathname.slice(root.pathname.length);
       if (/^(admin|install|api)\//.test(path)) { e.preventDefault(); return; }
       if (!path || path === 'index.php') {
-        const next = new URL(url.searchParams.get('p') || (studio.draft ? 'themes/custom/index.html?edit=1' : 'themes/mono/poster.html'), root);
+        const home = FRAMES[studio.builtin || studio.draft?.frame] ? 'themes/mono/frame.html'
+          : studio.builtin === 'd' || studio.draft?.dashboard ? 'themes/dashboard/index.html'
+          : studio.draft ? 'themes/custom/index.html?edit=1' : 'themes/mono/poster.html';
+        const next = new URL(url.searchParams.get('p') || home, root);
         if (next.origin !== root.origin || !next.pathname.startsWith(root.pathname)) { e.preventDefault(); return; }
         if (studio.builtin) next.searchParams.set('look', studio.builtin);
         next.searchParams.set('studio', '1');
@@ -37,6 +42,7 @@
     pt2: ['--pt2', { '-rgb': 1, '-l': h => mix(h, WHITE, .45) }], pa: ['--pa', { '-rgb': 1, '-d': h => mix(h, BLACK, .25) }],
     pbg: ['--pbg', {}], pnk: ['--pnk', { '-rgb': 1, '2': h => mix(h, WHITE, .12) }], ink: ['--ink', {}], bgc: ['--bg', {}] };
   const MONO = { pt: '#111111', pt2: '#555555', ink: '#111111', bgc: '#f2f1ed', pa: '#111111', pbg: '#ffffff', pnk: '#111111', pl1: '#111111', pl2: '#777777', pl3: '#bbbbbb' };
+  const DASHBOARD = { pt: '#111111', pt2: '#555555', ink: '#111111', bgc: '#f2f1ed', pa: '#111111', pbg: '#ffffff', pnk: '#111111' };
   const colorApply = b => {
     if (!b) return;
     const st = document.documentElement.style;
@@ -54,9 +60,34 @@
   // 글자 꾸미기·FX(눈·벚꽃 등)는 theme.js가 맡아요. 서버 값(WakkuThemeData)이 먼저 오든 스크립트가 먼저 오든 한 번씩 적용돼요.
   { const s = document.createElement('script'); s.src = new URL('theme.js', document.currentScript.src).href + new URL(document.currentScript.src).search; s.onload = () => { if (studio) window.WakkuTheme.apply(studio.draft); else if (!window.WakkuThemeLock) window.WakkuTheme.apply(window.WakkuThemeData); }; document.head.append(s); }
   const monoCss = () => { if (!document.querySelector('link[href*="mono.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/mono.css', root).href })); };
+  const dashCss = () => { if (!document.querySelector('link[href*="dashboard.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/dashboard.css', root).href })); };
   try { bgAll(JSON.parse(localStorage.getItem('wakku-bg'))); } catch (e) { /* 저장값 없음 */ }
-  // MONO는 저장해 둔 값으로 먼저 입혀서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
+  // MONO / DASHBOARD는 저장해 둔 값으로 먼저 입혀서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
   try { if (localStorage.getItem('wakku-mono') === '1') { document.documentElement.classList.add('mono'); monoCss(); } } catch (e) { /* 저장값 없음 */ }
+  try { if (localStorage.getItem('wakku-dashboard') === '1') { document.documentElement.classList.add('dashboard'); dashCss(); } } catch (e) { /* 저장값 없음 */ }
+  // DASHBOARD 하위 화면 2안·메뉴 너비도 미리 입혀요. 안 그러면 서버 응답 전까지 1안 사이드바로 그렸다가 바뀌며 메뉴가 꿈틀거려요.
+  try {
+    const sub = JSON.parse(localStorage.getItem('wakku-dash-sub') || '{}');
+    if (document.documentElement.classList.contains('dashboard')) {
+      document.documentElement.classList.toggle('dash-framed', !!sub.framed);
+      if (Number(sub.side) > 0) document.documentElement.style.setProperty('--dash-side-w', Number(sub.side) + 'px');
+    }
+  } catch (e) { /* 저장값 없음 */ }
+  const frameApply = key => {
+    for (const [k, [cls, file]] of Object.entries(FRAMES)) {
+      document.documentElement.classList.toggle(cls, k === key);
+      if (k === key && !document.querySelector(`link[href*="${file}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/' + file, root).href }));
+    }
+  };
+  try {
+    const saved = localStorage.getItem('wakku-frame') || '';   // 'w' · 'n', 복제본이면 뒤에 '*'
+    if (FRAMES[saved[0]]) { frameApply(saved[0]); document.documentElement.classList.toggle('frame-custom', saved[1] === '*'); }
+  } catch (e) { /* 저장값 없음 */ }
+  // 모바일 미니 플레이어(껍데기)가 떠 있으면 DESKTOP의 독이 가려지지 않게 알려요.
+  setInterval(() => {
+    if (!document.documentElement.classList.contains('desk')) return;
+    try { document.documentElement.classList.toggle('has-mini', !!parent.document.querySelector('.mp-mini.show')); } catch (e) { /* 껍데기 없음 */ }
+  }, 1000);
   window.WakkuRoot = root;
   // 뮤직 플레이어를 품은 껍데기(index.php)가 이 페이지를 iframe으로 띄워요. 단독으로 열리면 껍데기 안으로 보내고, 안에서는 현재 주소·제목·색을 껍데기에 알려요.
   const rel = () => location.pathname.slice(root.pathname.length) + location.search + location.hash;
@@ -83,6 +114,7 @@
     if (!NAVP && !studio) try { localStorage.setItem('wakku-nav', n); } catch (e) { /* 저장 불가 */ }
   };
   try { navApply(localStorage.getItem('wakku-nav')); } catch (e) { navApply('top'); }
+  if (document.documentElement.classList.contains('dashboard')) document.documentElement.dataset.nav = 'top';   // DASHBOARD는 메뉴 위치를 틀이 정해요(applySite와 같음)
   // 메뉴 글자를 span.nl로 감싸 아이콘만 보기 프리셋에서 글자를 숨길 수 있게 해요.
   const labelNodes = (menu, a) => {
     if (menu.icon) {
@@ -151,14 +183,38 @@
     const { site, boards, menus } = data;
     navApply(site.nav);
     window.WakkuThemeData = data.theme;
-    // MONO 테마: C(포스터) 구성 그대로, 색만 흑백으로. 관리자 색감 값 대신 이 팔레트를 써요.
-    const look = new URLSearchParams(location.search).get('look');   // 테마 스튜디오 미리보기: ?look=c|m
-    const mono = studio ? studio.builtin === 'm' : look ? look === 'm' : new URLSearchParams(location.search).has('edit') ? false : site.home === 'm';
+    window.WakkuDashboardGrid = data.dashboardGrid;   // 기본 DASHBOARD에 저장된 설정(메뉴 너비 등). 정적 페이지는 WakkuBoot가 없어 API 값을 써요
+    // MONO / DASHBOARD 테마: 관리자 색감 값 대신 각 기본 테마 팔레트를 써요.
+    const look = new URLSearchParams(location.search).get('look');   // 테마 스튜디오 미리보기: ?look=c|m|d
+    const isEdit = new URLSearchParams(location.search).has('edit');
+    // 틀 테마의 복제본(내 테마)은 theme.frame 으로 알아봐요.
+    const themeFrame = studio ? studio.draft?.frame || '' : look || isEdit ? '' : data.theme?.frame || '';
+    const baseKey = studio ? studio.builtin || themeFrame : look ? look : isEdit ? '' : themeFrame || site.home;
+    const frameKey = FRAMES[baseKey] ? baseKey : '';
+    const mono = baseKey === 'm' || !!frameKey;
+    const dash = studio ? studio.builtin === 'd' || (!!studio.draft?.dashboard && !themeFrame)
+      : look ? look === 'd' : !isEdit && (site.home === 'd' || (!!data.theme?.dashboard && !themeFrame));
     document.documentElement.classList.toggle('mono', mono);
+    document.documentElement.classList.toggle('dashboard', dash);
     if (mono) data.bg = { ...data.bg, ...MONO };
+    if (dash) data.bg = { ...data.bg, ...DASHBOARD };
     if (look) data.theme = null;   // 기본 테마 미리보기에는 내 테마 색·FX를 입히지 않아요
-    if (!look && !studio) try { localStorage.setItem('wakku-mono', mono ? '1' : '0'); } catch (e) { /* 저장 불가 */ }
+    if (!look && !studio) try { localStorage.setItem('wakku-mono', mono ? '1' : '0'); localStorage.setItem('wakku-dashboard', dash ? '1' : '0'); localStorage.setItem('wakku-frame', frameKey && frameKey + (themeFrame ? '*' : ''));
+      const grid = data.theme?.dashboard || window.WakkuBoot?.dashboardGrid || data.dashboardGrid;   // theme.js globals()와 같은 우선순위
+      localStorage.setItem('wakku-dash-sub', JSON.stringify({ framed: grid?.subLayout === 'frame', side: grid?.side || 0 })); } catch (e) { /* 저장 불가 */ }
     if (mono) monoCss();
+    if (dash) dashCss();
+    frameApply(frameKey);
+    if (dash) {
+      document.documentElement.dataset.nav = 'top';   // 하위 화면 메뉴는 왼쪽 고정 사이드바예요
+      header.dataset.initials = site.title.trim().split(/\s+/).map(w => [...w][0]).join('').slice(0, 2).toUpperCase() || 'WK';
+    }
+    document.documentElement.classList.toggle('frame-custom', !!themeFrame);
+    if (frameKey) {
+      document.documentElement.dataset.nav = 'top';   // 메뉴 위치는 틀이 정해요(저장된 메뉴 스타일은 그대로 둬요)
+      const now = new Date();
+      header.dataset.date = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`;
+    }
     if (studio?.builtin) bgAll(data.bg);
     if (studio?.draft) window.WakkuTheme?.apply(studio.draft);
     if (!window.WakkuThemeLock) { bgAll(data.bg); window.WakkuTheme?.apply(data.theme); try { localStorage.setItem('wakku-bg', JSON.stringify(data.bg)); } catch (e) { /* 저장 불가 */ } }

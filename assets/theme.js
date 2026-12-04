@@ -5,13 +5,16 @@
   const SRC = document.currentScript?.src || '';   // 이 파일 주소(+?v=버전): 배경 효과 스크립트를 같은 위치·버전으로 불러와요
   let styleEl, bgEl, light = false, fxMod = '';
   // 심해 배경 효과: 모든 페이지에서 불러오고, 값이 바뀌면 교체해요. (우주는 각 페이지의 #sky + bg.js가 그려요)
+  let activeScript;
   function bgModule(m) {
-    const want = m === 'deep' ? m : '';
-    if (want === fxMod) return;
+    const want = ['deep', 'nature'].includes(m) ? m : '';
+    if (want === fxMod) { window.WakkuFxBg?.refresh?.(); return; }
     fxMod = want; window.WakkuFxBg?.stop?.(); window.WakkuFxBg = null;
     if (want && SRC) {
       const script = Object.assign(document.createElement('script'), { src: new URL('bg-' + want + '.js', SRC).href + new URL(SRC).search });
-      script.onload = script.onerror = () => window.WakkuReveal?.();
+      script.isCurrentScene = () => fxMod === want && activeScript === script;
+      activeScript = script;
+      script.onload = script.onerror = () => { if (script.isCurrentScene()) window.WakkuReveal?.(); };
       document.body.append(script);
     }
   }
@@ -22,7 +25,7 @@
     l.dataset.ntFont = f; document.head.append(l);
   }
   // 게시판·방명록·캘린더·앨범 공통 요소(.head h1 · .crumb · .head 선 · .wrap · .paper · .btn) 꾸미기 + 추가 CSS
-  function pageCss(p, bannerOnly = false) {
+  function pageCss(p, bannerOnly = false, dashboardDefaults = false) {
     if (!p) return '';
     const r = [], rule = (sel, decl) => { if (decl.length) r.push(`${sel}{${decl.join(';')}}`); };
     const h1 = [];
@@ -64,13 +67,17 @@
     rule('.ly-banner', trigger);
     rule('#banner-open.banner-trigger', presets[p.bannerStyle] ? [...trigger, 'padding:10px 16px', 'font-size:18px'] : trigger);
     if (p.bannerStyle === 'card' && !p.bannerInk) rule('#banner-panel', ['--ink:var(--pnk,#111)', '--home-muted:var(--pnk,#111)']);
-    if (p.bannerColumns || p.bannerGap !== undefined) rule('#banner-panel .banner-list', [`grid-template-columns:repeat(${p.bannerColumns || 1},minmax(0,1fr))`, `gap:${p.bannerGap ?? 12}px`]);
+    const defaultBannerGrid = (p.bannerColumns || 1) === 1 && (p.bannerGap ?? 12) === 12;
+    if ((!dashboardDefaults || !defaultBannerGrid) && (p.bannerColumns || p.bannerGap !== undefined)) {
+      rule('#banner-panel .banner-list', [`grid-template-columns:repeat(${p.bannerColumns || 1},minmax(0,1fr))`, `gap:${p.bannerGap ?? 12}px`]);
+    }
     const images = [];
     if (p.bannerRadius) images.push(`border-radius:${p.bannerRadius}px`);
     if (p.bannerImageHeight) images.push(`height:${p.bannerImageHeight}px`, `object-fit:${p.bannerFit || 'contain'}`);
     rule('#banner-panel .banner-entry img,#banner-panel .own-banner img', images);
     if (p.bannerColumns > 1) r.push('@media(max-width:480px){#banner-panel .banner-list{grid-template-columns:1fr}}');
     if (bannerOnly) return r.join(' ');
+    if (dashboardDefaults && !p.scrollStyle) return r.join(' ') + (p.css ? ' ' + p.css : '');
     rule(':root', [`--ruler-space:${p.scrollStyle === 'grid' ? 34 : 0}px`]);
     if (p.scrollStyle === 'grid') {
       rule('#ruler', ['display:block', ...(p.scrollTrack ? ['background-color:' + p.scrollTrack] : [])]);
@@ -132,25 +139,69 @@
   function globals(t) {
     styleEl = styleEl || document.head.appendChild(document.createElement('style'));
     bgEl?.remove(); bgEl = null;
+    const dashboard = t?.dashboard || window.WakkuBoot?.dashboardGrid || window.WakkuDashboardGrid;
+    if (dashboard && (document.body.classList?.contains('dash-home') || (t?.frame && document.body.classList?.contains('frame-home')))) {
+      for (const element of Object.values(dashboard.elements || {})) {
+        if (/^[\p{L}\d _-]{1,50}$/u.test(element?.font || '')) loadFont(element.font);
+      }
+    }
+    // 틀 테마(frame-*.css)는 자체 스크롤바를 쓰는데, 테마에서 스크롤바 디자인을 정하면 이 클래스를 보고 비켜 줘요.
+    document.documentElement.classList?.toggle('custom-scroll', !!t?.page?.scrollStyle);
+    document.documentElement.classList?.toggle('dash-framed', dashboard?.subLayout === 'frame');
+    document.documentElement.style.setProperty('--dash-side-w', dashboard?.side ? dashboard.side + 'px' : '');
     if (!t) { styleEl.textContent = ''; light = false; bgModule(''); return; }
     const b = t.bg || {}, c = t.colors || {};
     light = lum(b.color) > .6 && !b.image && !b.module;   // 밝은 배경이면 빛을 더하는(lighter) 효과 대신 색을 입히는(multiply) 방식으로 그려요
     // 색 토큰(진한·연한 변형 포함)은 site.js의 계산을 그대로 써요.
-    if (window.WakkuBg) window.WakkuBg.apply({ ...(window.WakkuBgState || {}), pt: c.pt || '', pt2: c.pt2 || '', ink: c.ink || '', bgc: b.color || '', pa: c.pa || '', pbg: c.pbg || '', pnk: c.pnk || '' , ...(['c-sky','c-orbit'].includes(b.module) && b.opts && !Array.isArray(b.opts) ? b.opts[b.module] : {}) }, true);
+    // 틀 테마(DESKTOP·NEWSPAPER)는 “배경”이 창·지면 바깥이라, 페이지 바탕색(--bg)에는 창·지면 색을 써요.
+    const paper = t.frame ? c.paper || '#f2f1ed' : b.color;
+    if (window.WakkuBg) window.WakkuBg.apply({ ...(window.WakkuBgState || {}), pt: c.pt || '', pt2: c.pt2 || '', ink: c.ink || '', bgc: paper || '',pa: c.pa || '', pbg: c.pbg || '', pnk: c.pnk || '' , ...(['c-sky','c-orbit'].includes(b.module) && b.opts && !Array.isArray(b.opts) ? b.opts[b.module] : {}) }, true);
     window.WakkuBgOpts = Array.isArray(b.opts) ? {} : b.opts || {};   // 배경 효과 세부 값 (스크립트가 매 프레임 읽어요)
     bgModule(b.module);
-    let css = b.module === 'c-sky' || b.module === 'c-orbit' ? '' : '#sky{display:none!important}';
+    // MONO·DASHBOARD CSS는 #sky·격자를 !important로 숨겨 두니, 테마에서 우주 효과·격자를 고르면 그보다 높은 우선순위로 다시 켜요.
+    let css = b.module === 'c-sky' || b.module === 'c-orbit' ? 'html.mono #sky,html.dashboard #sky{display:block!important}' : '#sky{display:none!important}';
     // page.php가 html에 바탕색을 넣으면 body의 단색 배경이 z-index:-1 배경판을 가려요.
     // 테마를 쓰는 동안 본문을 투명하게 하고, 해제하면 기본 body 배경으로 돌아가요.
-    css += 'body{background:transparent}';
+    // 기본 테마 CSS(html.dashboard body 등)가 더 구체적이라, 같은 대상을 더 높은 우선순위로도 지정해야 배경판이 보여요.
+    css += 'body,html.dashboard.dashboard body{background:transparent}';
     // 격자(.grid)는 배경 설정의 "격자" 옵션이에요. 우주 효과가 아니면 켠 테마에서만 보여요.
     const gridOn = b.grid ?? ['c-sky', 'c-orbit'].includes(b.module);
-    css += gridOn ? `.grid{opacity:${(b.gridOp ?? 100) / 100}}` : '.grid{display:none!important}';
+    css += gridOn ? `.grid{opacity:${(b.gridOp ?? 100) / 100}}html.mono .grid,html.dashboard .grid{display:block!important}` : '.grid{display:none!important}';
     // 보조 글자(--dim)·구분선(--line)은 어두운 배경용 고정값이라, 글자색을 정했으면 그 색과 배경색에서 계산해요 (밝은 테마에서도 같은 느낌).
-    if (c.ink) css += `:root{--dim:color-mix(in srgb,${c.ink} 58%,${b.color || '#05060f'});--line:color-mix(in srgb,${c.ink} 14%,transparent)}`;
-    if (t.font) { loadFont(t.font); css += `body{font-family:'${t.font}','Pretendard Variable',sans-serif}`; }
+    if (c.ink) css += `:root${t.frame ? ':root:root' : ''}{--dim:color-mix(in srgb,${c.ink} 58%,${paper || '#05060f'});--line:color-mix(in srgb,${c.ink} 14%,transparent)}`;
+    if (t.frame) {
+      // 바탕에 이미지나 그라데이션을 쓰면 틀의 점·빗금 무늬는 걷어요. 기본 글꼴은 제호·제목의 명조에도 적용해요.
+      if (b.image || b.grad) css += 'html.frame-custom.frame-custom body{background-image:none}';
+      // 창 버튼 색(DESKTOP). 비워 두면 틀의 흑백 기본값이에요. 세 번째 버튼은 색을 정하면 테두리도 같은 색이에요.
+      const dots = ['dot1', 'dot2', 'dot3'].filter(k => /^#[0-9a-f]{6}$/i.test(c[k] || '')).map(k => `--${k}:${c[k]}` + (k === 'dot3' ? `;--dot3-ring:${c[k]}` : ''));
+      if (dots.length) css += `html.frame-custom.frame-custom{${dots.join(';')}}`;
+      // DESKTOP 창 배경·창 글자색. 게시글 카드(카드 배경·카드 글자)와는 따로예요.
+      const hex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+      if (hex(c.win)) css += `html.frame-custom.frame-custom{--win:${c.win}}`;
+      // 타이틀 바 글자색: 창 안 글자와 따로예요.
+      if (hex(c.titleInk)) css += `html.desk.frame-custom .w:not(.card-ink)>.w-title{color:${c.titleInk}!important;-webkit-text-fill-color:currentColor}`;
+      if (hex(c.winInk)) {
+        const tone = `--dim:color-mix(in srgb,${c.winInk} 62%,${c.win || '#ffffff'});--line:color-mix(in srgb,${c.winInk} 16%,transparent)`;
+        const win = 'html.desk.frame-custom .w:not(.card-ink)';
+        // 검은 소개 블록은 “포인트” 색 바탕이라 글자색을 바꾸지 않아요. 창 테두리·버튼은 “글자” 색을 그대로 써요.
+        css += `${win}:not(.w-intro)>.w-body{color:${c.winInk};--ink:${c.winInk};${tone}}`;
+        css += `html.desk.frame-custom main.wrap:not(.home-grid)>*{color:${c.winInk};--ink:${c.winInk};${tone}}`;
+        css += `html.desk.frame-custom main.wrap :is(.paper,.guest-card,.calendar-layout,.blog-composer){--ink:var(--pnk,#111111);--dim:#77756f}`;
+      }
+      if (t.font) css += `.frame-home :is(.w-title,.home-name,.face,.lead,.today-day,.song,.r-label),.nav.nav.nav .logo{font-family:'${t.font}','Pretendard Variable',sans-serif!important}`;
+    }
+    if (t.font) { loadFont(t.font); css += `body,html.dashboard.dashboard body{font-family:'${t.font}','Pretendard Variable',sans-serif}`; }
+    // DASHBOARD 카드는 자체 --dash-* 변수를 써서, 사이트 색·글꼴을 그 변수에도 연결해요. 카드·요소별 설정(!important·inline)은 그대로 우선해요.
+    if (t.dashboard && !t.frame) {
+      const dash = [];
+      if (t.font) dash.push(`--dash-font:'${t.font}','Pretendard Variable',sans-serif`, `--dash-mono:'${t.font}','Pretendard Variable',monospace`);
+      if (c.ink) dash.push(`--dash-dark:${c.ink}`, `--dash-navy:${c.ink}`);
+      if (c.pt) dash.push(`--dash-pale:${c.pt}`, `--dash-pale-dark:${c.pt}`);
+      if (dash.length) css += `html.dashboard body.dash-home{${dash.join(';')}}`;
+      if (c.ink) css += `html.dashboard body.dash-home :is(.card-kicker,.cal-date,.music-controls button){color:${c.ink}}`;
+    }
     const bannerLayer = t.layers?.find(L => L.kind === 'banner' && !L.hidden);
-    css += menuCss(c) + pageCss({ ...(t.page || {}), ...(bannerLayer?.banner || {}) });
+    css += menuCss(c) + pageCss({ ...(t.page || {}), ...(bannerLayer?.banner || {}) }, false, !!t.dashboard);
     rulerPreset(t.page);
     styleEl.textContent = css;
     // 배경은 본문 뒤(z-index:-1)에 고정된 판 하나로 그려요. 루트 배경색은 그 아래 깔려요.
@@ -312,7 +363,7 @@
   function stop() { cancelAnimationFrame(raf); raf = 0; cv?.remove(); cv = ctx = null; parts = []; }
   function fx(list) {
     stop();
-    const home = !!document.querySelector('.poster');
+    const home = !!document.querySelector('.poster, .dash-home, .frame-home');
     layers = (list || []).filter(c => c.count && BASE[c.type] && (c.pages !== 'home' || home));
     if (!layers.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     cv = Object.assign(document.createElement('canvas'), { ariaHidden: 'true' });
@@ -335,6 +386,6 @@
     try { const preview = parent !== window && parent.WakkuStudioPreview?.(window); if (preview) t = preview.draft; } catch { /* Separate origin. */ }
     globals(t || null); fx(t ? t.fx : []);
     // Background modules paint their first frame before their script load event.
-    if (t?.bg?.module !== 'deep' || window.WakkuFxBg) window.WakkuReveal?.();
+    if (!fxMod || window.WakkuFxBg) window.WakkuReveal?.();
   } };
 })();

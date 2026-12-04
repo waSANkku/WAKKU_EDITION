@@ -13,6 +13,21 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.0.4 — 2026-12-04
+
+1.0.3 위에 올리는 업데이트예요. 1.0.3 기능(큰 요청 나눠 올리기, 링크 미리보기, MONO 화면 깜빡임 방지 등)은 그대로 두고 아래 내용을 더했어요.
+
+- 새 기본 테마: **대시보드**, MONO 게시판 + 바깥 틀(**DESKTOP**·**NEWSPAPER**)
+- 테마 스튜디오: 대시보드 요소 편집, 프레임 홈 편집, 배경 효과 **자연(나뭇잎 사이로)** 추가
+- 새 게시판 스킨: **클립**, **영화**
+- 캘린더 화면 개선, 음악 플레이어 재생 위치·표시 개선
+- 서버(API) 일부 수정 — DB 구조 변경 없음
+
+바뀐 파일: `.htaccess`, `index.php`, `page.php`, `admin/index.html`, `admin/admin.js`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `album/index.html`, `api/index.php`, `api/manage.php`, `api/music.php`, `api/skins.php`, `api/theme.php`, `assets/bg-deep.js`, `assets/music.css`, `assets/music.js`, `assets/shell.js`, `assets/site.js`, `assets/theme.js`, `board/index.html`, `calendar/calendar.css`, `calendar/calendar.js`, `calendar/index.html`, `guestbook/index.html`, `skins/content.css`, `skins/review/review.css`, `themes/custom/custom.css`, `themes/custom/index.html`, `themes/custom/render.js`, `themes/mono/intro.html`, `themes/mono/poster.html`, 새 파일 `assets/bg-nature.js`, `assets/dashboard.css`, `assets/frame-desktop.css`, `assets/frame-news.css`, `skins/clip/*`, `skins/movie/*`, `themes/dashboard/*`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`
+
+- `.htaccess`가 바뀌었어요(대시보드 주소 추가). 직접 고쳐 쓰고 있다면 8번째 줄 `RewriteRule`에 `themes/dashboard|`만 더해 주세요.
+- 더 이상 쓰지 않는 `assets/bg-summer.js`는 서버에 남아 있어도 괜찮아요.
+
 ## 1.0.1 — 2026-11-24
 
 - 글 발췌 카드 이미지 저장 기능 추가

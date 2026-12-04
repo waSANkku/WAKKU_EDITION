@@ -11,7 +11,7 @@ function skin_catalog(): array
         'fuse' => ['label' => '후세터', 'type' => 'guestbook'],
         'trpg' => ['label' => 'TRPG 세션 로그', 'type' => 'board', 'global' => 'NHTrpg', 'version' => '20261119-card10'],
         'pair' => ['label' => '캐릭터 페어', 'type' => 'board', 'global' => 'NHPair', 'version' => '20261119-card10', 'css_version' => '20261112-pair-score-neurimbo'],
-        'review' => ['label' => '리뷰', 'type' => 'board', 'global' => 'NHReview', 'version' => '20261119-card10'],
+        'review' => ['label' => '리뷰', 'type' => 'board', 'global' => 'NHReview', 'version' => '20261119-card10', 'css_version' => 'board-check-1'],
     ];
     foreach (glob(dirname(__DIR__) . '/skins/*/skin.json') ?: [] as $file) {
         $id = basename(dirname($file));
