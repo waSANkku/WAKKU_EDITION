@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Serif+KR:wght@500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap');
 /* OBI(html.mono.f-obi): 단행본 띠지 틀. 위쪽은 그림을 그대로 두고 책갈피 탭 메뉴(가로 글씨)와 권수 명패만 얹고,
    아래는 컬러 띠지 + 흰 지면에 카드를 담아요. 하위 화면에서는 탭이 지면 위로 걸쳐 내려와요.
    --fa: 띠지 색(복제본은 “포인트” 색), --fa-ink: 띠지 위 글자. */
-html.mono.f-obi{--fa:#c83e2b;--fa-ink:#fff8ec;--ob-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;background:#2a2622}
+html.mono.f-obi{--fa:#c83e2b;--fa-ink:#fff8ec;--ob-mono:'Noto Serif KR',serif;background:#2a2622}
 html.mono.f-obi.frame-custom{--fa:var(--pt)}
 html.mono.f-obi:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
 html.mono.f-obi.custom-scroll body{padding-right:var(--ruler-space,0px)}

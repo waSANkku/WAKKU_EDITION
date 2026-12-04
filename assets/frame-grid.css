@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Serif+KR:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Noto+Serif+KR:wght@700&display=swap');
 /* GRID(html.mono.f-grid): 투명 헤어라인 그리드 틀. 그림 위에 1px 4열 선과 +표시만 긋고, 위쪽 칸은 비워 그림이 비치게,
    아래 칸에만 정보를 반투명 지면으로 채워요. 하위 화면은 선으로 테두리를 두른 지면 한 장.
    --fa: 강조색(복제본은 “포인트” 색), --gl: 선 색. */
-html.mono.f-grid{--fa:#ffd166;--gl:#ffffff47;--gr-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--gr-disp:'Syne','Pretendard Variable',sans-serif;background:#1f232b}
+html.mono.f-grid{--fa:#ffd166;--gl:#ffffff47;--gr-mono:'Pretendard Variable','Pretendard',sans-serif;--gr-disp:'Syne','Pretendard Variable',sans-serif;background:#1f232b}
 html.mono.f-grid.frame-custom{--fa:var(--fa2,var(--pt))}   /* 복제본: 틀 강조색은 “보조 포인트”, 게시판 글자에 쓰는 “포인트”는 진한 색 */
 html.mono.f-grid:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
 html.mono.f-grid.custom-scroll body{padding-right:var(--ruler-space,0px)}

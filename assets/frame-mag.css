@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Serif+KR:wght@700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Noto+Serif+KR:wght@700;900&display=swap');
 /* MAG COVER(html.mono.f-mag): 잡지 표지 틀. 사이트 이름이 거대한 제호가 되고, 그림 한가운데는 비워 두고
    왼쪽 날짜 스티커·헤드라인, 오른쪽 목차(최근 글), 아래 띠(음악·배너)만 가장자리에 얹어요.
    하위 화면은 MONO 그대로 종이(지면) 한 장 위에서 보여요. --fa: 강조색(복제본은 “포인트” 색). */
-html.mono.f-mag{--fa:#e6261f;--mg-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--mg-glass:rgba(15,15,18,.58);background:#1b1d24}
+html.mono.f-mag{--fa:#e6261f;--mg-mono:'Pretendard Variable','Pretendard',sans-serif;--mg-glass:rgba(15,15,18,.58);background:#1b1d24}
 html.mono.f-mag.frame-custom{--fa:var(--pt)}
 html.mono.f-mag:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
 html.mono.f-mag.custom-scroll body{padding-right:var(--ruler-space,0px)}

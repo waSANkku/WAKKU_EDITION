@@ -1,9 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Instrument+Serif:ital@0;1&family=Bebas+Neue&family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Serif+KR:wght@500;700;900&display=swap');
-/* KEY VISUAL(html.mono.f-kv): 극장판 포스터 틀. 바깥은 그림(테마 스튜디오 “배경” 탭 이미지)이 주인공이고
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Instrument+Serif:ital@0;1&family=Bebas+Neue&family=Noto+Serif+KR:wght@500;700;900&display=swap');
+/* 라벨 글꼴(--*-mono 변수): 틀 성격에 맞춘 글꼴이에요(예전엔 모두 IBM Plex Mono). 이름만 mono로 남았어요.
+   KEY VISUAL(html.mono.f-kv): 극장판 포스터 틀. 바깥은 그림(테마 스튜디오 “배경” 탭 이미지)이 주인공이고
    위아래 레터박스·필름 그레인·세로 캐치프레이즈·크레딧만 얹어요. 게시판·방명록·캘린더 안쪽과 skins/*는
    MONO 그대로, 그림 위에 놓인 종이(지면) 한 장 안에서 보여요.
    --fa: 틀 강조색. 기본 테마는 아래 값, 복제본(.frame-custom)은 “포인트” 색을 따라요. */
-html.mono.f-kv{--fa:#e63946;--kv-glass:rgba(12,13,18,.62);--kv-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;background:#0d0f15}
+html.mono.f-kv{--fa:#e63946;--kv-glass:rgba(12,13,18,.62);--kv-mono:'Pretendard Variable','Pretendard',sans-serif;background:#0d0f15}
 html.mono.f-kv.frame-custom{--fa:var(--pt)}
 html.mono.f-kv:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin;scrollbar-color:#ffffff45 #0d0f15}
 html.mono.f-kv.custom-scroll body{padding-right:var(--ruler-space,0px)}
