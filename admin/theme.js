@@ -173,7 +173,7 @@ const TEMPLATES = {
   d: () => ({ name: 'DASHBOARD 편집본', data: dashboardPreset() }),
   w: () => frameTemplate('w', '#dedcd5'),
   n: () => frameTemplate('n', '#111111'),
-  ...Object.fromEntries(['k', 'j', 'o', 's', 'g'].map(k => [k, () => frameTemplate(k, BUILTIN[k].bg, { pt: BUILTIN[k].accent, pt2: BUILTIN[k].accent2, paper: BUILTIN[k].paper, grad: BUILTIN[k].grad })])),
+  ...Object.fromEntries(['k', 'j', 'o', 's', 'g'].map(k => [k, () => frameTemplate(k, BUILTIN[k].bg, { pt: BUILTIN[k].accent, pa: BUILTIN[k].accent, pt2: BUILTIN[k].accent2, paper: BUILTIN[k].paper, grad: BUILTIN[k].grad })])),
 };
 // 틀 테마 복제본: 바깥 바탕색만 원본에 맞추고, 카드 설정은 비워 두면 원본 모양 그대로예요.
 const frameTemplate = (frame, color, seed = {}) => ({ name: BUILTIN[frame].name + ' 편집본',

@@ -243,7 +243,8 @@ function theme_data_clean($v): array
         $fx[] = ['type' => $f['type'], 'count' => t_num($f['count'] ?? null, 0, 300, 100), 'speed' => t_num($f['speed'] ?? null, 10, 300, 100),
             'size' => t_num($f['size'] ?? null, 50, 300, 100), 'color' => t_hex($f['color'] ?? ''), 'angle' => t_num($f['angle'] ?? null, 0, 360, ($f['type'] ?? '') === 'rain' ? 100 : 65), 'thick' => t_num($f['thick'] ?? null, 1, 60, 10),
             'weights' => array_map(fn($w) => t_num($w, 0, 100, 50), array_slice(array_values(is_array($f['weights'] ?? null) ? $f['weights'] : []), 0, 5)),
-            'colors' => array_slice(array_values(array_filter(array_map('t_hex', is_array($f['colors'] ?? null) ? array_slice($f['colors'], 0, 8) : []))), 0, 5), 'pages' => ($f['pages'] ?? '') === 'home' ? 'home' : 'all'];
+            'colors' => array_slice(array_values(array_filter(array_map('t_hex', is_array($f['colors'] ?? null) ? array_slice($f['colors'], 0, 8) : []))), 0, 5), 'pages' => ($f['pages'] ?? '') === 'home' ? 'home' : 'all',
+            'op' => t_num($f['op'] ?? null, 5, 100, 100), 'back' => !empty($f['back'])];   // 불투명도 %, 카드·게시판 아래(배경)에 그리기
     }
     $layers = [];
     $ids = [];
@@ -271,7 +272,8 @@ function theme_data_clean($v): array
         'bannerElement' => !empty($v['bannerElement']),
         'bg' => ['color' => t_hex($bg['color'] ?? '') ?: '#f2f1ed', 'grid' => isset($bg['grid']) ? !empty($bg['grid']) : null, 'gridOp' => t_num($bg['gridOp'] ?? null, 10, 100, 100), 'grad' => t_hex($bg['grad'] ?? ''), 'angle' => t_num($bg['angle'] ?? null, 0, 360, 180),
             'image' => t_image($bg['image'] ?? ''),
-            'fit' => in_array($bg['fit'] ?? '', ['cover', 'contain', 'repeat'], true) ? $bg['fit'] : 'cover', 'dim' => t_num($bg['dim'] ?? null, 0, 90, 0),
+            'fit' => in_array($bg['fit'] ?? '', ['cover', 'contain', 'repeat', 'size'], true) ? $bg['fit'] : 'cover', 'dim' => t_num($bg['dim'] ?? null, 0, 90, 0),
+            'bw' => t_num($bg['bw'] ?? null, 5, 400, 100), 'bh' => t_num($bg['bh'] ?? null, 0, 400, 0),   // “직접 크기”: 너비·높이 %(높이 0 = 비율 유지)
             'px' => t_num($bg['px'] ?? null, 0, 100, 50), 'py' => t_num($bg['py'] ?? null, 0, 100, 50), 'zoom' => t_num($bg['zoom'] ?? null, 100, 400, 100),
             'module' => in_array($bg['module'] ?? '', THEME_MODULES, true) ? ($bg['module'] ?? '') : '', 'opts' => t_bg_opts($bg['opts'] ?? null)],
         'colors' => ['paper' => t_hex($c['paper'] ?? ''), 'win' => t_hex($c['win'] ?? ''), 'winInk' => t_hex($c['winInk'] ?? ''), 'titleInk' => t_hex($c['titleInk'] ?? ''), 'dot1' => t_hex($c['dot1'] ?? ''), 'dot2' => t_hex($c['dot2'] ?? ''), 'dot3' => t_hex($c['dot3'] ?? ''),'ink' => t_hex($c['ink'] ?? ''),'pt' => t_hex($c['pt'] ?? ''), 'pt2' => t_hex($c['pt2'] ?? ''),

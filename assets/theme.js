@@ -42,13 +42,15 @@
     if (p.crumbColor) cr.push(`color:${p.crumbColor}`); if (p.crumbSize) cr.push(`font-size:${p.crumbSize}px`); if (p.crumbHide) cr.push('display:none');
     rule('.crumb', cr);
     if (p.lineHide) rule('.head', ['border-bottom:0']); else if (p.lineColor || p.lineWidth) rule('.head', [`border-bottom:${p.lineWidth || 1}px solid ${p.lineColor || 'var(--line)'}`]);
-    if (p.wrapWidth) rule('.wrap', [`max-width:${p.wrapWidth}px`]);
+    // 사용자가 정한 값은 테마 CSS(MONO·틀 테마의 더 구체적인 규칙)보다 앞서야 해서 !important예요.
+    // 틀 테마는 본문 폭을 width로 정하니 --wrap-w 변수로도 넘겨요.
+    if (p.wrapWidth) { rule(':root', [`--wrap-w:${p.wrapWidth}px`]); rule('.wrap:not(.home-grid)', [`max-width:${p.wrapWidth}px!important`]); }
     const pp = [];
-    if (p.paperRadius) pp.push(`border-radius:${p.paperRadius}px`);
-    if (p.paperShadow) pp.push(`box-shadow:0 ${Math.round(p.paperShadow * .2)}px ${p.paperShadow}px rgba(0,0,0,.35)`);
+    if (p.paperRadius) pp.push(`border-radius:${p.paperRadius}px!important`);
+    if (p.paperShadow) pp.push(`box-shadow:0 ${Math.round(p.paperShadow * .2)}px ${p.paperShadow}px rgba(0,0,0,.35)!important`);
     rule('.paper', pp);
-    if (p.paperCorners === false) rule('.paper::before,.paper::after', ['display:none']);
-    if (p.btnRadius) rule('.btn', [`border-radius:${p.btnRadius}px`]);
+    if (p.paperCorners === false) rule('.paper::before,.paper::after', ['display:none!important']);
+    if (p.btnRadius) rule('.btn', [`border-radius:${p.btnRadius}px!important`]);
     const banner = [], trigger = [], accent = p.bannerBorder || 'var(--pt,#7aa5ff)';
     const presets = {
       minimal: ['background:var(--bg,#fff)', 'border:1px solid var(--line)', 'box-shadow:none', 'background-image:none', 'border-radius:0'],
@@ -155,7 +157,8 @@
     // 색 토큰(진한·연한 변형 포함)은 site.js의 계산을 그대로 써요.
     // 틀 테마(DESKTOP·NEWSPAPER)는 “배경”이 창·지면 바깥이라, 페이지 바탕색(--bg)에는 창·지면 색을 써요.
     const paper = t.frame ? c.paper || '#f2f1ed' : b.color;
-    if (window.WakkuBg) window.WakkuBg.apply({ ...(window.WakkuBgState || {}), pt: c.pt || '', pt2: c.pt2 || '', ink: c.ink || '', bgc: paper || '',pa: c.pa || '', pbg: c.pbg || '', pnk: c.pnk || '' , ...(['c-sky','c-orbit'].includes(b.module) && b.opts && !Array.isArray(b.opts) ? b.opts[b.module] : {}) }, true);
+    // 새 컬러 틀 복제본은 카드 포인트(pa)가 비어 있으면 포인트 색을 써요(캘린더 오늘 표시 등이 검정으로 남지 않게).
+    if (window.WakkuBg) window.WakkuBg.apply({ ...(window.WakkuBgState || {}), pt: c.pt || '', pt2: c.pt2 || '', ink: c.ink || '', bgc: paper || '', pa: c.pa || (['k', 'j', 'o', 's', 'g'].includes(t.frame) ? c.pt || '' : ''), pbg: c.pbg || '', pnk: c.pnk || '' , ...(['c-sky','c-orbit'].includes(b.module) && b.opts && !Array.isArray(b.opts) ? b.opts[b.module] : {}) }, true);
     window.WakkuBgOpts = Array.isArray(b.opts) ? {} : b.opts || {};   // 배경 효과 세부 값 (스크립트가 매 프레임 읽어요)
     bgModule(b.module);
     // MONO·DASHBOARD CSS는 #sky·격자를 !important로 숨겨 두니, 테마에서 우주 효과·격자를 고르면 그보다 높은 우선순위로 다시 켜요.
@@ -213,7 +216,7 @@
     bgEl.style.cssText = `position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-color:${b.color || '#f2f1ed'};background-image:${b.grad ? `linear-gradient(${b.angle ?? 180}deg,${b.color || '#05060f'},${b.grad})` : 'none'}`;
     if (b.image) {
       const px = b.px ?? 50, py = b.py ?? 50, img = document.createElement('div');
-      img.style.cssText = `position:absolute;inset:0;background:url("${new URL(b.image, root())}") ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
+      img.style.cssText = `position:absolute;inset:0;background:url("${new URL(b.image, root())}") ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit === 'size' ? `${b.bw || 100}% ${b.bh ? b.bh + '%' : 'auto'}` : b.fit} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
       bgEl.append(img);
     }
     if (b.dim) { const dim = document.createElement('div'); dim.style.cssText = `position:absolute;inset:0;background:rgba(0,0,0,${b.dim / 100})`; bgEl.append(dim); }
@@ -231,7 +234,8 @@
   const PAL_L = { snow: ['#8fb0dc'], rain: ['#5d7fb5'], bubble: ['#6f8fb8'], stars: ['#333333', '#666666', '#8a6d3b'], meteor: ['#222222', '#5b74a8'], firefly: ['#c9a400', '#8aa800'] };
   const cols = c => c.colors?.length ? c.colors : c.color ? [c.color] : light && PAL_L[c.type] || PAL[c.type];   // 색을 여러 개 지정하면 입자마다 그중 하나를 써요
   const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
-  let ac, ax, cv, ctx, raf = 0, parts = [], layers = [], W = 0, H = 0, last = 0;
+  // 스크린 효과 캔버스: 앞(cvF, 게시판·카드 위)과 뒤(cvB, 배경 위·내용 아래). ctx는 지금 그리는 쪽을 가리켜요.
+  let ac, ax, cvF, cvB, ctxF, ctxB, ctx, raf = 0, parts = [], layers = [], W = 0, H = 0, last = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -329,7 +333,7 @@
   }
   function draw(p, t) {
     if (p.scene) return scene(p, t);
-    ctx.save(); ctx.globalAlpha = p.a; ctx.fillStyle = ctx.strokeStyle = p.col; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+    ctx.save(); ctx.globalAlpha = p.a * (p.c.op ?? 100) / 100; ctx.fillStyle = ctx.strokeStyle = p.col; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
     switch (p.c.type) {
       case 'sakura': ctx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.283); ctx.fill(); break;
       case 'leaf': ctx.ellipse(0, 0, p.r, p.r * .4, 0, 0, 6.283); ctx.fill(); break;
@@ -359,21 +363,31 @@
   }
   function frame(t) {
     const dt = Math.min(3, (t - last) / 16.7 || 1);
-    last = t; ctx.clearRect(0, 0, W, H);
-    for (const p of parts) { step(p, dt); draw(p, t); }
+    last = t; ctxF?.clearRect(0, 0, W, H); ctxB?.clearRect(0, 0, W, H);
+    for (const p of parts) {
+      ctx = p.c.back ? ctxB : ctxF; step(p, dt);
+      ctx.save(); ctx.globalAlpha = (p.c.op ?? 100) / 100;   // 장면형(오로라 등)은 이 값이 바탕 투명도가 돼요
+      draw(p, t); ctx.restore();
+    }
     raf = requestAnimationFrame(frame);
   }
-  function stop() { cancelAnimationFrame(raf); raf = 0; cv?.remove(); cv = ctx = null; parts = []; }
+  function stop() { cancelAnimationFrame(raf); raf = 0; cvF?.remove(); cvB?.remove(); cvF = cvB = ctxF = ctxB = ctx = null; parts = []; }
   function fx(list) {
     stop();
     const home = !!document.querySelector('.poster, .dash-home, .frame-home');
     layers = (list || []).filter(c => c.count && BASE[c.type] && (c.pages !== 'home' || home));
     if (!layers.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    cv = Object.assign(document.createElement('canvas'), { ariaHidden: 'true' });
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';
-    document.body.append(cv); ctx = cv.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1);
-    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = innerWidth; H = innerHeight;
+    // 앞: 화면 맨 위(z 4). 뒤: 배경 위·내용 아래(z -1, 배경판보다 나중에 붙어서 그 위에 그려져요).
+    const canvas = z => {
+      const c = Object.assign(document.createElement('canvas'), { ariaHidden: 'true', width: W * dpr, height: H * dpr });
+      c.style.cssText = `position:fixed;inset:0;width:100%;height:100%;z-index:${z};pointer-events:none`;
+      document.body.append(c); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, x];
+    };
+    if (layers.some(c => !c.back)) [cvF, ctxF] = canvas(4);
+    if (layers.some(c => c.back)) [cvB, ctxB] = canvas(-1);
+    ctx = ctxF || ctxB;
     const area = Math.max(.4, Math.min(2, W * H / 9.2e5));
     for (const c of layers) for (let i = SCENE[c.type] ? 1 : Math.round(BASE[c.type] * c.count / 100 * area); i > 0; i--) parts.push(make(true, c));
     last = performance.now(); raf = requestAnimationFrame(frame);

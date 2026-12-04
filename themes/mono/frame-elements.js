@@ -19,6 +19,7 @@ window.WakkuFrameElements = {
   'banners-open':  { card: 'banners', name: '배너 전체 보기 버튼', selector: '#banner-open', kind: 'text' },
   // 틀 장식 문구: frames에 적힌 틀에서만 보이고, 테마 스튜디오 목록에도 그 틀일 때만 나와요.
   'kv-presents':   { card: 'intro', frames: ['k'], name: '머리말 (왼쪽 위)', selector: '#kv-presents', kind: 'text' },
+  'kv-copywrap':   { card: 'intro', frames: ['k'], name: '세로 캐치프레이즈 묶음 (전체)', selector: '.fd-k.fd-copywrap', kind: 'plain' },
   'kv-copy':       { card: 'intro', frames: ['k'], name: '세로 캐치프레이즈', selector: '#kv-copy', kind: 'text' },
   'kv-sub':        { card: 'intro', frames: ['k'], name: '세로 부제 (캐치프레이즈 옆)', selector: '#kv-sub', kind: 'text' },
   'kv-kicker':     { card: 'intro', frames: ['k'], name: '타이틀 위 작은 글자', selector: '#kv-kicker', kind: 'text' },
@@ -26,6 +27,7 @@ window.WakkuFrameElements = {
   'kv-credit':     { card: 'banners', frames: ['k'], name: '크레딧 (포스터 아래)', selector: '#kv-credit', kind: 'text' },
   'mag-issue':     { card: 'intro', frames: ['j'], name: '호수 · 계절 (제호 위)', selector: '#mag-issue', kind: 'text' },
   'mag-cover':     { card: 'intro', frames: ['j'], name: '표지 헤드라인', selector: '#mag-cover', kind: 'text' },
+  'obi-plaque':    { card: 'intro', frames: ['o'], name: '권수 명패 (전체 상자)', selector: '.fd-o.fd-plaque', kind: 'plain' },
   'obi-title':     { card: 'intro', frames: ['o'], name: '명패 제목 (세로)', selector: '#obi-title', kind: 'text' },
   'obi-author':    { card: 'intro', frames: ['o'], name: '명패 지은이', selector: '#obi-author', kind: 'text' },
   'obi-vol':       { card: 'intro', frames: ['o'], name: '권수 동그라미', selector: '#obi-vol', kind: 'text' },
@@ -34,6 +36,7 @@ window.WakkuFrameElements = {
   'obi-isbn':      { card: 'banners', frames: ['o'], name: '바코드 아래 문구', selector: '#obi-isbn', kind: 'text' },
   'hud-badge':     { card: 'intro', frames: ['s'], name: '왼쪽 위 배지', selector: '#hud-badge', kind: 'text' },
   'hud-kicker':    { card: 'intro', frames: ['s'], name: '타이틀 위 에피소드 문구', selector: '#hud-kicker', kind: 'text' },
+  'hud-tickerbar': { card: 'intro', frames: ['s'], name: '아래 흐르는 띠 (전체)', selector: '.fd-s.fd-ticker', kind: 'plain' },
   'hud-ticker':    { card: 'intro', frames: ['s'], name: '아래 흐르는 띠 문구', selector: '#hud-ticker', kind: 'text' },
   'grid-sub':      { card: 'intro', frames: ['g'], name: '세로 부제', selector: '#grid-sub', kind: 'text' },
 };

@@ -200,7 +200,8 @@
       : look ? look === 'd' : !isEdit && (site.home === 'd' || (!!data.theme?.dashboard && !themeFrame));
     document.documentElement.classList.toggle('mono', mono);
     document.documentElement.classList.toggle('dashboard', dash);
-    if (mono) data.bg = { ...data.bg, ...MONO, ...(FRAME_PT[frameKey] && !themeFrame ? { pt: FRAME_PT[frameKey] } : {}) };
+    // 포인트(pt)와 카드 포인트(pa: 캘린더 오늘 표시·게시판 강조 등)를 같이 바꿔요.
+    if (mono) data.bg = { ...data.bg, ...MONO, ...(FRAME_PT[frameKey] && !themeFrame ? { pt: FRAME_PT[frameKey], pa: FRAME_PT[frameKey] } : {}) };
     if (dash) data.bg = { ...data.bg, ...DASHBOARD };
     if (look) data.theme = null;   // 기본 테마 미리보기에는 내 테마 색·FX를 입히지 않아요
     if (!look && !studio) try { localStorage.setItem('wakku-mono', mono ? '1' : '0'); localStorage.setItem('wakku-dashboard', dash ? '1' : '0'); localStorage.setItem('wakku-frame', frameKey && frameKey + (themeFrame ? '*' : ''));

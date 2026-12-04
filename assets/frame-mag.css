@@ -32,7 +32,7 @@ html.mono.f-mag[data-nav] .nav>.site-account{order:2;align-self:stretch;display:
 html.mono.f-mag .nav .site-account :is(a,button){padding:0;background:none;border:0;color:#ffffffd0;font:600 10.5px var(--mg-mono);letter-spacing:.1em;cursor:pointer}
 
 /* 하위 화면: 제호 아래 종이 한 장 */
-html.mono.f-mag main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 230px);margin:170px auto 64px;padding:34px 44px 56px;background:var(--bg);border-top:4px solid var(--fa);box-shadow:0 26px 70px #0008}
+html.mono.f-mag main.wrap{position:relative;z-index:1;width:min(var(--wrap-w,1120px),calc(100% - 48px));max-width:var(--wrap-w,1120px);min-height:calc(100vh - 230px);margin:170px auto 64px;padding:34px 44px 56px;background:var(--bg);border-top:4px solid var(--fa);box-shadow:0 26px 70px #0008}
 
 /* ===== 메인 ===== */
 html.mono.f-mag main.wrap.home-grid{--free-extra:24px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,270px);grid-template-rows:1fr auto auto 1fr auto;

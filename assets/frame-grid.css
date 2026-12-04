@@ -29,7 +29,7 @@ html.mono.f-grid[data-nav] .nav>.site-account{display:flex;flex:none;gap:12px;ma
 html.mono.f-grid .nav .site-account :is(a,button){padding:0;background:none;border:0;color:#ffffffc7;font:600 10.5px var(--gr-mono);letter-spacing:.08em;cursor:pointer}
 
 /* 하위 화면: 선으로 두른 지면 */
-html.mono.f-grid main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 64px));max-width:1120px;min-height:calc(100vh - 170px);margin:96px auto 64px;padding:34px 44px 56px;background:var(--bg);outline:1px solid var(--gl);outline-offset:14px;box-shadow:0 26px 70px #0008}
+html.mono.f-grid main.wrap{position:relative;z-index:1;width:min(var(--wrap-w,1120px),calc(100% - 64px));max-width:var(--wrap-w,1120px);min-height:calc(100vh - 170px);margin:96px auto 64px;padding:34px 44px 56px;background:var(--bg);outline:1px solid var(--gl);outline-offset:14px;box-shadow:0 26px 70px #0008}
 html.mono.f-grid main.wrap:not(.home-grid)::after{content:"+";position:absolute;right:-20px;bottom:-24px;font:400 14px/1 var(--gr-mono);color:var(--fa)}
 
 /* ===== 메인: 4열 헤어라인 그리드 ===== */

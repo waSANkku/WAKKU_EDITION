@@ -12,7 +12,7 @@ html.mono.news.frame-custom,html.mono.news.frame-custom body{background-color:tr
 html.mono.news :is(.frame,.vert),html.mono.news:not(.custom-scroll) .ruler{display:none}
 
 /* 제호 줄: 신문지의 윗부분 */
-html.mono.news[data-nav] .nav{position:relative;inset:auto;z-index:21;display:flex;flex-flow:row wrap;align-items:center;gap:8px 24px;width:min(1240px,calc(100% - 40px));max-height:none;overflow:visible;margin:0 auto;padding:18px 48px 0;background:var(--bg);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.mono.news[data-nav] .nav{position:relative;inset:auto;z-index:21;display:flex;flex-flow:row wrap;align-items:center;gap:8px 24px;width:min(var(--wrap-w,1240px),calc(100% - 40px));max-height:none;overflow:visible;margin:0 auto;padding:18px 48px 0;background:var(--bg);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.mono.news[data-nav] .nav>.logo{display:block;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 40px/1.35 'Noto Serif KR',serif;letter-spacing:-.02em}
 html.mono.news[data-nav] .nav>.nav-fab{display:none}
 html.mono.news[data-nav] .nav>nav{display:flex;order:1;flex:1 1 auto;flex-flow:row wrap;justify-content:flex-end;gap:4px;width:auto;margin:0;padding:0;overflow:visible;border:0}
@@ -31,7 +31,7 @@ html.mono.news[data-nav] .nav>.site-account{display:flex;order:3;position:absolu
 html.mono.news .site-account :is(a,button){padding:0}
 
 /* 신문지의 아랫부분: 모든 하위 화면의 바깥 틀. 좌우 안쪽 여백은 MONO와 같아요. */
-html.mono.news main.wrap{width:min(1240px,calc(100% - 40px));max-width:1240px;min-height:calc(100vh - 170px);margin:0 auto;padding:30px 48px 60px;background:var(--bg)}
+html.mono.news main.wrap{width:min(1240px,calc(100% - 40px));max-width:var(--wrap-w,1240px);min-height:calc(100vh - 170px);margin:0 auto;padding:30px 48px 60px;background:var(--bg)}
 
 /* 메인 */
 html.mono.news .home-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,220px);grid-template-areas:'intro music date' 'intro banner date' 'recent recent recent';grid-template-rows:auto 1fr auto;align-content:start;column-gap:0}

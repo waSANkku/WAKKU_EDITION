@@ -37,7 +37,7 @@ html.mono.f-obi .nav .site-account :is(a,button){padding:18px 11px 10px;border:0
 html.mono.f-obi .nav .site-account :is(a,button):hover{padding-top:26px}
 
 /* 하위 화면: 종이 지면. 탭이 지면 윗부분에 걸쳐요. */
-html.mono.f-obi main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 100px);margin:34px auto 64px;padding:84px 44px 56px;background:var(--bg);border-top:10px solid var(--fa);box-shadow:0 26px 70px #0008}
+html.mono.f-obi main.wrap{position:relative;z-index:1;width:min(var(--wrap-w,1120px),calc(100% - 48px));max-width:var(--wrap-w,1120px);min-height:calc(100vh - 100px);margin:34px auto 64px;padding:84px 44px 56px;background:var(--bg);border-top:10px solid var(--fa);box-shadow:0 26px 70px #0008}
 
 /* ===== 메인 ===== */
 html.mono.f-obi main.wrap.home-grid{--free-extra:0px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) minmax(0,.8fr);grid-template-rows:1fr auto auto auto;

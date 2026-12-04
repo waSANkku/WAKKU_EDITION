@@ -182,12 +182,21 @@ function linkRows(L) {
   return [row('이동할 곳', link), fold('게시글로 연결', false, row('게시판', bs), row('게시글', ps), hint('최신 글 중에서 골라요. 더 오래된 글은 주소 뒤에 #/post/글번호를 직접 적으면 돼요.'))];
 }
 // 배경 이미지 위치: 결과 미리보기(화면 16:9)를 끌어서 보일 부분을 옮겨요. px·py는 CSS background-position(%)와 같은 값이라, 끈 만큼 이미지가 따라 움직여요.
+// 배경 이미지 위치(가로·세로 %)와 “직접 크기”의 너비·높이(%) 슬라이더. 손을 떼면 위 작은 화면도 다시 그려요.
+function bgSliders(b) {
+  const slide = (label, key, min, max, def, fmt) => {
+    const r = row(label, ...range(() => b[key] ?? def, x => { b[key] = x; }, min, max, 1, fmt));
+    r.querySelector('input').onchange = () => UI.global(); return r;
+  };
+  return [slide('가로 위치', 'px', 0, 100, 50, x => x + '%'), slide('세로 위치', 'py', 0, 100, 50, x => x + '%'),
+    ...(b.fit === 'size' ? [slide('너비', 'bw', 5, 400, 100, x => x + '%'), slide('높이', 'bh', 0, 400, 0, x => x ? x + '%' : '비율 유지')] : [])];
+}
 function bgFocus(b) {
   const box = el('div', { title: '끌어서 보일 부분을 옮겨요' }), inner = el('div'), im = new Image(), clamp = v => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
   box.style.cssText = 'position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #888;cursor:grab;touch-action:none;background:#000';
   const paint = () => {
     const px = b.px ?? 50, py = b.py ?? 50;
-    inner.style.cssText = `position:absolute;inset:0;background:url("../${b.image}") ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
+    inner.style.cssText = `position:absolute;inset:0;background:url("../${b.image}") ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit === 'size' ? `${b.bw || 100}% ${b.bh ? b.bh + '%' : 'auto'}` : b.fit} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
   };
   im.src = '../' + b.image; box.append(inner); paint();
   box.onpointerdown = e => {
@@ -979,10 +988,12 @@ const UI = {
       row('각도', ...range(() => b.angle, x => { b.angle = x; }, 0, 360, 5, x => x + '°')),
       row('이미지', btn(b.image ? '바꾸기' : '올리기', () => chooseStudioImage({ bg: '1' })),
         ...(b.image ? [btn('지우기', () => { b.image = ''; push(); UI.global(); })] : [])),
-      row('맞춤', pick([['cover', '화면 채우기'], ['contain', '전체 보이기'], ['repeat', '바둑판']], () => b.fit, x => { b.fit = x; }, () => UI.global())),
+      row('맞춤', pick([['cover', '화면 채우기'], ['contain', '전체 보이기'], ['repeat', '바둑판'], ['size', '직접 크기']], () => b.fit, x => { b.fit = x; }, () => UI.global())),
       ...(b.image ? [bgFocus(b), row('확대', ...range(() => b.zoom || 100, x => { b.zoom = x; }, 100, 400, 5, x => x + '%')),
         el('div', { className: 'tm-row2' }, btn('가운데로', () => { b.px = 50; b.py = 50; b.zoom = 100; push(); UI.global(); })),
-        hint('위 작은 화면은 실제 모양이에요. 끌어서 보일 부분을 옮기고, 확대로 더 가까이 볼 수 있어요. (맞춤이 “화면 채우기”일 때 넘치는 방향으로 움직여요)')] : []),
+        // 위치·크기 슬라이더: 끌기는 넘치는 방향으로만 움직여서, 어느 방향이든 정확히 맞출 수 있게 숫자로도 조정해요.
+        ...bgSliders(b),
+        hint('위 작은 화면은 실제 모양이에요. 끌거나 가로·세로 위치 슬라이더로 보일 부분을 옮기고, 확대로 더 가까이 볼 수 있어요. “직접 크기”를 고르면 너비·높이를 따로 정해요(높이 0 = 비율 유지).')] : []),
       row('어둡게', ...range(() => b.dim, x => { b.dim = x; }, 0, 90, 1, x => x + '%')),
       row('격자', pick([[0, '없음'], [1, '켜기']], () => (b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? 1 : 0, x => { b.grid = !!+x; }, () => UI.global())),
       ...((b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? [row('격자 진하기', ...range(() => b.gridOp ?? 100, x => { b.gridOp = x; }, 10, 100, 5, x => x + '%'))] : [])));
@@ -1074,6 +1085,8 @@ const UI = {
         ...(f.type === 'prism' ? [row('각도', ...range(() => f.angle ?? 65, x => { f.angle = x; }, 0, 360, 5, x => x + '°')), hint('0° = 오른쪽, 90° = 아래로, 180° = 왼쪽. 파스텔로 번진 큰 원이 이 방향으로 떨어져요. 양 = 원 개수, 크기 = 원 크기.')] : []),
         ...(f.type === 'aurora' ? [hint('양 = 밝기, 크기 = 커튼 높이.')] : []),
         fxColors(f),
+        row('불투명도', ...range(() => f.op ?? 100, x => { f.op = x; }, 5, 100, 5, x => x + '%')),
+        check('카드·게시판 아래에 표시 (배경으로)', () => f.back, x => { f.back = x; }),
         row('범위', pick([['all', '모든 페이지'], ['home', '메인 화면만']], () => f.pages, x => { f.pages = x; }))));
     });
     const add = btn('+ 효과 추가', () => { d.fx.push({ type: 'snow', count: 100, speed: 100, size: 100, angle: 65, thick: 10, color: '', colors: [], pages: 'all' }); push(); UI.global(); });
