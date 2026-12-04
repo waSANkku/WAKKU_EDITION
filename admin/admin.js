@@ -132,11 +132,24 @@ function renderExcerpt(){
 }
 $('excerpt-form').elements.on.onchange=e=>{$('excerpt-boards').disabled=!e.target.checked;};
 $('excerpt-form').onsubmit=e=>{e.preventDefault();run(async()=>{const f=e.target;await api('excerpt_save',{on:f.elements.on.checked,boards:[...$('excerpt-boards').querySelectorAll('input:checked')].map(c=>c.value)});await refresh();notice('저장했어요.');});};
+// 새 버전 팝업: 관리자 화면에 들어오면 한 번 띄워요. “나중에”를 누르면 그 버전은 다시 띄우지 않아요(바닥글 링크는 남아요).
+function showUpdate(u){
+  const d=$('update-dialog'),seen=(()=>{try{return localStorage.getItem('wakku-update-seen');}catch{return '';}})();
+  if(!d||d.open||showUpdate.done||seen===u.version)return;
+  showUpdate.done=true;
+  $('update-current').textContent=model.version?'v'+model.version:'현재 버전';$('update-next').textContent='v'+u.version;
+  $('update-notes').replaceChildren(...u.notes.map(n=>node('li',n)));$('update-notes').hidden=!u.notes.length;
+  $('update-go').href=u.url;
+  const remember=()=>{try{localStorage.setItem('wakku-update-seen',u.version);}catch{/* 저장 불가 */}};
+  $('update-later').onclick=()=>{remember();d.close();};$('update-go').onclick=()=>d.close();
+  d.addEventListener('cancel',remember,{once:true});
+  d.showModal();
+}
 async function refresh() {
   model=(await api('manage')).data;
   $('app-version').textContent=model.version?'v'+model.version:'';
   $('app-update').hidden=!model.update;
-  if(model.update){const a=$('app-update');a.href=model.update.url;a.title=model.update.notes.join('\n');a.textContent=`새 버전 v${model.update.version} 있어요 →`;}
+  if(model.update){const a=$('app-update');a.href=model.update.url;a.title=model.update.notes.join('\n');a.textContent=`새 버전 v${model.update.version} 있어요 →`;showUpdate(model.update);}
   const home=(await api('home')).data;
   if(!bannerNotice.started) startBannerNotice(home.banner_notice||{});
   for(const k of ['name','image_url','site_url']) $('own-banner-form').elements[k].value=home.own_banner?.[k]||'';

@@ -19,10 +19,10 @@ function app_version(): string
     return preg_match('/^[0-9A-Za-z.+-]{1,32}$/D', $v) ? $v : '';
 }
 
-// 업데이트 확인: GitHub에 올린 latest.json({"version","url","notes"[]})을 하루에 한 번 읽어요.
+// 업데이트 확인: GitHub에 올린 latest.json({"version","url","notes"[]})을 6시간에 한 번 읽어요(실패했으면 1시간 뒤 다시).
 // 주소는 저장소를 만든 뒤 한 번만 채우면 돼요. 비어 있으면 확인을 하지 않아요. (실패해도 조용히 넘어감)
 const UPDATE_JSON_URL = 'https://raw.githubusercontent.com/waSANkku/WAKKU_EDITION/main/latest.json';
-const UPDATE_TTL = 86400;
+const UPDATE_TTL = 21600;
 
 function update_available(): ?array
 {
@@ -30,8 +30,10 @@ function update_available(): ?array
     if (UPDATE_JSON_URL === '' || $cur === '') { return null; }
     $cache = dirname(__DIR__) . '/data/update-check.json';
     $j = null;
-    if (is_file($cache) && time() - (int) filemtime($cache) < UPDATE_TTL) {
-        $j = json_decode((string) file_get_contents($cache), true);
+    $cached = is_file($cache) ? json_decode((string) file_get_contents($cache), true) : null;
+    $ttl = is_array($cached) && !empty($cached['version']) ? UPDATE_TTL : 3600;   // 실패(빈 값)는 짧게 캐시해서 곧 다시 확인해요
+    if (is_array($cached) && time() - (int) filemtime($cache) < $ttl) {
+        $j = $cached;
     } else {
         $j = holiday_http_json(UPDATE_JSON_URL);
         @file_put_contents($cache, json_encode($j ?: new stdClass()));   // 실패도 캐시해서 매 접속마다 재시도하지 않음

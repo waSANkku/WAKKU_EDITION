@@ -6,7 +6,7 @@
 <title>사이트 관리</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../assets/editor.css?v=1.0.4">
-<link rel="stylesheet" href="admin.css?v=1.0.4">
+<link rel="stylesheet" href="admin.css?v=1.0.6-update">
 </head>
 <body>
 <a class="skip-link" href="#main-content" hidden>본문으로 건너뛰기</a>
@@ -93,7 +93,15 @@
 <script src="../assets/resizer.js"></script>
 <script src="../assets/richeditor.js?v=1.0.4"></script>
 <script src="../assets/codeeditor.js"></script>
-<script src="admin.js?v=1.0.4"></script>
+<dialog id="update-dialog" class="update-dialog" aria-labelledby="update-title">
+  <p class="update-kicker">UPDATE</p>
+  <h2 id="update-title">새 업데이트가 있어요</h2>
+  <p class="update-version"><span id="update-current"></span> → <strong id="update-next"></strong></p>
+  <ul id="update-notes" class="update-notes"></ul>
+  <p class="update-how">릴리즈 페이지에서 ZIP을 받아 PC에서 압축을 푼 뒤, 사이트 폴더에 그대로 덮어쓰면 돼요. 설정·DB·올린 파일은 그대로 남아요.</p>
+  <div class="update-actions"><button type="button" id="update-later">나중에</button><a id="update-go" class="action primary" href="#" target="_blank" rel="noopener">릴리즈 페이지로 가기 →</a></div>
+</dialog>
+<script src="admin.js?v=1.0.6-update"></script>
 <script src="g5parse.js?v=1.0.4"></script>
 <script src="import-map.js?v=1.0.4"></script>
 <script src="import.js?v=1.0.4"></script>
