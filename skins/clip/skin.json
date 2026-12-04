@@ -1,0 +1,8 @@
+{
+  "label": "박제 카드",
+  "type": "board",
+  "global": "NHClip",
+  "version": "1",
+  "write_label": "붙여넣기",
+  "manage_on_board": true
+}

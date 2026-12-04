@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko" class="dashboard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DASHBOARD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/dashboard.css">
+<link rel="stylesheet" href="dashboard.css?v=0">
+<link rel="stylesheet" href="../custom/custom.css?v=0">
+<link rel="stylesheet" href="../../skins/content.css">
+</head>
+<body class="dash-home">
+<header class="nav dash-hidden-nav" aria-hidden="true">
+  <span class="logo">WAKKU</span>
+  <nav></nav>
+</header>
+
+<main class="dash-stage">
+  <div id="dashboard-container" class="dash-frame">
+    <aside class="leftside-menu" data-card="sidebar" aria-label="사이트 메뉴">
+      <div class="avatar">
+        <div class="icon"><p id="dash-initials">WK</p></div>
+        <p id="dash-site-name" class="logo-text" data-title-for="sidebar">WAKKU</p>
+      </div>
+      <nav class="menu" aria-label="메인 네비게이션">
+        <ul id="dash-nav-list">
+          <li class="active"><a href="./">HOME</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <section class="main-grid" aria-label="대시보드 위젯">
+      <!-- 1: Time & Greeting -->
+      <div class="item one" data-card="clock">
+        <div class="time" id="dash-clock">--:-- --</div>
+        <div class="greeting">
+          <h1 id="dash-greeting">GOOD DAY</h1>
+          <p id="dash-greeting-sub" data-title-for="clock">WELCOME</p>
+        </div>
+      </div>
+
+      <!-- 2: Now Playing -->
+      <div class="item two" data-card="music">
+        <p class="card-kicker" data-title-for="music">NOW PLAYING</p>
+        <div class="music-info">
+          <div class="progress-row">
+            <span class="time--current" id="dash-m-cur">0:00</span>
+            <div class="progress-bar"><div class="fill" id="dash-m-fill"></div></div>
+            <span class="time--total" id="dash-m-tot">0:00</span>
+          </div>
+          <p class="song-name" id="dash-m-title">NO TRACK</p>
+          <p class="artist-name" id="dash-m-artist">ADD MUSIC IN ADMIN</p>
+        </div>
+        <div class="music-controls" aria-label="음악 제어">
+          <button type="button" id="dash-m-prev" aria-label="이전 곡"><i class="fa-solid fa-backward-step"></i></button>
+          <button type="button" id="dash-m-play" class="play-btn" aria-label="재생 또는 일시정지"><i class="fa-solid fa-play"></i></button>
+          <button type="button" id="dash-m-next" aria-label="다음 곡"><i class="fa-solid fa-forward-step"></i></button>
+        </div>
+      </div>
+
+      <!-- 3: Intro / Profile -->
+      <div class="item three" data-card="intro">
+        <div class="intro-widget">
+          <h2 id="dash-intro-head"><span data-title-for="intro">INTRO</span></h2>
+          <p id="dash-intro-sub">나만의 홈페이지에 오신 것을 환영해요.</p>
+          <a id="dash-intro-link" class="dash-pill-link" href="../mono/intro.html">OPEN INTRO ↗</a>
+        </div>
+      </div>
+
+      <!-- 4: Calendar / Date -->
+      <div class="item four" data-card="date">
+        <div id="dash-date" class="cal-date">JANUARY 1, 2026</div>
+        <p id="dash-events" class="cal-sub" data-title-for="date">NO EVENTS TODAY</p>
+      </div>
+
+      <!-- 5: Recent Signals -->
+      <div class="item five" data-card="recent">
+        <p class="card-title" data-title-for="recent">RECENT SIGNALS</p>
+        <div id="dash-recent-list" class="recent-list">
+          <p class="dash-muted">최근 글을 불러오는 중…</p>
+        </div>
+      </div>
+
+      <!-- 6: Banners -->
+      <div class="item six" data-card="banners">
+        <div class="six-head">
+          <p class="card-title" data-title-for="banners">BANNERS</p>
+          <button type="button" id="banner-open" class="reminder-more" aria-haspopup="dialog" aria-controls="banner-panel" aria-label="배너 전체 보기">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+        </div>
+        <div id="dash-banner-quick" class="dash-banner-grid">
+          <p class="dash-muted-light">연결된 배너를 불러오는 중…</p>
+        </div>
+      </div>
+    </section>
+    <div id="ct-stage" class="ct-stage ct-dashboard-overlay"></div>
+  </div>
+</main>
+
+<footer class="dash-footer">
+  <p><span id="dash-footer-title">WAKKU HOME</span> · DASHBOARD THEME</p>
+</footer>
+
+<dialog id="banner-panel" class="home-dialog dash-dialog" aria-labelledby="banner-title">
+  <div class="dialog-head">
+    <h2 id="banner-title">BANNER <span>파도타기</span></h2>
+    <button type="button" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button>
+  </div>
+  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+  <div id="banner-list" class="banner-list"></div>
+  <form id="banner-form" class="hud-form" hidden>
+    <h3>배너 추가</h3>
+    <label>배너 이미지 링크<input name="image_url" type="url" placeholder="https://…/banner.png" maxlength="2048" required></label>
+    <label>홈페이지 링크<input name="site_url" type="url" placeholder="https://…" maxlength="2048" required></label>
+    <label>배너 유저 이름<input name="name" maxlength="80" required></label>
+    <button type="submit">배너 추가</button>
+  </form>
+  <p id="banner-status" role="status"></p>
+</dialog>
+
+<script src="../../assets/site.js"></script>
+<script src="elements.js?v=0"></script>
+<script src="dashboard.js?v=0"></script>
+<script src="../custom/render.js?v=0"></script>
+</body>
+</html>

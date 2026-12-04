@@ -1,7 +1,7 @@
 <?php
 // 정적 HTML에 사이트 설정(WakkuBoot)을 미리 넣어 보내요. 실패하면 원본 HTML 그대로 보내요.
 $f = (string) ($_GET['f'] ?? '');
-if (!preg_match('~^(?:board|guestbook|calendar|album|themes/mono|themes/custom)/(?:[\w-]+\.html)?$~', $f)) { http_response_code(404); exit; }
+if (!preg_match('~^(?:board|guestbook|calendar|album|themes/mono|themes/dashboard|themes/custom)/(?:[\w-]+\.html)?$~', $f)) { http_response_code(404); exit; }
 $file = __DIR__ . '/' . $f . (substr($f, -1) === '/' ? 'index.html' : '');
 if (!is_file($file)) { http_response_code(404); exit; }
 $html = file_get_contents($file);
@@ -17,19 +17,36 @@ try {
         // Make theme data available in the head, before default styles can paint.
         $theme = $payload['theme'] ?? null;
         $bgOptions = (array) ($theme['bg']['opts'] ?? []);
+        $homeKey = site_settings()['home'] ?? '';
         $initialBg = ($theme['bg']['module'] ?? '') === 'deep'
             ? ($bgOptions['deep']['waterTop'] ?? '#0e6d9c')
-            : ($theme['bg']['color'] ?? ((site_settings()['home'] ?? '') === 'm' ? '#f2f1ed' : '#05060f'));
+            : ($theme['bg']['color'] ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111'][$homeKey] ?? '#05060f'));
         $early = $tag . '<style>html{background:' . htmlspecialchars($initialBg, ENT_QUOTES, 'UTF-8') . '}html.theme-loading body{visibility:hidden}</style>'
             . '<script>document.documentElement.classList.add("theme-loading");window.WakkuReveal=function(){document.documentElement.classList.remove("theme-loading")};setTimeout(window.WakkuReveal,4000)</script>';
         $html = preg_replace_callback('~<head>~i', function ($m) use ($early) { return $m[0] . $early; }, $html, 1);
-        // MONO면 서버가 처음부터 mono 클래스와 CSS를 넣어서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
-        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm'], true) ? $_GET['look'] : '';
-        $monoPage = $previewLook === 'm' || ($previewLook === '' && empty($_GET['studio']) && (site_settings()['home'] ?? '') === 'm' && !active_theme_data());
+        // MONO / DASHBOARD면 서버가 처음부터 클래스와 CSS를 넣어서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
+        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm', 'd', 'w', 'n'], true) ? $_GET['look'] : '';
+        $liveLook = $previewLook === '' && empty($_GET['studio']);
+        // DESKTOP·NEWSPAPER는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
+        $frames = ['w'=>['desk', 'frame-desktop.css'], 'n'=>['news', 'frame-news.css']];
+        $themeFrame = $theme['frame'] ?? '';
+        $lookKey = $previewLook !== '' ? $previewLook : ($liveLook ? ($theme ? $themeFrame : $homeKey) : '');
+        $frame = $frames[$lookKey] ?? null;
+        if ($frame && $theme && $previewLook === '') { $frame[0] .= ' frame-custom'; }
+        $monoPage = $lookKey === 'm' || $frame !== null;
+        $dashPage = $previewLook === 'd' || ($liveLook && ((isset($theme['dashboard']) && $themeFrame === '') || ($homeKey === 'd' && !$theme)));
         if ($monoPage && strpos($f, 'themes/custom/') !== 0) {
-            $css = strpos($f, 'themes/mono/') === 0 ? '../../assets/mono.css' : (strpos($f, 'themes/custom/') === 0 ? '../../assets/mono.css' : '../assets/mono.css');
-            $html = preg_replace('~<html~', '<html class="mono"', $html, 1);
+            $css = strpos($f, 'themes/') === 0 ? '../../assets/mono.css' : '../assets/mono.css';
+            $html = preg_replace('~<html~', $frame ? '<html class="mono ' . $frame[0] . '" data-nav="top"' : '<html class="mono"', $html, 1);
             // 스킨 교체: 별·행성 캔버스, 세로 글씨, 스티커 무대와 그걸 그리는 스크립트는 아예 보내지 않아요(숨김이 아니라 없음).
+            $html = preg_replace(['~<canvas id="sky"[^>]*></canvas>~', '~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*(?:bg|poster)\.js"></script>~'], '', $html);
+            $links = '<link rel="stylesheet" href="' . $css . '">';
+            if ($frame) { $links .= '<link rel="stylesheet" href="' . str_replace('mono.css', $frame[1], $css) . '">'; }
+            $html = preg_replace('~</head>~', $links . "
+</head>", $html, 1);
+        } elseif ($dashPage && strpos($f, 'themes/custom/') !== 0 && strpos($f, 'themes/dashboard/') !== 0) {
+            $css = strpos($f, 'themes/') === 0 ? '../../assets/dashboard.css' : '../assets/dashboard.css';
+            $html = preg_replace('~<html~', '<html class="dashboard"', $html, 1);
             $html = preg_replace(['~<canvas id="sky"[^>]*></canvas>~', '~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*(?:bg|poster)\.js"></script>~'], '', $html);
             $html = preg_replace('~</head>~', '<link rel="stylesheet" href="' . $css . '">' . "
 </head>", $html, 1);

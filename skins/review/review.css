@@ -88,7 +88,6 @@ textarea.rv-in{resize:vertical;min-height:120px;line-height:1.7}
 .rv-title{font-size:20px;font-weight:600}
 .rv-catbox{display:flex;flex-wrap:wrap;gap:8px}.rv-catbox select{flex:1 1 220px;width:auto;height:46px}.rv-catbox input{flex:1 1 200px;width:auto}
 .rv-check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--pnk2,#1b2547);cursor:pointer;margin:2px 0 14px}
-.rv-check input{width:16px;height:16px;accent-color:var(--pa,#3556c9)}
 .rv-segs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .rv-seg{font:600 11px var(--mono);letter-spacing:.1em;padding:9px 14px;color:var(--m-fg-6b7595,#6b7595);background:var(--m-bg-fff,#fff);border:1px solid var(--m-bd-c9d3ea,#c9d3ea);cursor:pointer}
 .rv-seg.on{background:var(--pnk,#10162e);color:var(--m-fg-fff,#fff);border-color:var(--pnk,#10162e)}

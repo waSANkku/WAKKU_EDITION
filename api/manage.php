@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/music.php';
+require_once __DIR__ . '/skins.php';
 
 // SPACE ODDITY(별·행성 포스터)는 themes/space-oddity/ 폴더가 있을 때만 쓸 수 있어요. 배포본에서는 이 폴더를 빼면 MONO만 남아요.
 function space_oddity_available(): bool
@@ -70,7 +71,7 @@ function site_payload(): array
     $theme = active_theme_data();   // 내 테마 적용 중이면 home='t' (MONO 등 기본 테마 처리를 끄기 위해)
     // 비활성 공간(가져오기 직후 등)은 메뉴·목록에는 안 나오지만, 관리자가 스킨 그대로 확인할 수 있게 따로 내려줘요.
     $hidden = is_admin() ? db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
-    return ['hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 1 ORDER BY id')->fetchAll(),
+    return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'dashboardGrid'=>dashboard_grid_data(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 1 ORDER BY id')->fetchAll(),
         'pages'=>array_merge([['slug'=>'intro','title'=>(string) (home_setting('home_intro')['title'] ?? 'INTRO')]], array_map(fn($p) => ['slug'=>$p['slug'],'title'=>$p['title']], pages_extra())),
         'menus'=>db()->query('SELECT id, label, target, position, parent_id, icon FROM menus WHERE visible = 1 ORDER BY position, id')->fetchAll()];
 }
@@ -83,7 +84,7 @@ function route_site(): void
 function route_manage(): void
 {
     admin_read();
-    ok(['version'=>app_version(), 'update'=>update_available(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
+    ok(['skins'=>skin_public_catalog(), 'version'=>app_version(), 'update'=>update_available(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
         'menus'=>db()->query('SELECT * FROM menus ORDER BY position, id')->fetchAll()]);
 }
 
@@ -94,7 +95,7 @@ function route_settings_save(): void
     $title = trim((string) ($in['title'] ?? ''));
     $home = (string) ($in['home'] ?? 'c');
     if ($home === 'c' && !space_oddity_available()) { $home = 'm'; }
-    $nav = (string) ($in['nav'] ?? 'top');   // 메뉴 프리셋: 상단 / 상단+아이콘 / 좌측 / 좌측 아이콘만
+    $nav = (string) ($in['nav'] ?? (site_settings()['nav'] ?? 'top'));   // 메뉴 프리셋: 상단 / 상단+아이콘 / 좌측 / 좌측 아이콘만
     $adminNick = trim((string) ($in['admin_nick'] ?? '')) ?: '관리자';   // 관리자가 방명록에 쓸 때 기본 닉네임
     if (mb_strlen($adminNick, 'UTF-8') > 20 || preg_match('/[\x00-\x1f\x7f<>]/', $adminNick)) { fail('관리자 닉네임은 20자 이하로 입력해 주세요.'); }
     // 파비콘·커서: 관리자가 올린 이미지 경로(uploads/<hex>.<ext>)만 허용, 빈 값이면 기본값
@@ -104,7 +105,7 @@ function route_settings_save(): void
         if ($v !== '' && !preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $v)) { fail('파비콘·커서 이미지를 확인해 주세요.'); }
         $icons[$k] = $v;
     }
-    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
+    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m','d','w','n'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
     $old = site_settings();   // 발췌 설정은 이 폼에 없으니 그대로 이어받아요
     $keep = ['excerpt_on'=>!empty($old['excerpt_on']), 'excerpt_boards'=>array_values((array) ($old['excerpt_boards'] ?? []))];
     db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons + $keep, JSON_UNESCAPED_UNICODE)]);
@@ -138,12 +139,17 @@ function route_board_save(): void
     $label = trim((string) ($in['label'] ?? ''));
     if (!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D', $slug) || $title === '' || mb_strlen($title) > 80 || mb_strlen($label) > 24 || preg_match('/[\x00-\x1f\x7f<>]/', $label) ||
         !in_array($type, ['board','guestbook','calendar','album'], true) || !in_array($policy, ['admin','public'], true) ||
-        ($type !== 'guestbook' && $policy !== 'admin') || !in_array($skin, ['default','compact','trpg','fuse','review','pair'], true)) { fail('이름·주소·유형·작성 정책을 확인해 주세요.'); }
-    $skinTypes = ['fuse' => 'guestbook', 'trpg' => 'board', 'review' => 'board', 'pair' => 'board'];
-    if (isset($skinTypes[$skin]) && $skinTypes[$skin] !== $type) {
-        fail('선택한 유형에서 사용할 수 없는 스킨이에요. 후세터는 방명록, TRPG·리뷰는 게시판에서 선택해 주세요.');
-    }
+        ($type !== 'guestbook' && $policy !== 'admin')) { fail('이름·주소·유형·작성 정책을 확인해 주세요.'); }
     $pdo = db();
+    $selected = skin_catalog()[$skin] ?? null;
+    if ($selected === null) {
+        // 폴더를 잠시 내렸어도 기존 공간 설정을 저장할 때 스킨 ID는 보존해요.
+        $st = $pdo->prepare('SELECT skin FROM boards WHERE id = ?');
+        $st->execute([$id]);
+        if ($st->fetchColumn() !== $skin) { fail('설치된 스킨을 선택해 주세요.'); }
+    } elseif ($selected['type'] !== '' && $selected['type'] !== $type) {
+        fail('선택한 유형에서 사용할 수 없는 스킨이에요.');
+    }
     $st = $pdo->prepare('SELECT id FROM boards WHERE slug = ? AND id <> ?');
     $st->execute([$slug,$id]);
     if ($st->fetch()) { fail('이미 사용 중인 주소예요.', 409); }
@@ -175,11 +181,20 @@ function route_board_delete(): void
         $st = $pdo->prepare("SELECT COUNT(*) FROM $table WHERE board_id = ?"); $st->execute([$id]);
         if ((int) $st->fetchColumn()) { fail('글이 있는 게시판은 먼저 글을 삭제하거나 비활성화해 주세요.',409); }
     }
-    $pdo->prepare('DELETE FROM album_categories WHERE board_id = ?')->execute([$id]);   // 사진이 없을 때만 여기까지 와요. Drive 폴더는 그대로 둬요.
-    $pdo->prepare('DELETE FROM review_cats WHERE board_id = ?')->execute([$id]);
-    $st = $pdo->prepare('DELETE FROM boards WHERE id = ?'); $st->execute([$id]);
-    if (!$st->rowCount()) { fail('게시판을 찾을 수 없어요.',404); }
-    $pdo->prepare('DELETE FROM menus WHERE target=?')->execute(['board:'.$id]);
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('DELETE FROM boards WHERE id = ?');
+        $st->execute([$id]);
+        if (!$st->rowCount()) { $pdo->rollBack(); fail('게시판을 찾을 수 없어요.', 404); }
+        $pdo->prepare('DELETE FROM album_categories WHERE board_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM review_cats WHERE board_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM menus WHERE target=?')->execute(['board:'.$id]);
+        $pdo->commit();
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        if ((string) $e->getCode() === '23000') { fail('기록이 있는 게시판은 기록을 먼저 삭제하거나 게시판을 비활성화해 주세요.', 409); }
+        throw $e;
+    }
     ok();
 }
 
@@ -244,7 +259,8 @@ function route_reset_all(): void
     $tables = $sqlite ? $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN)
                       : $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     $tables = array_diff($tables, ['login_fail']);
-    usort($tables, function ($a, $b) { return ($b === 'comments') <=> ($a === 'comments'); });   // 외래키: 댓글 먼저
+    $resetOrder = ['comments' => -1, 'boards' => 1];
+    usort($tables, static function ($a, $b) use ($resetOrder) { return ($resetOrder[$a] ?? 0) <=> ($resetOrder[$b] ?? 0); });
     foreach ($tables as $t) {
         $pdo->exec('DELETE FROM `' . str_replace('`', '', $t) . '`');
         if (!$sqlite) { $pdo->exec('ALTER TABLE `' . str_replace('`', '', $t) . '` AUTO_INCREMENT = 1'); }

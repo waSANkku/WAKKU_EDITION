@@ -1,11 +1,19 @@
 /* 내 테마 화면: 한 화면 고정 무대 위에 레이어를 % 좌표로 배치해요. */
-html,body{height:100%;overflow:hidden}
+html:has(>body.ct),body.ct{height:100%;overflow:hidden}
 .ct-stage{position:fixed;inset:0;z-index:5;overflow:hidden}
 .ct-nonav .nav{display:none}
+html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:auto}
+.ct-dashboard .ct-stage{position:relative;inset:auto;width:min(calc(100% - 32px),1130px);aspect-ratio:16/9;margin:max(52px,calc((100dvh - min(calc(100vw - 32px),1130px) * .5625) / 2)) auto 16px}
+.ct-dashboard .gs-accent{--ct-card-ink:var(--pbg,#fff)}
+.ct-dashboard .gs-surface{--ct-card-ink:var(--pnk,var(--ink))}
+.ct-dashboard .gs-muted{--ct-card-ink:var(--ink)}
+@media(max-width:740px){
+  .ct-dashboard .ct-stage{width:min(calc(100% - 16px),390px);aspect-ratio:390/1050;margin-top:52px}
+}
 .ly{position:absolute;transform-origin:50% 50%}
 .ly-p,.ly-a{width:100%}
 .ly img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
-.ct-banner-element #banner-open{display:none}
+.ct.ct-banner-element #banner-open{display:none}
 .ly-banner{display:block;width:100%;padding:.5em .8em;border:1px solid currentColor;color:var(--ink);background:transparent;cursor:pointer;font:inherit;box-sizing:border-box}
 .ly-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink,#e8ecff)}
 .ly a{color:inherit;text-decoration:none;display:block}
@@ -71,6 +79,17 @@ a:hover>.ly-btn{filter:brightness(1.15)}
 .ly-music button{flex:none;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:.2em .3em}.ly-music button:hover{color:var(--pt,#33fff8)}
 .ly-music.lk-round .ms-art{border-radius:50%}.ly-music.lk-round.on .ms-art{animation:nt-spin 6s linear infinite}
 .ct-edit .ly-music button{pointer-events:none}
+.ly-music:is(.ms-layout-dashboard,.ms-layout-vertical){flex-direction:column;padding:.9em;gap:.65em;min-width:0}
+.ly-music.ms-layout-dashboard{color:var(--pnk,#111);background:var(--pbg,#fff);border-color:color-mix(in srgb,currentColor 16%,transparent);text-align:center}
+.ms-layout-dashboard .ms-kicker{font:600 .75em/1.4 var(--mono,monospace);letter-spacing:.16em;opacity:.8}
+.ly-music.ms-layout-vertical .ms-art{width:min(100%,10em);height:auto;aspect-ratio:1;background-size:cover}
+.ly-music:is(.ms-layout-dashboard,.ms-layout-vertical) .ms-t{width:100%;text-align:center}
+.ly-music .ms-progress{display:grid;grid-template-columns:auto minmax(10px,1fr) auto;gap:.45em;align-items:center;width:100%;font-size:.78em;font-variant-numeric:tabular-nums}
+.ms-progress progress{appearance:none;width:100%;height:.4em;border:0;border-radius:1em;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;overflow:hidden}
+.ms-progress progress::-webkit-progress-bar{background:transparent}
+.ms-progress progress::-webkit-progress-value{background:currentColor}
+.ms-progress progress::-moz-progress-bar{background:currentColor}
+.ly-music .ms-controls{display:flex;justify-content:center;gap:.5em}
 /* 캘린더 디자인: 라인(밑줄만) · 박스(칸 테두리) · 둥근 점(오늘이 동그라미) */
 .lk-line.ly-cal table{border-top:1px solid currentColor}.lk-line.ly-cal th{opacity:.5;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}.lk-line.ly-cal td.today{background:none;color:var(--pt,#33fff8);box-shadow:inset 0 -2px var(--pt,#33fff8)}
 .lk-box.ly-cal td,.lk-box.ly-cal th{border:1px solid color-mix(in srgb,currentColor 35%,transparent)}

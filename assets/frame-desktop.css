@@ -1,0 +1,92 @@
+/* DESKTOP 테마(html.mono.desk): MONO 위에 바깥 틀만 바꿔요. 메뉴 막대 + 독 + 창.
+   게시판·방명록·캘린더 안쪽과 skins/* 는 MONO 그대로라 여기서 건드리지 않아요. */
+html.mono.desk{--bar-h:34px;background:#dedcd5}
+/* 스크롤바: 테마에서 디자인을 정하지 않았을 때만 틀의 기본 모양을 써요. */
+html.mono.desk:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
+html.mono.desk:not(.custom-scroll)::-webkit-scrollbar{display:block;width:10px;height:10px}
+html.mono.desk:not(.custom-scroll)::-webkit-scrollbar-thumb{background:var(--dim)}
+/* 눈금자 스크롤바가 창과 메뉴 막대를 가리지 않게 */
+html.mono.desk.custom-scroll body{padding-right:var(--ruler-space,0px)}
+html.mono.desk.custom-scroll[data-nav] .nav{right:var(--ruler-space,0px)}
+html.mono.desk body{background:#dedcd5 radial-gradient(#ffffffaa 1px,#0000 1.5px) 0 0/8px 8px}
+/* 복제본: 바깥 바탕은 테마의 “배경” 설정(theme.js가 뒤에 깔아요)이 보이게 비워요. */
+html.mono.desk.frame-custom,html.mono.desk.frame-custom body{background-color:transparent}
+html.mono.desk :is(.frame,.vert),html.mono.desk:not(.custom-scroll) .ruler{display:none}
+
+/* 상단 메뉴 막대 */
+html.mono.desk[data-nav] .nav{position:fixed;inset:0 0 auto 0;z-index:21;display:flex;flex-flow:row nowrap;align-items:center;gap:16px;height:var(--bar-h);max-height:none;overflow:visible;padding:0 16px;background:var(--bg);border:0;border-bottom:1.5px solid var(--ink);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.mono.desk[data-nav] .nav>.logo{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+html.mono.desk[data-nav] .nav>.nav-fab{display:none}
+html.mono.desk[data-nav] .nav>.site-account{display:flex;flex:0 0 auto;order:0;margin:0 0 0 auto;padding:0;border:0;gap:12px;align-items:center}
+
+/* 메뉴 = 아래쪽 독 */
+html.mono.desk[data-nav] .nav>nav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-flow:row wrap;justify-content:center;align-items:flex-end;gap:6px;width:max-content;max-width:calc(100vw - 20px);margin:0;padding:9px 12px 6px;overflow:visible;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1.5px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 #1111112e}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn){position:static;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;width:auto;min-width:58px;min-height:0;max-width:96px;padding:0 4px;font:500 11px/1.4 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0;color:var(--ink);text-shadow:none}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn)>.nl{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;opacity:1}
+html.mono.desk .nav .site-account :is(a,button){color:var(--ink)}
+html.mono.desk[data-nav] .nav nav .ic,html.mono.desk[data-nav] .nav nav .nav-group-btn>i{display:none}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn){position:relative}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn)::before{content:'';flex:none;width:42px;height:42px;border:1.5px solid var(--ink);border-radius:11px;background:var(--win,#fff);transition:transform .15s}
+/* 아이콘 선은 마스크로 그려서 글자색을 바꾸면 함께 바뀌어요. */
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn)::after{content:'';position:absolute;top:0;left:50%;width:42px;height:42px;translate:-50% 0;background:var(--ink);-webkit-mask:var(--i) center/25px no-repeat;mask:var(--i) center/25px no-repeat;transition:transform .15s;pointer-events:none}
+html.mono.desk[data-nav] .nav nav>a:hover:is(::before,::after),html.mono.desk[data-nav] .nav nav>a:hover::before,html.mono.desk[data-nav] .nav nav>a:hover::after,html.mono.desk[data-nav] .nav .nav-group-btn:hover::before,html.mono.desk[data-nav] .nav .nav-group-btn:hover::after{transform:translateY(-6px)}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn).cur{font-weight:800}
+/* 아이콘: 메뉴가 가리키는 곳에 따라 골라요(아래 줄이 위 줄을 덮어써요). 현재 메뉴는 흰 선. */
+html.mono.desk .nav nav :is(a,.nav-group-btn){--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 11h7M9 15h7'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav .nav-group-btn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 6h6l2 2h10v11H3z'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav a[href$="/"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7M6 10v10h12V10'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav a[href*="/guestbook/"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav a[href*="/calendar/"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav a[href*="/album/"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4'/%3E%3C/svg%3E")}
+html.mono.desk .nav nav a[href$="/admin/"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6'/%3E%3C/svg%3E")}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn).cur::before{border-color:var(--pt);background:var(--pt)}
+html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn).cur::after{background:var(--win,#fff)}
+html.mono.desk[data-nav] .nav .nav-group{display:flex}
+html.mono.desk[data-nav] .nav .nav-sub{position:absolute;inset:auto auto 100% 0;width:max-content;max-width:min(280px,calc(100vw - 24px));margin:0 0 14px;padding:6px 0;background:var(--win,#fff);border:1.5px solid var(--ink);border-radius:10px;box-shadow:5px 5px 0 #1111112e}
+html.mono.desk[data-nav] .nav .nav-sub::before{top:auto;bottom:-14px;height:14px}
+html.mono.desk[data-nav] .nav .nav-sub a{flex-direction:row;justify-content:flex-start;max-width:none;min-width:0;padding:7px 16px}
+html.mono.desk[data-nav] .nav .nav-sub a::before,html.mono.desk[data-nav] .nav .nav-sub a::after{display:none}
+html.mono.desk[data-nav] .nav .nav-sub a.cur{background:var(--pt);color:var(--win,#fff)}
+
+/* 창: 모든 하위 화면의 바깥 틀. 좌우 안쪽 여백은 MONO와 같아 안의 배치가 달라지지 않아요. */
+html.mono.desk main.wrap:not(.home-grid){width:min(1240px,calc(100% - 40px));max-width:1240px;margin:calc(var(--bar-h) + 22px) auto 120px;padding:0 48px 48px;background:var(--win,var(--bg));border:1.5px solid var(--ink);border-radius:11px;box-shadow:6px 6px 0 #1111112e}
+html.mono.desk main.wrap:not(.home-grid)::before{content:'';display:block;height:32px;margin:0 -48px 32px;border-bottom:1.5px solid var(--ink);border-radius:10px 10px 0 0;background:
+  radial-gradient(circle at 17px 50%,var(--dot1,var(--ink)) 0 5.5px,#0000 6.5px),
+  radial-gradient(circle at 35px 50%,var(--dot2,var(--dim)) 0 5.5px,#0000 6.5px),
+  radial-gradient(circle at 53px 50%,var(--dot3,var(--win,#fff)) 0 4px,var(--dot3-ring,var(--ink)) 4.5px 5.5px,#0000 6.5px),var(--bg)}
+
+/* 메인 */
+html.mono.desk .home-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.9fr);grid-template-areas:'intro intro music' 'recent recent date' 'recent recent banner';gap:20px;align-content:start;max-width:1120px;margin:0 auto;padding:calc(var(--bar-h) + 24px) 24px 120px}
+html.mono.desk .w{display:flex;flex-direction:column;min-width:0;background:var(--win,#fff);border:1.5px solid var(--ink);border-radius:11px;box-shadow:6px 6px 0 #1111112e;overflow:hidden}
+html.mono.desk .w-intro{grid-area:intro}html.mono.desk .w-music{grid-area:music}html.mono.desk .w-recent{grid-area:recent}html.mono.desk .w-date{grid-area:date}html.mono.desk .w-banner{grid-area:banner}
+html.mono.desk .w-title{display:flex;align-items:center;justify-content:center;height:32px;margin:0;padding:0 62px;border-bottom:1.5px solid var(--ink);font:700 12px/1 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0;background:
+  radial-gradient(circle at 17px 50%,var(--dot1,var(--ink)) 0 5.5px,#0000 6.5px),
+  radial-gradient(circle at 35px 50%,var(--dot2,var(--dim)) 0 5.5px,#0000 6.5px),
+  radial-gradient(circle at 53px 50%,var(--dot3,var(--win,#fff)) 0 4px,var(--dot3-ring,var(--ink)) 4.5px 5.5px,#0000 6.5px),var(--bg)}
+html.mono.desk .w-body{flex:1;padding:16px}
+html.mono.desk .w-intro .w-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px 16px;text-align:center;background:var(--pt);color:var(--bg)}
+html.mono.desk .face{display:none}
+html.mono.desk .w-intro .lead{color:var(--bg)}
+html.mono.desk .home-name{margin:0;font-size:clamp(34px,5.4vw,58px);font-weight:900;line-height:1.2;letter-spacing:-.04em;color:var(--bg)!important;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere}
+html.mono.desk .w-intro .go{margin-top:10px;background:var(--bg);color:var(--ink);border-color:var(--bg)}
+html.mono.desk .w-date .w-body{text-align:center;padding:12px}
+html.mono.desk .today-day{font-size:44px;font-weight:900;line-height:1.15}
+html.mono.desk .ctl button{border:1.5px solid var(--ink);border-radius:7px;background:var(--bg)}
+html.mono.desk .ctl .play{background:var(--pt);color:var(--win,#fff)}
+html.mono.desk :is(.go,.quick a){border:1.5px solid var(--ink);border-radius:7px;background:var(--bg)}
+
+@media (max-width:900px){
+  html.mono.desk .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'intro intro' 'recent recent' 'music music' 'date banner'}
+}
+@media (max-width:640px){
+  html.mono.desk .home-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:'intro' 'recent' 'music' 'date' 'banner';gap:16px;padding:calc(var(--bar-h) + 16px) 14px 110px}
+  html.mono.desk main.wrap:not(.home-grid){width:calc(100% - 20px);margin-top:calc(var(--bar-h) + 12px);margin-bottom:110px;padding:0 16px 24px}
+  html.mono.desk main.wrap:not(.home-grid)::before{margin:0 -16px 20px}
+  html.mono.desk[data-nav] .nav nav :is(a,.nav-group-btn){min-width:50px;max-width:72px}
+  /* 좁은 화면에서는 하위 메뉴를 독 가운데에 띄워 화면 밖으로 나가지 않게 해요. */
+  html.mono.desk[data-nav] .nav .nav-group{position:static}
+  html.mono.desk[data-nav] .nav .nav-sub{left:50%;translate:-50% 0}
+  html.mono.desk[data-nav] .nav .nav-sub a{max-width:100%}
+}
+/* 모바일 하단 미니 플레이어(껍데기)가 떠 있으면 독을 그 위로 올려요. */
+@media (max-width:640px){html.mono.desk.has-mini[data-nav] .nav>nav{bottom:calc(66px + env(safe-area-inset-bottom))}html.mono.desk.has-mini body{padding-bottom:64px}}

@@ -5,4 +5,4 @@ Require all denied
 </FilesMatch>
 
 RewriteEngine On
-RewriteRule ^((?:board|guestbook|calendar|album|themes/mono|themes/custom)/(?:[\w-]+\.html)?)$ page.php?f=$1 [L,QSA]
+RewriteRule ^((?:board|guestbook|calendar|album|themes/mono|themes/dashboard|themes/custom)/(?:[\w-]+\.html)?)$ page.php?f=$1 [L,QSA]

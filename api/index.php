@@ -38,6 +38,7 @@ try {
         'banner_notice_save'=>[true,'route_banner_notice_save'], 'own_banner_save'=>[true,'route_own_banner_save'], 'banner_save'=>[true,'route_banner_save'], 'recent_boards_save'=>[true,'route_recent_boards_save'], 'banner_delete'=>[true,'route_banner_delete'],
         'stickers_save'=>[true,'route_stickers_save'],
         'bg_save'=>[true,'route_bg_save'], 'themes'=>[false,'route_themes'], 'theme_load'=>[false,'route_theme_load'], 'theme_store'=>[true,'route_theme_store'], 'theme_remove'=>[true,'route_theme_remove'], 'theme_apply'=>[true,'route_theme_apply'], 'bg_presets'=>[false,'route_bg_presets'], 'bg_presets_save'=>[true,'route_bg_presets_save'],
+        'dashboard_grid_save'=>[true,'route_dashboard_grid_save'],
         'calendar'=>[false,'route_calendar'], 'calendar_save'=>[true,'route_calendar_save'], 'calendar_delete'=>[true,'route_calendar_delete'], 'calendar_cancel'=>[true,'route_calendar_cancel'], 'calendar_merge'=>[true,'route_calendar_merge'], 'calendar_autorepeat'=>[true,'route_calendar_autorepeat'],
         'music'=>[false,'route_music'], 'music_save'=>[true,'route_music_save'], 'music_skin_save'=>[true,'route_music_skin_save'], 'site'=>[false,'route_site'], 'manage'=>[false,'route_manage'],
         'settings_save'=>[true,'route_settings_save'], 'excerpt_save'=>[true,'route_excerpt_save'],'board_save'=>[true,'route_board_save'], 'board_delete'=>[true,'route_board_delete'],
@@ -67,13 +68,14 @@ try {
         'import_batch' => [true, 'route_import_batch'], 'import_calendar' => [true, 'route_import_calendar'],
         'reset_all' => [true, 'route_reset_all'], 'import_append' => [true, 'route_import_append'], 'board_clear' => [true, 'route_board_clear'],
     ];
-    if (!isset($routes[$r])) {
+    $route = $routes[$r] ?? skin_api_route($r);
+    if ($route === null) {
         fail('없는 경로예요.', 404);
     }
-    if ($routes[$r][0] !== $post) {
+    if ($route[0] !== $post) {
         fail('허용되지 않는 요청 방식이에요.', 405);
     }
-    $routes[$r][1]();
+    $route[1]();
 } catch (Throwable $e) {
     error_log('[board] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     fail('서버 오류가 발생했어요.', 500);

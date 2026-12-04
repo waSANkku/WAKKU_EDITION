@@ -3,3 +3,6 @@ body[data-skin="compact"] .list .row{padding-top:9px;padding-bottom:9px}
 body[data-skin="compact"] .guest-card{padding:14px}
 body[data-skin="compact"] .guest-list{gap:10px}
 [hidden]{display:none!important}
+
+/* Shared checkbox for board skins. */
+.nh-check input[type=checkbox],.rv-check input[type=checkbox]{width:16px;height:16px;accent-color:var(--pa,#3556c9)}

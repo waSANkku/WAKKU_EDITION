@@ -6,7 +6,7 @@
 <title>테마 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="admin.css">
-<link rel="stylesheet" href="theme.css?v=20261112-checkbox">
+<link rel="stylesheet" href="theme.css?v=0">
 </head>
 <body class="tm">
 <section id="tm-login" class="login-panel" hidden>
@@ -24,7 +24,6 @@
       <div class="tm-history" role="group" aria-label="편집 기록"><button type="button" id="tm-undo" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button><button type="button" id="tm-redo" title="다시 실행 (Ctrl+Y)" disabled>↷ 다시 실행</button></div>
       <label class="tm-inline">보기 <select id="tm-page"><option value="home">메인</option><option value="board">게시판</option><option value="guestbook">방명록</option></select></label>
       <button type="button" id="tm-home-preview">메인으로 돌아가기</button>
-      <span class="hint" style="margin:0;font-size:11px">편집본 미리보기 · 적용 전에는 실제 사이트에 반영되지 않아요</span>
       <div class="tm-seg" role="group" aria-label="화면 크기"><button type="button" data-view="d" aria-pressed="true">PC</button><button type="button" data-view="m" aria-pressed="false">모바일</button></div>
     </div>
     <div id="tm-wrap" class="tm-frame-wrap" aria-busy="false"><iframe id="tm-frame" title="테마 미리보기"></iframe><div id="tm-loading" class="tm-loading" role="status" aria-live="polite" hidden><span class="tm-spinner" aria-hidden="true"></span><span id="tm-loading-text">미리보기를 불러오는 중…</span><button id="tm-loading-retry" type="button" hidden>다시 불러오기</button></div></div>
@@ -49,8 +48,10 @@
 <input id="tm-import" type="file" accept="application/json,.json" hidden>
 <datalist id="tm-links"></datalist>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<script src="theme.js?v=20261112-navpreset"></script>
-<script src="theme-ui.js?v=20261112-nocheck"></script>
-<script src="theme-menu.js?v=20261112-menutheme"></script>
+<script src="../themes/dashboard/elements.js?v=0"></script>
+<script src="../themes/mono/frame-elements.js?v=0"></script>
+<script src="theme.js?v=0"></script>
+<script src="theme-ui.js?v=0"></script>
+<script src="theme-menu.js?v=0"></script>
 </body>
 </html>

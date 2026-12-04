@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+if (document.currentScript?.isCurrentScene?.() === false) return;
 // 배경 효과 "심해": 어두워지는 바닷속. 위에서 내려오는 빛줄기, 떠오르는 물방울, 떠다니는 입자, 지나가는 물고기 떼. 모든 페이지에서 assets/theme.js가 불러와요.
 // 페이지를 옮겨도 이어지게: 난수는 저장된 씨앗(wakku-fxseed), 위치는 저장된 시작 시각(wakku-fxt0)부터 흐른 시간으로 계산해요.
 // 세부 값은 테마 설정(window.WakkuBgOpts.deep)에서 매 프레임 읽어요.

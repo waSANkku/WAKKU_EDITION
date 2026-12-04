@@ -1,0 +1,71 @@
+/* NEWSPAPER 테마(html.mono.news): MONO 위에 바깥 틀만 바꿔요. 검은 바탕 위 신문지 한 장 + 제호 + 날짜줄.
+   게시판·방명록·캘린더 안쪽과 skins/* 는 MONO 그대로라 여기서 건드리지 않아요. */
+html.mono.news{background:#111}
+/* 스크롤바: 테마에서 디자인을 정하지 않았을 때만 틀의 기본 모양을 써요. */
+html.mono.news:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
+html.mono.news:not(.custom-scroll)::-webkit-scrollbar{display:block;width:10px;height:10px}
+html.mono.news:not(.custom-scroll)::-webkit-scrollbar-thumb{background:var(--dim)}
+html.mono.news.custom-scroll body{padding-right:var(--ruler-space,0px)}   /* 눈금자 스크롤바가 지면을 가리지 않게 */
+html.mono.news body{background:#111 repeating-linear-gradient(45deg,#ffffff0a 0 2px,#0000 2px 6px);padding:20px 0}
+/* 복제본: 바깥 바탕은 테마의 “배경” 설정(theme.js가 뒤에 깔아요)이 보이게 비워요. */
+html.mono.news.frame-custom,html.mono.news.frame-custom body{background-color:transparent}
+html.mono.news :is(.frame,.vert),html.mono.news:not(.custom-scroll) .ruler{display:none}
+
+/* 제호 줄: 신문지의 윗부분 */
+html.mono.news[data-nav] .nav{position:relative;inset:auto;z-index:21;display:flex;flex-flow:row wrap;align-items:center;gap:8px 24px;width:min(1240px,calc(100% - 40px));max-height:none;overflow:visible;margin:0 auto;padding:18px 48px 0;background:var(--bg);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.mono.news[data-nav] .nav>.logo{display:block;flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 40px/1.35 'Noto Serif KR',serif;letter-spacing:-.02em}
+html.mono.news[data-nav] .nav>.nav-fab{display:none}
+html.mono.news[data-nav] .nav>nav{display:flex;order:1;flex:1 1 auto;flex-flow:row wrap;justify-content:flex-end;gap:4px;width:auto;margin:0;padding:0;overflow:visible;border:0}
+html.mono.news[data-nav] .nav nav :is(a,.nav-group-btn){position:static;display:inline-flex;flex-direction:row;width:auto;min-height:0;min-width:0;padding:5px 14px;border:1.5px solid #0000;border-radius:50%;font:600 13px/1.5 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0;color:var(--ink);text-shadow:none}
+html.mono.news[data-nav] .nav nav .nl{display:inline!important;color:inherit;opacity:1}   /* 공통 CSS가 메뉴 글자(span)를 흐리게 만드는 것을 되돌려요 */
+html.mono.news .nav .site-account :is(a,button){color:var(--ink)}
+html.mono.news[data-nav] .nav nav :is(a,.nav-group-btn):hover{border-color:var(--dim)}
+html.mono.news[data-nav] .nav nav :is(a,.nav-group-btn).cur{border-color:var(--ink);rotate:-3deg}
+html.mono.news[data-nav] .nav .nav-group{position:relative}
+html.mono.news[data-nav] .nav .nav-sub{position:absolute;inset:100% 0 auto auto;width:max-content;max-width:min(280px,calc(100vw - 40px));margin:8px 0 0;padding:6px 0;background:var(--pbg);border:1px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+html.mono.news[data-nav] .nav .nav-sub a{border-radius:0;padding:7px 16px;white-space:nowrap}
+html.mono.news[data-nav] .nav .nav-sub a.cur{rotate:none;background:var(--pt);color:var(--pbg)}
+/* 날짜줄: data-date는 site.js가 넣어요 */
+html.mono.news[data-nav] .nav::after{content:attr(data-date);order:2;flex:1 0 100%;padding:4px 0;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);font:400 12px/1.6 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0}
+html.mono.news[data-nav] .nav>.site-account{display:flex;order:3;position:absolute;right:48px;bottom:5px;flex:none;margin:0;padding:0;border:0;gap:12px;align-items:center}
+html.mono.news .site-account :is(a,button){padding:0}
+
+/* 신문지의 아랫부분: 모든 하위 화면의 바깥 틀. 좌우 안쪽 여백은 MONO와 같아요. */
+html.mono.news main.wrap{width:min(1240px,calc(100% - 40px));max-width:1240px;min-height:calc(100vh - 170px);margin:0 auto;padding:30px 48px 60px;background:var(--bg)}
+
+/* 메인 */
+html.mono.news .home-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,220px);grid-template-areas:'intro music date' 'intro banner date' 'recent recent recent';grid-template-rows:auto 1fr auto;align-content:start;column-gap:0}
+html.mono.news .w{min-width:0;display:flex;flex-direction:column}
+html.mono.news .w-intro{grid-area:intro;padding-right:18px;border-right:1px solid var(--ink)}
+html.mono.news .w-music{grid-area:music;padding:0 18px 12px}
+html.mono.news .w-banner{grid-area:banner;margin:0 18px;border-top:3px double var(--ink);padding-top:12px}
+html.mono.news .w-date{grid-area:date;padding-left:18px;border-left:1px solid var(--ink)}
+html.mono.news .w-recent{grid-area:recent;margin-top:18px;padding-top:12px;border-top:3px double var(--ink)}
+html.mono.news .w-title{margin:0 0 10px;padding-bottom:3px;border-bottom:1px solid var(--ink);font:900 14px/1.6 'Noto Serif KR',serif;letter-spacing:0}
+html.mono.news .w-body{flex:1}
+html.mono.news .w-intro .w-body{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+html.mono.news .face{align-self:stretch;display:grid;place-items:center;height:150px;margin:0;background:var(--pt);color:var(--bg);font:900 68px 'Noto Serif KR',serif}
+html.mono.news .home-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* 제호에 이미 있어 화면에서는 감춰요 */
+html.mono.news .lead{font:700 19px/1.55 'Noto Serif KR',serif;color:var(--ink)}
+html.mono.news .w-intro .go{border:0;border-bottom:1px solid var(--ink);padding:0 0 2px;background:none}
+html.mono.news .w-date .w-body{display:flex;flex-direction:column;justify-content:center;text-align:center}
+html.mono.news .today-day{font:900 110px/1.15 'Noto Serif KR',serif}
+html.mono.news .song,html.mono.news .r-label{font-family:'Noto Serif KR',serif;font-weight:700}
+html.mono.news .ctl .play{border-radius:50%}
+
+@media (max-width:900px){
+  html.mono.news .home-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:'intro' 'recent' 'music' 'date' 'banner';grid-template-rows:none}
+  html.mono.news .home-grid .w{margin:0 0 18px;padding:0 0 14px;border:0;border-bottom:3px double var(--ink)}
+  html.mono.news .today-day{font-size:76px}
+}
+@media (max-width:640px){
+  html.mono.news body{padding:10px 0}
+  html.mono.news[data-nav] .nav{width:calc(100% - 20px);justify-content:center;padding:12px 16px 0}
+  html.mono.news[data-nav] .nav>.logo{font-size:30px;text-align:center;flex:1 0 100%}
+  html.mono.news[data-nav] .nav>nav{justify-content:center;flex:1 0 100%}
+  html.mono.news[data-nav] .nav nav :is(a,.nav-group-btn){padding:3px 9px;font-size:12px}
+  html.mono.news[data-nav] .nav>.site-account{right:16px}
+  html.mono.news[data-nav] .nav .nav-group{position:static}
+  html.mono.news[data-nav] .nav .nav-sub{inset:100% auto auto 50%;translate:-50% 0}
+  html.mono.news main.wrap{width:calc(100% - 20px);padding:20px 16px 90px}
+}

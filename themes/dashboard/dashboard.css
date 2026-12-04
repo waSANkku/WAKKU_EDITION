@@ -1,0 +1,505 @@
+/* Dashboard Home Theme — 흑백 모노톤. 사이드바 + 큰 시계 + 3행 2열 카드 */
+:root {
+  --dash-white: #ffffff;
+  --dash-bg: #f2f1ed;
+  --dash-light: #e5e3dc;
+  --dash-pale: #111111;       /* 강조색 (사이트 색이 덮어써요) */
+  --dash-pale-dark: #111111;
+  --dash-dark: #111111;       /* 글자색 */
+  --dash-dark-l: #6f6d67;
+  --dash-navy: #333330;
+  --dash-font: 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', sans-serif;
+  --dash-mono: 'Archivo', 'Pretendard Variable', sans-serif;   /* 시계·날짜 숫자 */
+  --dash-radius: 14px;
+}
+
+body.dash-home.dash-home {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--dash-bg);
+  color: var(--dash-dark);
+  font-family: var(--dash-font);
+  font-weight: 400;
+  word-break: keep-all;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 20px;
+  box-sizing: border-box;
+}
+
+body.dash-home > header.nav.dash-hidden-nav { display: none !important; }
+
+body.dash-home > main.dash-stage {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.dash-frame {
+  position: relative;
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: var(--dash-side-w, 196px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* 카드 색: 톤·팔레트 설정은 아래 변수만 바꿔요 */
+.dash-frame [data-card] {
+  --c-bg: var(--dash-white);
+  --c-ink: var(--dash-dark);
+  --c-accent: var(--dash-pale);
+  --c-on-accent: #ffffff;
+  --c-muted: color-mix(in srgb, var(--c-ink) 62%, var(--c-bg));
+  --c-line: color-mix(in srgb, var(--c-ink) 11%, transparent);
+  --c-sunk: color-mix(in srgb, var(--c-ink) 6%, transparent);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
+  border-radius: var(--dash-radius);
+  box-sizing: border-box;
+}
+
+.dash-frame :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Sidebar */
+.leftside-menu {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 22px 12px;
+}
+
+.avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 8px;
+}
+
+.dash-frame .avatar .icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--c-accent);
+  display: grid;
+  place-items: center;
+}
+
+.avatar .icon p {
+  margin: 0;
+  font: 800 1.35rem/1 var(--dash-mono);
+  color: var(--c-on-accent);
+}
+
+.avatar .logo-text {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.leftside-menu .menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leftside-menu .menu li a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-muted);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.leftside-menu .menu li a:hover { background: var(--c-sunk); color: var(--c-ink); }
+
+.leftside-menu .menu li.active a {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 700;
+}
+
+/* Cards */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: minmax(218px, auto) minmax(184px, auto) minmax(244px, auto);
+  gap: 12px;
+}
+
+.item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.one   { grid-area: 1 / 1; }
+.four  { grid-area: 1 / 2; }
+.three { grid-area: 2 / 1; }
+.two   { grid-area: 2 / 2; }
+.five  { grid-area: 3 / 1; }
+.six   { grid-area: 3 / 2; }
+
+body.dash-home .item :is(h1, h2) {
+  margin: 0;
+  color: var(--c-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+.card-kicker,
+.card-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 1: 시계 — 화면의 주인공 */
+.dash-frame .one {
+  --c-bg: var(--dash-pale);
+  --c-ink: #ffffff;
+  --c-accent: #ffffff;
+  --c-on-accent: #111111;
+  container-type: inline-size;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 24px 28px 22px;
+}
+
+.one .time {
+  font-family: var(--dash-mono);
+  font-size: min(7.5rem, 24cqi);
+  font-weight: 800;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+
+.one .time[data-dash-seconds="1"] { font-size: min(5.5rem, 16cqi); }
+
+body.dash-home .one .greeting h1 {
+  font: 700 1.125rem/1.4 var(--dash-font);
+  letter-spacing: 0;
+}
+
+.one .greeting p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+
+/* 4: 날짜 */
+.four {
+  container-type: inline-size;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cal-date {
+  font-family: var(--dash-mono);
+  font-size: min(3.5rem, 16cqi);
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1.05;
+}
+
+.cal-sub {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* 2: 음악 */
+.two { justify-content: space-between; gap: 8px; }
+
+.music-info { display: flex; flex-direction: column; min-width: 0; }
+
+.song-name,
+.artist-name {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-name { font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+.artist-name { font-size: 0.8rem; color: var(--c-muted); }
+
+.progress-row { order: 1; display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+
+.time--current,
+.time--total {
+  min-width: 28px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-muted);
+}
+.time--total { text-align: right; }
+
+.progress-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--c-line);
+  overflow: hidden;
+}
+
+.progress-bar .fill {
+  width: 0;
+  height: 100%;
+  background: var(--c-accent);
+  transition: width 0.25s linear;
+}
+
+.music-controls { display: flex; justify-content: center; align-items: center; gap: 14px; }
+
+.music-controls button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-ink);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.music-controls button:hover { background: var(--c-sunk); }
+
+/* 사이트 글자색 설정(theme.js)보다 재생 버튼 색이 우선 */
+body.dash-home .dash-frame [data-card] .music-controls button.play-btn {
+  width: 40px;
+  height: 40px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+.music-controls button.play-btn:hover { opacity: 0.82; }
+
+/* 3: 인트로 */
+.dash-frame .three { --c-bg: var(--dash-light); justify-content: center; }
+
+.intro-widget { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+body.dash-home .intro-widget h2 {
+  font: 800 1.9rem/1.2 var(--dash-font);
+  letter-spacing: -0.02em;
+}
+
+.intro-widget p { margin: 0; max-width: 42ch; font-size: 0.9rem; line-height: 1.6; }
+
+.dash-pill-link {
+  margin-top: 6px;
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.dash-pill-link:hover { opacity: 0.82; }
+
+/* 5: 최근 글 */
+.five { gap: 8px; }
+
+.recent-list { display: flex; flex-direction: column; overflow: hidden; }
+
+.recent-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-ink);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.recent-row:last-child { border-bottom: 0; }
+.recent-row:hover .r-label { text-decoration: underline; text-underline-offset: 3px; }
+
+.recent-row .r-board {
+  min-width: 44px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--c-sunk);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.recent-row .r-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.recent-row time { font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--c-muted); }
+
+/* 6: 배너 */
+.six { gap: 12px; }
+
+.six-head { display: flex; align-items: center; justify-content: space-between; }
+
+.reminder-more {
+  width: 30px;
+  height: 30px;
+  margin: -5px -6px -5px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-accent);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.reminder-more:hover { background: var(--c-sunk); }
+
+.dash-banner-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.dash-banner-grid a {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border-radius: 8px;
+  background: var(--c-sunk);
+  overflow: hidden;
+  line-height: 0;
+}
+.dash-banner-grid a:hover { opacity: 0.8; }
+
+.dash-banner-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56px;
+  object-fit: contain;
+}
+
+.dash-muted,
+.dash-muted-light { grid-column: 1 / -1; margin: 0; font-size: 0.82rem; color: var(--c-muted, var(--dash-dark-l)); }
+
+/* Per-card tone overrides (from Grid Settings) */
+.dash-frame [data-card]:is([data-tone="white"], [data-tone="gray"]) {
+  --c-ink: var(--dash-dark);
+  --c-accent: var(--dash-pale);
+  --c-on-accent: #ffffff;
+}
+.dash-frame [data-card][data-tone="white"] { --c-bg: var(--dash-white); }
+.dash-frame [data-card][data-tone="gray"] { --c-bg: var(--dash-light); }
+.dash-frame [data-card][data-tone="black"] {
+  --c-bg: #111111;   /* 글자색 변수를 바꿔도 블랙 톤은 검정 */
+  --c-ink: #ffffff;
+  --c-accent: #ffffff;
+  --c-on-accent: #111111;
+}
+/* 사이트 글자색 설정(theme.js)보다 카드 색이 우선 */
+.dash-frame [data-card] :is(.card-kicker, .cal-date) { color: var(--c-ink) !important; }
+body.dash-home .dash-frame [data-card] .music-controls button:not(.play-btn) { color: var(--c-ink); }
+
+.item.dash-card-hidden { display: none !important; }
+.dash-frame > .leftside-menu.dash-card-hidden { display: none; }
+.dash-frame:has(> .leftside-menu.dash-card-hidden) { grid-template-columns: minmax(0, 1fr); }
+.dash-frame > .ct-dashboard-overlay { position: absolute; overflow: visible; pointer-events: none; }
+.ct-dashboard-overlay .ly { pointer-events: auto; }
+.dash-studio-edit [data-card] { cursor: move; }
+.dash-studio-edit [data-card] * { cursor: inherit; }
+.dash-frame .dash-card-selected { outline: 2px solid #ff3b7a; outline-offset: -2px; z-index: 3; }
+[data-dash-id].dash-element-hidden { display: none !important; }
+span[data-dash-id].dash-positioned { display: inline-block; }
+
+/* 요소별 글자색 */
+.dash-custom-ink :is(a, .r-board, time, button) { color: var(--dash-element-ink) !important; }
+body.dash-home .dash-frame [data-card] .dash-custom-ink button.play-btn,
+body.dash-home .dash-frame .dash-pill-link.dash-custom-ink { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+
+/* 카드별 팔레트 */
+.dash-frame [data-card].dash-palette-background { --c-bg: var(--dash-palette-background) !important; }
+.dash-frame [data-card].dash-palette-ink { --c-ink: var(--dash-palette-ink) !important; }
+.dash-frame [data-card].dash-palette-accent { --c-accent: var(--dash-palette-accent) !important; border-color: var(--dash-palette-accent); }
+
+/* Footer */
+.dash-footer { font-size: 0.72rem; color: var(--dash-dark-l); }
+.dash-footer p { margin: 0; }
+
+/* Dialog styling */
+.dash-dialog {
+  width: calc(100vw - 32px);
+  max-width: 520px;
+  padding: 22px;
+  border: 1px solid var(--dash-light);
+  border-radius: var(--dash-radius);
+  background: var(--dash-white);
+  color: var(--dash-dark);
+}
+.dash-dialog { margin: auto; max-height: calc(100dvh - 32px); box-sizing: border-box; font-size: 0.875rem; }
+.dash-dialog::backdrop { background: rgba(17, 17, 17, 0.4); }
+.dash-dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+body.dash-home .dash-dialog h2 { font: 800 1.15rem/1.4 var(--dash-font); letter-spacing: 0; }
+.dash-dialog h2 span { font-size: 0.8rem; font-weight: 500; color: var(--dash-dark-l); }
+.dash-dialog :is(button, input) { font: inherit; color: inherit; border: 1px solid var(--dash-light); border-radius: 8px; background: var(--dash-white); }
+.dash-dialog button { padding: 5px 12px; cursor: pointer; }
+.dash-dialog .banner-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.dash-dialog .banner-entry a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.dash-dialog .banner-entry img { width: 100%; height: auto; border-radius: 8px; }
+.dash-dialog .hud-form { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--dash-light); }
+.dash-dialog .hud-form[hidden] { display: none; }
+.dash-dialog .hud-form h3 { font-size: 0.9rem; }
+.dash-dialog .hud-form label { display: grid; gap: 4px; }
+.dash-dialog .hud-form input { padding: 7px 10px; }
+.dash-dialog .hud-form button[type="submit"] { justify-self: start; background: var(--dash-pale); border-color: var(--dash-pale); color: #ffffff; }
+
+/* Responsive — 740px는 dashboard.js의 모바일 위치 기준과 같아야 해요 */
+@media (max-width: 740px) {
+  body.dash-home.dash-home { justify-content: flex-start; padding: 12px; }
+  .dash-frame { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .leftside-menu { gap: 14px; padding: 14px 10px 10px; }
+  .avatar { flex-direction: row; align-items: center; }
+  .dash-frame .avatar .icon { width: 42px; height: 42px; border-radius: 13px; }
+  .leftside-menu .menu ul { flex-direction: row; flex-wrap: wrap; }
+  .leftside-menu .menu li a { padding: 7px 12px; }
+  .main-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 10px; }
+  .item { grid-area: auto; }
+  .one   { order: 1; min-height: 180px; }
+  .four  { order: 2; min-height: 120px; }
+  .four .cal-date { font-size: 12cqi; }
+  .two   { order: 3; min-height: 170px; }
+  .three { order: 4; min-height: 170px; }
+  .five  { order: 5; }
+  .six   { order: 6; min-height: 130px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-frame * { transition: none !important; }
+}

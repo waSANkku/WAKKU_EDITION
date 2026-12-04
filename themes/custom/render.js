@@ -6,14 +6,16 @@
   const root = window.WakkuRoot || new URL('../../', location.href);
   const ver = document.currentScript ? new URL(document.currentScript.src).search : '';   // page.php가 붙여 준 ?v=수정시각을 같이 써서 옛 캐시를 피해요
   const stage = document.getElementById('ct-stage');
+  const overlay = stage.classList.contains('ct-dashboard-overlay');
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const nodes = new Map();
   let data = null, opts = {}, module = '', sel = null, multi = new Set(), recent = null, dragging = false;
   const timers = [];
-  const mobile = () => innerWidth < 700;
+  const dashboard = () => !overlay && data?.layout === 'dashboard';
+  const mobile = () => overlay || dashboard() ? matchMedia('(max-width: 740px)').matches : innerWidth < 700;
   const view = () => mobile() ? 'm' : 'd';
   const posOf = L => mobile() && L.mobileIndependent && L.m ? L.m : L.d;
-  const scale = () => innerWidth / (mobile() ? 390 : 1280);   // 글자 크기 기준 폭: PC 1280 / 모바일 390
+  const scale = () => dashboard() ? stage.clientWidth / (mobile() ? 390 : 1130) : innerWidth / (mobile() ? 390 : 1280);
   // 모바일 글자 크기: 따로 정했으면 그 값, 아니면 큰 글자만 40%로 줄여요(24px 아래로는 안 줄임).
   const sizeOf = L => !mobile() ? L.size : L.ms || (L.size <= 24 ? L.size : Math.max(24, Math.round(L.size * .4)));
   const r2 = v => Math.round(v * 100) / 100;
@@ -31,7 +33,7 @@
   }
   function textStyle(n, L) {
     Object.assign(n.style, { fontSize: sizeOf(L) * scale() + 'px', fontWeight: L.weight, textAlign: L.align, letterSpacing: L.spacing / 100 + 'em',
-      lineHeight: L.lh / 100, fontStyle: L.italic ? 'italic' : '', color: L.color || '', textShadow: L.glow ? `0 0 8px ${L.glow},0 0 22px ${L.glow}` : '',
+      lineHeight: L.lh / 100, fontStyle: L.italic ? 'italic' : '', color: L.color || (dashboard() ? 'var(--ct-card-ink, var(--ink))' : ''), textShadow: L.glow ? `0 0 8px ${L.glow},0 0 22px ${L.glow}` : '',
       background: L.bgc || '', padding: L.bgc ? '.3em .55em' : '', fontFamily: L.font ? `'${L.font}','Pretendard Variable',sans-serif` : '' });
     if (L.font && L.font !== 'Pretendard Variable' && !document.querySelector(`link[data-nt-font="${L.font}"]`)) {
       const l = mk('link'); l.rel = 'stylesheet'; l.dataset.ntFont = L.font;
@@ -122,32 +124,53 @@
   }
   // 음악 미니: 사이트 플레이어(껍데기)를 같이 써요. 스튜디오 미리보기에는 플레이어가 없어서 모양만 보여요.
   function fillMusic(box, L) {
-    const M = (() => { try { return window.parent !== window && window.parent.WakkuMusic || window.WakkuMusic; } catch { return window.WakkuMusic; } })();
+    const player = () => { try { return window.parent !== window && window.parent.WakkuMusic || window.WakkuMusic; } catch { return window.WakkuMusic; } };
+    const layout = L.musicLayout === 'dashboard' || L.musicLayout === 'vertical' ? L.musicLayout : '';
     const art = mk('div', 'ms-art'), tt = mk('b'), ar = mk('small'), txt = mk('div', 'ms-t');
     txt.append(tt, ar);
     const b = (t, title, fn) => Object.assign(mk('button'), { type: 'button', textContent: t, title, onclick: e => { e.stopPropagation(); fn(); } });
-    const play = b('▶︎', '재생/일시정지', () => M?.toggle());
-    box.append(art, txt, b('⏮︎', '이전 곡', () => M?.prev()), play, b('⏭︎', '다음 곡', () => M?.next()));
+    const play = b('▶︎', '재생/일시정지', () => player()?.toggle());
+    const prev = b('⏮︎', '이전 곡', () => player()?.prev()), next = b('⏭︎', '다음 곡', () => player()?.next());
+    let elapsed, duration, meter;
+    if (layout) {
+      box.classList.add('ms-layout-' + layout);
+      elapsed = mk('span'); duration = mk('span'); meter = mk('progress');
+      meter.max = 1; meter.setAttribute('aria-label', '재생 진행률');
+      const progress = mk('div', 'ms-progress'); progress.append(elapsed, meter, duration);
+      const controls = mk('div', 'ms-controls'); controls.append(prev, play, next);
+      if (layout === 'dashboard') box.append(Object.assign(mk('div', 'ms-kicker'), { textContent: 'NOW PLAYING' }), progress, txt, controls);
+      else box.append(art, txt, progress, controls);
+    } else box.append(art, txt, prev, play, next);
     const paint = () => {
+      const M = player();
       const n = M?.now();
       tt.textContent = n?.has ? n.title : M ? '재생할 곡이 없어요' : '음악 미니 (사이트에서 재생돼요)'; ar.textContent = n?.artist || '';
       art.style.backgroundImage = n?.art ? `url("${n.art}")` : ''; play.textContent = n?.playing ? '❚❚' : '▶︎'; box.classList.toggle('on', !!n?.playing);
+      if (meter) {
+        elapsed.textContent = n?.elapsedLabel || '0:00'; duration.textContent = n?.durationLabel || '--:--';
+        meter.value = n?.progress || 0;
+      }
     };
     paint(); timers.push(setInterval(paint, 700));
   }
   // 그룹: 배경(색·그라데이션·이미지) + 모양. 자식은 이 상자(.ly-group) 안에 absolute로 들어가요. 높이는 너비×ar%.
   function styleGroup(g, L) {
     const k = scale(), s = g.style, mix = (c, a) => `color-mix(in srgb,${c} ${a}%,transparent)`, a = L.ga ?? 100;
-    s.aspectRatio = `100 / ${L.ar || 60}`;
+    s.aspectRatio = `100 / ${posOf(L).ar || L.ar || 60}`;
     if (L.gs) g.classList.add('gs-' + L.gs);
     const paint = [];
     const img = L.gimg ? `url("${new URL(L.gimg, root)}") center/${L.gfit === 'contain' ? 'contain' : 'cover'} no-repeat` : '';
-    const col = L.gc ? (L.gc2 ? `linear-gradient(${L.gang ?? 135}deg,${mix(L.gc, a)},${mix(L.gc2, a)})` : `linear-gradient(${mix(L.gc, a)},${mix(L.gc, a)})`) : '';
+    const tokenBg = L.gs === 'accent' ? 'var(--pt,#111111)' : L.gs === 'surface' ? 'var(--pbg,#ffffff)' : L.gs === 'muted' ? 'color-mix(in srgb,var(--pt2,#555555) 16%,var(--bg,#f2f1ed))' : '';
+    const baseCol = L.gc || tokenBg;
+    const col = baseCol ? (L.gc && L.gc2 ? `linear-gradient(${L.gang ?? 135}deg,${mix(L.gc, a)},${mix(L.gc2, a)})` : `linear-gradient(${mix(baseCol, a)},${mix(baseCol, a)})`) : '';
     if (L.gs === 'polaroid') { if (img) paint.push(img + ' content-box'); paint.push((col || 'linear-gradient(#fafafa,#fafafa)') + ' padding-box'); }
     else { if (img) paint.push(img); if (col) paint.push(col); }
     if (paint.length) s.background = paint.join(',');
     if (L.rad) s.borderRadius = L.rad * k + 'px';
-    if (L.bw && L.bc) s.border = `${Math.max(1, L.bw * k)}px solid ${L.bc}`;
+    const borderCol = L.bc || (L.gs === 'accent' ? 'var(--pt,#111111)' : ['surface', 'muted'].includes(L.gs) ? 'var(--line,rgba(17,17,17,.14))' : '');
+    if (L.bw && borderCol) s.border = `${Math.max(1, L.bw * k)}px solid ${borderCol}`;
+    if (L.gs === 'accent') s.color = 'var(--pbg,#ffffff)';
+    else if (L.gs === 'surface') s.color = 'var(--pnk,var(--ink,#111111))';
     const shadows = [];
     if (L.shd) shadows.push(`0 ${L.shd * k * .4}px ${L.shd * k}px ${mix(L.shc || '#000000', 55)}`);
     if (shadows.length) s.boxShadow = shadows.join(',');
@@ -227,6 +250,7 @@
     Object.assign(controls.children[0].style, { left: b.right - 6 + 'px', top: b.bottom - 6 + 'px' });
     Object.assign(controls.children[1].style, { left: b.left + b.width / 2 - 6 + 'px', top: b.top - 30 + 'px' });
   }
+  addEventListener('scroll', () => { if (controls) positionControls(nodes.get(sel)); }, { passive: true });
   // 선택은 sel(대표) + multi(Shift+클릭으로 모은 전체). 손잡이·설정창은 대표 하나일 때만 써요.
   function select(id, add) {
     if (add && id) {
@@ -305,9 +329,10 @@
     timers.splice(0).forEach(clearInterval);
     stage.replaceChildren(); nodes.clear();
     stage.classList.toggle('ct-edit', !!o.edit);
+    document.documentElement.classList.toggle('ct-dashboard', dashboard());
     document.body.classList.toggle('ct-nonav', d.nav === false);
     document.body.classList.toggle('ct-banner-element', !!d.bannerElement || d.layers.some(L => L.kind === 'banner'));
-    if (d.bannerElement && !d.layers.some(L => L.kind === 'banner' && !L.hidden)) document.getElementById('banner-panel')?.close();
+    if (!overlay && d.bannerElement && !d.layers.some(L => L.kind === 'banner' && !L.hidden)) document.getElementById('banner-panel')?.close();
     // 그룹은 안쪽에 자식을 재귀로 붙여요. 부모가 없거나 그룹이 아니면 맨 위(무대)에 둬요. 숨긴 그룹은 자식까지 숨겨요.
     const gids = new Set(d.layers.filter(x => x.type === 'group').map(x => x.id));
     const mount = (L, i, host) => {
@@ -328,8 +353,10 @@
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data) render(data, opts); }, 150); });
 
   window.NHRender = { render, select, module: () => module, openBanner: id => { const L = data?.layers.find(x => x.id === id); if (L) window.WakkuBannerOpen?.(nodes.get(id)?.querySelector('.ly-banner'), L.banner); }, refreshRecent: () => { recent = null; if (data) render(data, opts); } };
-  if (window.WakkuStudioDraft || new URLSearchParams(location.search).has('edit')) return;   // 스튜디오가 직접 그려요
+  const params = new URLSearchParams(location.search);
+  if (window.WakkuStudioDraft || params.has('edit') || (overlay && params.has('studio'))) return;   // 스튜디오가 직접 그려요
   const boot = window.WakkuBoot?.theme;
-  if (boot) render(boot);
-  else fetch(new URL('api/index.php?r=site', root), { credentials: 'same-origin' }).then(r => r.json()).then(out => { if (out.data?.theme) render(out.data.theme); }).catch(() => {});
+  const renderSaved = theme => { if (theme && (!overlay || theme.dashboard)) render(theme); };
+  if (boot || (overlay && window.WakkuBoot)) renderSaved(boot);
+  else fetch(new URL('api/index.php?r=site', root), { credentials: 'same-origin' }).then(r => r.json()).then(out => renderSaved(out.data?.theme)).catch(() => {});
 })();
