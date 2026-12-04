@@ -20,7 +20,11 @@
   const now = new Date(), pad = n => String(n).padStart(2, '0');
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   $('today-month').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
-  $('today-day').textContent = pad(now.getDate());   // 시안처럼 두 자리(05)
+  // 날짜 숫자: 기본은 시안처럼 두 자리(05). 테마 스튜디오 “날짜 형식”을 고르면 그 형식이에요.
+  const DATE_FMT = { d: () => String(now.getDate()), dd: () => pad(now.getDate()), md: () => `${pad(now.getMonth() + 1)}.${pad(now.getDate())}`,
+    ko: () => `${now.getMonth() + 1}월 ${now.getDate()}일`, short: () => `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}` };
+  const renderDate = () => { const fmt = window.WakkuFrame?.element('date-today').fmt; $('today-day').textContent = (DATE_FMT[fmt] || DATE_FMT.dd)(); };
+  renderDate();
   // 틀 CSS가 쓰는 보조 표기: 월(두 자리)·영문 요일 (예: KEY VISUAL의 “12.05 FRI”)
   Object.assign($('today-day').dataset, { m: pad(now.getMonth() + 1), mon: 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[now.getMonth()], w: 'SUN MON TUE WED THU FRI SAT'.split(' ')[now.getDay()] });
   $('today-week').textContent = '일월화수목금토'[now.getDay()] + '요일';
@@ -67,7 +71,7 @@
       a.append(img); quick.append(a);
     }
   }
-  window.WakkuFrame.onApply = renderLists;
+  window.WakkuFrame.onApply = () => { renderDate(); renderLists(); };
 
   function renderBannerBox(data, user) {
     const notice = $('banner-notice'), body = data.banner_notice?.body || '';

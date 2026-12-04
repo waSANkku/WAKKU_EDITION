@@ -384,8 +384,17 @@ function moveCard(card, step) {
   const order = [...(grid.order || []).filter(id => ids.includes(id)), ...ids.filter(id => !(grid.order || []).includes(id))];
   const from = order.indexOf(card), to = from + step;
   if (from < 0 || to < 0 || to >= order.length) return;
+  const other = order[to];
   [order[from], order[to]] = [order[to], order[from]];
-  grid.order = order; push(); UI.list();
+  grid.order = order;
+  // 자유 배치(미리보기에서 카드를 끌어 옮긴 화면)는 격자 자리가 없어서, 두 카드의 위치·크기를 맞바꿔요.
+  for (const view of ['d', 'm']) {
+    const a = grid[card]?.free?.[view], b = grid[other]?.free?.[view];
+    if (!a || !b) continue;
+    grid[card] = { ...grid[card], free: { ...grid[card].free, [view]: { ...b, z: a.z } } };
+    grid[other] = { ...grid[other], free: { ...grid[other].free, [view]: { ...a, z: b.z } } };
+  }
+  push(); UI.list(); UI.props();
 }
 function dashboardProps(layer) {
   const { id, name, element, kind } = layer, view = S.view;
@@ -406,7 +415,9 @@ function dashboardProps(layer) {
     if (kind === 'link') fields.push(row('이동할 곳', textIn(() => get('link')() || '', set('link'), { maxLength: 500, placeholder: '기본 인트로 페이지' })));
     if (kind === 'clock') fields.push(row('형식', pick([['', '기본'], ['12', '12시간 (AM/PM)'], ['24', '24시간']], () => get('fmt')() || '', set('fmt'))),
       check('초 표시', get('sec'), set('sec')));
-    if (kind === 'date') fields.push(row('날짜 형식', pick([['', '기본'], ['short', '연.월.일'], ['ko', '한글 날짜']], () => get('fmt')() || '', set('fmt'))));
+    if (kind === 'date') fields.push(row('날짜 형식', pick(S.draft.frame
+      ? [['', '기본 (틀 디자인)'], ['d', '5'], ['dd', '05'], ['md', '12.05 (월.일)'], ['ko', '12월 5일'], ['short', '2026.12.05']]
+      : [['', '기본'], ['short', '연.월.일'], ['ko', '한글 날짜']], () => get('fmt')() || '', set('fmt'))));
     if (kind === 'recent' || kind === 'banners') {
       fields.push(row(kind === 'recent' ? '보일 글 수' : '보일 배너 수', ...range(() => get('rows')() || (kind === 'recent' ? 5 : 6), set('rows'), 1, kind === 'recent' ? 10 : 6)));
     }

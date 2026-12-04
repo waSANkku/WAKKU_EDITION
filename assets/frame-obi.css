@@ -40,7 +40,7 @@ html.mono.f-obi .nav .site-account :is(a,button):hover{padding-top:26px}
 html.mono.f-obi main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 100px);margin:34px auto 64px;padding:84px 44px 56px;background:var(--bg);border-top:10px solid var(--fa);box-shadow:0 26px 70px #0008}
 
 /* ===== 메인 ===== */
-html.mono.f-obi main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) minmax(0,.8fr);grid-template-rows:1fr auto auto auto;
+html.mono.f-obi main.wrap.home-grid{--free-extra:0px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) minmax(0,.8fr);grid-template-rows:1fr auto auto auto;
   grid-template-areas:". . ." "intro recent date" "intro recent music" "intro recent banner";column-gap:0;row-gap:0;
   width:100%;max-width:none;min-height:100vh;margin:0;padding:0 30px 0 0;background:none;border:0;box-shadow:none}
 /* 컬러 띠지: 아래 세 줄 전체 + 위쪽 접힘 그림자 + 오른쪽 위 OBI 표시 */

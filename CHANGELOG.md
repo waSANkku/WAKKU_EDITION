@@ -23,9 +23,11 @@
 - 사이트 “기본 글꼴”을 바꿔도 메인에서 요소마다 고른 글꼴은 유지돼요.
 - 배경 효과 “우주”가 MONO·틀 테마(메인·게시판)에서 나오지 않던 문제를 고쳤어요.
 - TRPG 게시판의 채운 배지(규칙 이름 등) 바탕이 포인트 색을 따라가요.
+- 복제본 카드 순서 바꾸기는 자유 배치(미리보기에서 카드를 끌어 옮긴 화면)에서도 두 카드의 위치·크기를 맞바꿔요. 새 틀을 자유 배치하면 화면보다 140px 길어져 늘 스크롤이 생기던 문제도 고쳤어요.
+- 새 틀의 “오늘 날짜 숫자” 요소에서 날짜 형식을 골라요(기본 / 5 / 05 / 12.05 / 12월 5일 / 2026.12.05).
 - 관리자 화면에 새 버전이 있으면 “새 업데이트가 있어요” 팝업이 떠요(릴리즈 페이지로 바로 가기, “나중에”는 그 버전을 다시 안 띄움). 업데이트 확인은 6시간마다, 실패하면 1시간 뒤 다시 해요.
 
-바뀐 파일: `page.php`, `admin/admin.css`, `admin/admin.js`, `admin/index.html`, `api/manage.php`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/theme.php`, `assets/bg.js`, `assets/dashboard.css`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/mono.css`, `assets/site.js`, `assets/theme.js`, `themes/dashboard/dashboard.js`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.js`
+바뀐 파일: `page.php`, `admin/admin.css`, `admin/admin.js`, `admin/index.html`, `api/manage.php`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/theme.php`, `assets/bg.js`, `assets/dashboard.css`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/mono.css`, `assets/site.js`, `assets/theme.js`, `themes/dashboard/dashboard.js`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`
 
 ## 1.0.5 — 2026-12-05
 

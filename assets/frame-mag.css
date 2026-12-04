@@ -35,7 +35,7 @@ html.mono.f-mag .nav .site-account :is(a,button){padding:0;background:none;borde
 html.mono.f-mag main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 230px);margin:170px auto 64px;padding:34px 44px 56px;background:var(--bg);border-top:4px solid var(--fa);box-shadow:0 26px 70px #0008}
 
 /* ===== 메인 ===== */
-html.mono.f-mag main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,270px);grid-template-rows:1fr auto auto 1fr auto;
+html.mono.f-mag main.wrap.home-grid{--free-extra:24px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) minmax(0,270px);grid-template-rows:1fr auto auto 1fr auto;
   grid-template-areas:". . recent" "date . recent" "intro . recent" ". . recent" "music music banner";align-items:start;column-gap:24px;row-gap:14px;
   width:100%;max-width:none;min-height:100vh;margin:0;padding:clamp(200px,19vw,236px) 28px 0;background:none;border:0;box-shadow:none}
 html.mono.f-mag .home-grid>.w{min-width:0;display:flex;flex-direction:column}

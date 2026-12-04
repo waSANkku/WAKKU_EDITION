@@ -202,7 +202,7 @@ function t_dashboard($grid): object
         $values = [
             'hidden' => ($element['hidden'] ?? false) === true,
             'link' => t_link($element['link'] ?? ''),
-            'fmt' => in_array($element['fmt'] ?? '', ['12', '24', 'short', 'ko'], true) ? $element['fmt'] : '',
+            'fmt' => in_array($element['fmt'] ?? '', ['12', '24', 'short', 'ko', 'd', 'dd', 'md'], true) ? $element['fmt'] : '',   // d·dd·md: 틀 테마의 오늘 날짜 숫자
             'sec' => ($element['sec'] ?? false) === true,
             'rows' => t_num($element['rows'] ?? null, 0, $id === 'banners-list' ? 6 : 10, 0),
             'board' => ($element['board'] ?? true) !== false,

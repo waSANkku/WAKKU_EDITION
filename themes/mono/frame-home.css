@@ -1,3 +1,5 @@
+/* 날짜 형식을 고르면(fmt-custom) 틀 CSS가 숫자 앞뒤에 붙이던 월·요일 표기를 빼고 고른 형식만 보여요. */
+.frame-home .today-day.fmt-custom::before,.frame-home .today-day.fmt-custom::after{content:none!important}
 /* 틀 장식 문구(.fd): 기본은 숨기고, 각 틀 CSS가 자기 것(.fd-k·.fd-j·.fd-o·.fd-s·.fd-g)만 켜요. */
 .frame-home .fd{display:none}
 .frame-home .fdeco{position:absolute;inset:0;pointer-events:none}

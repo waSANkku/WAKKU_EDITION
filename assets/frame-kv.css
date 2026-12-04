@@ -59,7 +59,7 @@ html.mono.f-kv main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% 
   background:var(--bg);border-top:3px solid var(--fa);box-shadow:0 30px 80px #0009}
 
 /* ===== 메인 ===== */
-html.mono.f-kv main.wrap.home-grid{--ink:#fff;--dim:#ffffffa6;--line:#ffffff2b;color:#fff;
+html.mono.f-kv main.wrap.home-grid{--free-extra:34px;--ink:#fff;--dim:#ffffffa6;--line:#ffffff2b;color:#fff;
   display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.62fr);grid-template-rows:1fr auto auto;
   grid-template-areas:". . ." "intro recent music" "banner banner date";align-items:end;column-gap:0;row-gap:0;
   width:100%;max-width:none;min-height:100vh;margin:0;padding:112px 40px 34px;background:none;border:0;box-shadow:none}

@@ -12,7 +12,7 @@ window.WakkuFrameElements = {
   'recent-label':  { card: 'recent', name: '최근 글 카드 제목', selector: '[data-card="recent"] .w-title', kind: 'text', fixed: true },
   'recent-feed':   { card: 'recent', name: '최근 글 목록', selector: '#home-recent', kind: 'recent' },
   'date-label':    { card: 'date', name: '오늘 카드 제목', selector: '[data-card="date"] .w-title', kind: 'text', fixed: true },
-  'date-today':    { card: 'date', name: '오늘 날짜 숫자', selector: '#today-day', kind: 'plain' },
+  'date-today':    { card: 'date', name: '오늘 날짜 숫자', selector: '#today-day', kind: 'date' },
   'date-events':   { card: 'date', name: '오늘 일정', selector: '#today-events', kind: 'plain' },
   'banners-label': { card: 'banners', name: '배너 카드 제목', selector: '[data-card="banners"] .w-title', kind: 'text', fixed: true },
   'banners-list':  { card: 'banners', name: '배너 목록', selector: '#home-banners', kind: 'banners' },

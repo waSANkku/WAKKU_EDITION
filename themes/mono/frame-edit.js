@@ -54,7 +54,9 @@
       freePlace(node, { x: 2, y: bottom + 20, w: view() === 'm' ? 96 : 40, h: 220, z: 1 });
       bottom += 240;
     }
-    grid.style.height = bottom + 140 + 'px';
+    // 맨 아래 카드 밑 여유: 틀 CSS의 --free-extra(없으면 140px, DESKTOP 독 자리). 너무 크면 화면이 늘 넘쳐 스크롤이 생겨요.
+    const extra = parseFloat(getComputedStyle(grid).getPropertyValue('--free-extra'));
+    grid.style.height = bottom + (Number.isFinite(extra) ? extra : 140) + 'px';
   }
   function applyCard(node, value) {
     node.classList.toggle('card-hidden', value.hidden === true);
@@ -87,6 +89,7 @@
       try { if (value.link) link = new URL(value.link, root); } catch { /* 입력 중에는 원래 링크를 둬요. */ }
       node.setAttribute('href', link && /^https?:$/.test(link.protocol) ? link.href : href);
     }
+    if (kind === 'date') node.classList.toggle('fmt-custom', !!value.fmt);   // 형식을 고르면 틀의 덧붙임 표기(월·요일)는 빼요
     if (!fixed) place(node, value[view()] || defaultPos);   // 타이틀 바는 창에 고정이에요
     node.classList.toggle('positioned', !!node.style.translate || !!node.style.rotate || !!node.style.width);
   }

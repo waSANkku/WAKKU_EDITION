@@ -33,7 +33,7 @@ html.mono.f-grid main.wrap{position:relative;z-index:1;width:min(1120px,calc(100
 html.mono.f-grid main.wrap:not(.home-grid)::after{content:"+";position:absolute;right:-20px;bottom:-24px;font:400 14px/1 var(--gr-mono);color:var(--fa)}
 
 /* ===== 메인: 4열 헤어라인 그리드 ===== */
-html.mono.f-grid main.wrap.home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(180px,1fr) auto auto;
+html.mono.f-grid main.wrap.home-grid{--free-extra:0px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(180px,1fr) auto auto;
   grid-template-areas:"intro intro . ." ". . . ." "recent recent date music" "recent recent date banner";gap:0;counter-reset:gc;
   width:100%;max-width:none;min-height:100vh;margin:0;padding:52px 0 0;outline:0;box-shadow:none;
   background:linear-gradient(to right,var(--gl) 1px,#0000 1px) 0 0/25% 100%,linear-gradient(var(--gl),var(--gl)) 0 calc(100% - 0px)/100% 0 no-repeat}

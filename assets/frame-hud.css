@@ -43,7 +43,7 @@ html.mono.f-hud main.wrap:not(.home-grid)::before{content:"";position:absolute;t
 @media (max-width:1460px) and (min-width:741px){html.mono.f-hud main.wrap:not(.home-grid)>.head{padding-right:150px}}
 
 /* ===== 메인 ===== */
-html.mono.f-hud main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:". ." "intro recent" "music banner";
+html.mono.f-hud main.wrap.home-grid{--free-extra:74px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:". ." "intro recent" "music banner";
   align-items:end;column-gap:26px;row-gap:16px;width:100%;max-width:none;min-height:100vh;margin:0;padding:120px 36px 74px;background:none;clip-path:none;box-shadow:none;color:#fff}
 html.mono.f-hud .home-grid>.w{min-width:0;display:flex;flex-direction:column}
 html.mono.f-hud .home-grid .w-title{margin:0 0 9px;font:700 10px/1 var(--hd-mono);letter-spacing:.14em;color:var(--fa)!important;-webkit-text-fill-color:currentColor}
