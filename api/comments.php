@@ -85,20 +85,52 @@ function route_comment_save(): void
     if (($in['website'] ?? '') !== '') { fail('자동 작성 요청은 등록할 수 없어요.'); }
     list($image, $mime) = activity_upload();
     $secret = activity_secret($in);
-    $nick = trim($in['nick'] ?? '');
+    $admin = is_admin();
+    if ($admin) { require_admin(); }      // 관리자는 닉네임·비밀번호 없이 써요. 이름은 사이트 설정의 관리자 닉네임이에요
+    $nick = $admin ? (string) (site_settings()['admin_nick'] ?? '관리자') : trim($in['nick'] ?? '');
     $msg = trim($in['msg'] ?? '');
-    $pw = $in['password'] ?? '';
-    if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20 || ($msg === '' && $image === null) || mb_strlen($msg, 'UTF-8') > 300) {
-        fail('닉네임은 1~20자, 댓글은 1~300자로 입력해 주세요.');
+    $pw = $admin ? bin2hex(random_bytes(16)) : ($in['password'] ?? '');      // 관리자 글은 비밀번호 없이 관리자 권한으로 수정·삭제해요
+    if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20 || ($msg === '' && $image === null) || mb_strlen($msg, 'UTF-8') > 1000) {
+        fail('닉네임은 1~20자, 댓글은 1~1000자로 입력해 주세요.');
     }
     // bcrypt의 72바이트 절단과 널 문자 오류를 경계에서 막아요.
     if (mb_strlen($pw, 'UTF-8') < 4 || strlen($pw) > 72 || strpos($pw, "\0") !== false || trim($pw) === '') {
         fail('삭제 비밀번호는 4자 이상, 72바이트 이하로 입력해 주세요.');
     }
     spam_check($nick, $msg);
-    comment_limit('comment_rate', 5);
+    if (!$admin) { comment_limit('comment_rate', 5); }
     $id = activity_insert("INSERT INTO comments ($column, nick, msg, password_hash, ip_hash, created_at, is_secret, image, image_mime) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [$id, $nick, $msg, password_hash($pw, PASSWORD_DEFAULT), comment_ip(), date('Y-m-d H:i:s'), $secret, $image, $mime], 7);
+    ok(['id' => $id]);
+}
+
+// 덧글 수정: 관리자는 바로, 작성자는 덧글을 쓸 때 정한 비밀번호로. 내용(1~1000자)과 비밀글 여부만 바꿔요.
+function route_comment_edit(): void
+{
+    $in = json_body();
+    $id = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$id || $id < 1) { fail('댓글 번호가 올바르지 않아요.'); }
+    if (isset($in['msg']) && !is_string($in['msg'])) { fail('입력 형식이 올바르지 않아요.'); }
+    if (is_admin()) { require_admin(); }
+    else { comment_limit('comment_delete_rate', 5); }      // 비밀번호 추측을 막으려고 삭제와 같은 횟수 제한을 써요
+    $st = db()->prepare('SELECT password_hash, LENGTH(image) AS has_image FROM comments WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch();
+    if (!$row) { fail('댓글을 찾을 수 없어요.', 404); }
+    if (!is_admin()) {
+        $pw = $in['password'] ?? '';
+        if (!is_string($pw) || strlen($pw) > 72 || !password_verify($pw, $row['password_hash'])) {
+            fail('비밀번호가 맞지 않아요.', 403);
+        }
+    }
+    $msg = trim((string) ($in['msg'] ?? ''));
+    if (($msg === '' && empty($row['has_image'])) || mb_strlen($msg, 'UTF-8') > 1000) {
+        fail('댓글은 1~1000자로 입력해 주세요.');
+    }
+    spam_check($msg);
+    $secret = array_key_exists('is_secret', $in) ? activity_secret($in) : null;      // 보내지 않으면 비밀글 설정은 그대로예요
+    if ($secret === null) { db()->prepare('UPDATE comments SET msg = ? WHERE id = ?')->execute([$msg, $id]); }
+    else { db()->prepare('UPDATE comments SET msg = ?, is_secret = ? WHERE id = ?')->execute([$msg, $secret, $id]); }
     ok(['id' => $id]);
 }
 

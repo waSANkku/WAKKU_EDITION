@@ -349,7 +349,7 @@ function route_album_upload(): void
     $spoiler = !empty($_POST['spoiler']) && $_POST['spoiler'] !== '0' && $_POST['spoiler'] !== 'false' ? 1 : 0;
     $count = max(1, min(ALBUM_MAX_FILES, (int) ($_POST['count'] ?? 1)));
     list($bytes, $mime, $w, $h) = album_read_upload();
-    @set_time_limit(240);
+    if (function_exists('set_time_limit')) { @set_time_limit(240); }
 
     $set = $count > 1;
     $folderId = $set ? gdrive_create_folder(album_safe_name($title), (string) $cat['folder_id']) : '';
@@ -376,7 +376,7 @@ function route_album_file_add(): void
     $n = (int) $photo['n'];
     if ($n >= ALBUM_MAX_FILES) { fail('한 글에는 파일을 ' . ALBUM_MAX_FILES . '개까지 올릴 수 있어요.', 409); }
     list($bytes, $mime, $w, $h) = album_read_upload();
-    @set_time_limit(240);
+    if (function_exists('set_time_limit')) { @set_time_limit(240); }
     $fileId = gdrive_upload_image($bytes, $mime, album_file_name((string) $photo['title'], $mime, $n + 1), (string) $photo['folder_id']);
     unset($bytes);
     $pdo->prepare('INSERT INTO album_files (photo_id, position, file_id, mime, width, height) VALUES (?, ?, ?, ?, ?, ?)')->execute([$photo['id'], $n, $fileId, $mime, $w, $h]);
@@ -436,7 +436,7 @@ function route_album_delete(): void
     $pdo->prepare('DELETE FROM comments WHERE album_photo_id = ?')->execute([$photo['id']]);
     $pdo->prepare('DELETE FROM album_files WHERE photo_id = ?')->execute([$photo['id']]);
     $pdo->prepare('DELETE FROM album_photos WHERE id = ?')->execute([$photo['id']]);
-    @set_time_limit(120);
+    if (function_exists('set_time_limit')) { @set_time_limit(120); }
     foreach ($fileIds as $fid) { gdrive_unshare($fid); }      // 묶음이면 모든 파일의 공개 링크를 거둬요. Drive 파일·하위 폴더는 남겨요.
     ok(['id' => (int) $photo['id']]);
 }
@@ -598,7 +598,7 @@ function route_album_drive_import(): void
     require_admin();
     $pdo = db();
     $bid = (int) $board['id'];
-    @set_time_limit(280);
+    if (function_exists('set_time_limit')) { @set_time_limit(280); }
     $only = (int) (json_body()['cat'] ?? 0);      // 0이면 전체, 아니면 그 카테고리 폴더에서만 불러와요
     $cats = $pdo->prepare('SELECT id, folder_id FROM album_categories WHERE board_id = ?' . ($only ? ' AND id = ?' : '') . ' ORDER BY position, id');
     $cats->execute($only ? [$bid, $only] : [$bid]);
@@ -794,7 +794,7 @@ function route_album_og_image(): void
     if (is_resource($jpeg)) { $jpeg = stream_get_contents($jpeg); }
     if (album_kind((string) $row['mime']) === 'pdf') { $jpeg = fuse_placeholder_jpeg(); }      // PDF는 Drive에서 받아 변환하지 않아요(매번 큰 파일을 받는 일 방지).
     elseif (!is_string($jpeg) || $jpeg === '') {
-        @set_time_limit(120);
+        if (function_exists('set_time_limit')) { @set_time_limit(120); }
         $src = gdrive_download((string) $row['file_id']);
         $jpeg = $src !== null ? album_og_make($src, $spoiler, true) : null;
         unset($src);

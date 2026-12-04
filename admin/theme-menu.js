@@ -61,7 +61,7 @@ function menuDraw() {
     hint('메뉴는 테마가 아니라 사이트 전체 설정이에요. 저장하면 테마 “적용”과 상관없이 실제 사이트에 바로 반영돼요.'));
   // 메뉴 색·표시 여부는 테마에 저장돼요(테마 저장·적용 때 같이 반영). 기본 테마는 값을 바꿀 수 없어요.
   p.append(S.draft && !S.builtin ? el('div', { className: 'tm-menu-theme' }, h3('메뉴 모양 (테마)'), hint('여기 색과 표시 여부는 이 테마에 저장돼요. 위쪽 메뉴 스타일·항목과 달리 테마의 “저장·적용”을 눌러야 반영돼요.'), ...UI.menuTheme())
-    : hint('기본 테마(MONO)는 메뉴 색을 바꿀 수 없어요. 복제해서 내 테마로 만들면 바꿀 수 있어요.'));
+    : hint('기본 테마(SPACE ODDITY · MONO)는 메뉴 색을 바꿀 수 없어요. 복제해서 내 테마로 만들면 바꿀 수 있어요.'));
   if (MENU.editing && !MENU.editing.id) p.append(menuForm({}));
   const rows = [];
   for (const top of MENU.menus.filter(m => !+m.parent_id)) { rows.push([top, 0]); if (top.target === 'group') MENU.menus.filter(c => +c.parent_id === +top.id).forEach(c => rows.push([c, 1])); }

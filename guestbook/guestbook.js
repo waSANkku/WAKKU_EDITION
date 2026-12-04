@@ -23,10 +23,28 @@ async function setupSkin() {
   identity.hidden = state.admin;
   byId('nick').required = !state.admin;
   byId('notice-field').hidden = !state.admin || state.skin === 'fuse';   // 후세터는 공지 등록 없음
-  byId('delete-password-field').hidden = state.admin || state.skin !== 'fuse';
-  byId('delete-password').required = !state.admin && state.skin === 'fuse';
+  byId('delete-password-field').hidden = state.admin;      // 일반 사용자는 모든 스킨에서 글 비밀번호를 정해요(삭제·수정용, 비밀글 열람용)
+  byId('delete-password').required = !state.admin;
+  if (state.skin !== 'fuse') byId('delete-password-field').firstChild.textContent = '비밀번호 ';      // 덧글 폼과 같은 이름
   media.el.querySelector('.compose-toolbar').append(byId('send'));
   form.insertBefore(media.el, byId('form-status'));
+}
+// 잠긴 비밀글에 열람 비밀번호를 넣어 여는 입력란. 맞으면 이 세션에서 글·사진·댓글이 열려요.
+function unlockBox(item) {
+  const box = el('form', null, 'guest-unlock');
+  const input = el('input', null, 'in'); input.type = 'password'; input.maxLength = 72; input.autocomplete = 'off';
+  input.placeholder = '비밀글 비밀번호'; input.setAttribute('aria-label', `${item.nick}님 비밀글의 비밀번호`);
+  const submit = el('button', '열기', 'btn sm'); submit.type = 'submit';
+  const note = el('span', null, 'meta'); note.setAttribute('role', 'status');
+  box.append(input, submit, note);
+  box.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!input.value) { note.textContent = '비밀번호를 입력해 주세요.'; return; }
+    submit.disabled = true; note.textContent = '';
+    try { await api('fuse_unlock', { id: item.id, password: input.value }); await load(); }
+    catch (error) { note.textContent = error.message; submit.disabled = false; }
+  });
+  return box;
 }
 let threadCleanups = [];
 function el(tag, text, cls) {
@@ -57,30 +75,46 @@ function button(text, action) {
   node.addEventListener('click', action);
   return node;
 }
-async function removeEntry(id, node) {
-  const password = state.admin ? '' : prompt('글 삭제 비밀번호를 입력해 주세요.');
-  if (!state.admin && !password) return;
+async function removeEntry(id, node, own) {      // own: 비밀번호로 연 비밀글 작성자 본인(비밀번호를 다시 묻지 않아요)
+  const password = state.admin || own ? '' : prompt('글 삭제 비밀번호를 입력해 주세요.');
+  if (!state.admin && !own && !password) return;
   if (!confirm('이 메시지를 삭제할까요?')) return;
   node.disabled = true;
   try { await api('guestbook_delete', { id, password }); await load(); }
   catch (error) { byId('list-status').textContent = error.message; }
   finally { node.disabled = false; }
 }
-// 관리자 편집: 팝업 없이 글 자리에서 바로 고쳐요(공지·일반 글 모두).
-function editEntry(item, content, trigger) {
-  const box = el('form', null, 'guest-edit');
-  const area = el('textarea', null, 'in'); area.value = item.msg; area.rows = 3; area.maxLength = 300; area.setAttribute('aria-label', '내용 수정');
-  const note = el('span', null, 'meta');
-  const save = el('button', '저장', 'btn sm solid'); save.type = 'submit';
+// 편집: 팝업 없이 글 자리에서 바로 고쳐요. 글쓰기 폼(blog-composer)과 같은 모양을 재사용해요. own: 작성자 본인 수정(내용·비밀글 여부만).
+function editEntry(item, content, trigger, own) {
+  const box = el('form', null, 'guest-edit blog-composer');
   const close = () => { box.remove(); content.hidden = false; trigger.disabled = false; };
-  box.append(area, el('div', null, 'guest-edit-btns'), note);
-  box.querySelector('.guest-edit-btns').append(save, button('취소', close));
+  let pw = null;
+  if (own && !item.mine) {      // 글 비밀번호로 본인 확인(비밀번호로 연 비밀글 작성자는 묻지 않아요)
+    const identity = el('div', null, 'compose-identity'); const label = el('label', '비밀번호 ');
+    pw = el('input', null, 'in'); pw.type = 'password'; pw.maxLength = 72; pw.required = true; pw.autocomplete = 'off'; pw.setAttribute('aria-label', '글 비밀번호');
+    label.append(pw); identity.append(label); box.append(identity);
+  }
+  const msgWrap = el('label', null, 'compose-message');
+  const area = el('textarea', null, 'in'); area.rows = 2; area.maxLength = 300; area.setAttribute('aria-label', '내용 수정');
+  if (item.locked || item.pw_locked) area.placeholder = '새 내용을 입력하세요.';      // 가려진 글은 원문을 모르니 비워 두고 새로 쓰게 해요
+  else area.value = item.msg;
+  msgWrap.append(area);
+  const toolbar = el('div', null, 'compose-toolbar');
+  const secretLabel = el('label', null, 'compose-secret');      // 글쓰기 툴바와 같은 커스텀 체크박스
+  const secretBox = el('input'); secretBox.type = 'checkbox'; secretBox.checked = !!item.is_secret;
+  const secretCheck = el('span', null, 'compose-check'); secretCheck.setAttribute('aria-hidden', 'true');
+  secretLabel.append(secretBox, secretCheck, el('span', '비밀글'));
+  const cancel = el('button', '취소', 'btn cancel'); cancel.type = 'button'; cancel.addEventListener('click', close);
+  const save = el('button', '저장', 'btn solid'); save.type = 'submit';
+  toolbar.append(secretLabel, cancel, save);
+  const note = el('p'); note.setAttribute('role', 'status');
+  box.append(msgWrap, toolbar, note);
   box.addEventListener('submit', async event => {
     event.preventDefault();
     const msg = area.value.trim();
     if (!msg) { note.textContent = '내용을 입력해 주세요.'; return; }
     save.disabled = true;
-    try { await api('guestbook_edit', { id: item.id, nick: item.nick, msg }); await load(); }
+    try { await api(own ? 'guestbook_edit_own' : 'guestbook_edit', { id: item.id, nick: item.nick, msg, is_secret: secretBox.checked, ...(pw ? { password: pw.value } : {}) }); await load(); }
     catch (error) { note.textContent = error.message; save.disabled = false; }
   });
   content.hidden = true; trigger.disabled = true; content.after(box); area.focus();
@@ -107,8 +141,9 @@ async function load() {
       if (tk.nameExtras) name.append(...tk.nameExtras(item));      // 후세터: 닉네임 옆 SPOILER 표식
       header.append(name, el('time', item.created_at, 'meta'));
       if (state.admin) { const edit = button('편집', () => editEntry(item, content, edit)); header.append(edit); }
-      if (state.admin || +item.can_delete > 0) {
-        const del = button('삭제', () => removeEntry(item.id, del));
+      else if (item.mine || +item.can_delete > 0) { const edit = button('편집', () => editEntry(item, content, edit, true)); header.append(edit); }      // 비밀번호로 연 작성자 본인
+      if (state.admin || item.mine || +item.can_delete > 0) {
+        const del = button('삭제', () => removeEntry(item.id, del, !state.admin && item.mine));
         del.setAttribute('aria-label', item.nick + '님의 메시지 삭제');
         header.append(del);
       }
@@ -121,6 +156,15 @@ async function load() {
         unlock: (id, password) => api('fuse_unlock', { id, password }),
         onUnlocked: () => addThread()
       });
+      if (state.skin !== 'fuse' && item.locked && item.can_unlock) {
+        const disclosure = el('details', null, 'guest-unlock-disclosure');
+        const summary = el('summary');
+        const lock = content.querySelector('.private-lock');
+        if (lock) summary.append(lock);
+        summary.append(el('span', '비밀번호 입력', 'guest-unlock-toggle'));
+        disclosure.append(summary, unlockBox(item));
+        content.append(disclosure);
+      }
       card.append(header, content);
       const thread = el('details', null, 'guest-thread');
       const summary = el('summary');
@@ -173,8 +217,8 @@ form.addEventListener('submit', async event => {
   byId('send').disabled = true;
   status.textContent = '';
   try {
-    if (!state.admin && state.skin === 'fuse' && (!deletePassword || new TextEncoder().encode(deletePassword).length > 72)) {
-      throw new Error('글 삭제 비밀번호는 1자 이상, 72바이트 이하로 입력해 주세요.');
+    if (!state.admin && (!deletePassword || new TextEncoder().encode(deletePassword).length > 72)) {
+      throw new Error('비밀번호는 1자 이상, 72바이트 이하로 입력해 주세요.');
     }
     const saved = await api('guestbook_save', media.payload({ nick, msg, delete_password: deletePassword, website: byId('website').value, notice: state.admin && byId('notice').checked }));
     if (hasExtra && saved.data.extra_saved !== true) {

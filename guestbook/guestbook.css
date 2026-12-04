@@ -5,9 +5,22 @@
 .guest-card{min-width:0;padding:24px 28px;background:var(--pbg,#f8faff);color:var(--m-fg-17233e,#17233e);border:1px solid var(--m-bd-dbe3f0,#dbe3f0);box-shadow:0 12px 30px rgba(0,0,0,.16)}
 .guest-card.notice{border:2px solid var(--pa-d,#24499b);border-left-width:8px}
 .notice-badge{padding:2px 8px;background:var(--pa-d,#24499b);color:#fff;font:700 11px/1.6 'Pretendard Variable',sans-serif;border-radius:3px}
-.guest-edit{display:grid;gap:8px;margin-top:8px}.guest-edit textarea{width:100%;box-sizing:border-box}.guest-edit-btns{display:flex;gap:6px}
+.guest-edit{margin-top:12px}
+.guest-unlock-disclosure>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;width:fit-content;list-style:none;cursor:pointer}
+.guest-unlock-disclosure>summary::-webkit-details-marker{display:none}
+.guest-unlock-disclosure>summary:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:3px}
+.guest-unlock-toggle{font-size:12px;color:var(--pa-d,#315eb0);text-decoration:underline;text-underline-offset:3px}
+.guest-unlock{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--m-bd-c6d3e8,#c6d3e8)}
+.guest-unlock .in{flex:0 1 220px;min-width:0;height:34px;box-sizing:border-box;padding:0 12px;font-size:13px;background:var(--m-bg-fff,#fff);color:var(--m-fg-17233e,#17233e);border:1px solid var(--m-bd-c6d3e8,#c6d3e8);border-radius:0;box-shadow:none;transition:border-color .15s}
+.guest-unlock .in:focus{border-color:var(--pa-d,#315eb0);outline:none}
+.guest-unlock .in::placeholder{color:var(--m-fg-60718d,#60718d)}
+html:root .guest-unlock .btn{height:34px;box-sizing:border-box;padding:0 16px;background:var(--pa-d,#24499b);color:var(--m-fg-fff,#fff);border-color:var(--pa-d,#24499b);font:600 12px/1 'Pretendard Variable',sans-serif;letter-spacing:0}
+.guest-unlock .btn:disabled{opacity:.5}
+html.mono .guest-unlock .btn{color:var(--bg)}      /* mono 테마는 강조색 배경 위 글씨를 --bg로 써요(assets/mono.css와 같은 규칙) */
+.guest-unlock .meta{flex-basis:100%;margin:2px 0 0;color:var(--m-fg-b3261e,#b3261e);font-size:12px}
 #notice-field{margin:8px 0}#notice-field[hidden]{display:none!important}
 .guest-card>header{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.guest-card>header>.btn+.btn{margin-left:-10px}      /* 버튼 사이는 6px(헤더 gap 16px 기준) */
 .guest-card h2{font:700 16px/1.5 'Pretendard Variable',sans-serif;color:var(--m-fg-213656,#213656);overflow-wrap:anywhere;margin-right:auto}
 .guest-card .meta{color:var(--m-fg-60718d,#60718d);font-size:11px;letter-spacing:0}
 .guest-content{margin-top:12px}
@@ -31,4 +44,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--pt2,#7aa5ff);outlin
 @media(max-width:640px){
  .guest-card{padding:20px 18px}
  .guest-card>header{gap:6px 12px}
+ .guest-card>header>.btn+.btn{margin-left:-6px}
 }
+

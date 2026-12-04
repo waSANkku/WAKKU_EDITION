@@ -61,7 +61,8 @@ function install_db_message(PDOException $e): string
     if ($code === 2002 || $code === 2006 || strpos($text, 'getaddrinfo') !== false || strpos($text, 'connection refused') !== false || strpos($text, 'timed out') !== false) {
         return 'DB 서버에 연결하지 못했어요. DB 호스트 주소를 확인해 주세요. 대부분 localhost이고, 호스팅이 따로 안내한 주소(예: db.호스팅.com)를 쓰는 곳도 있어요.';
     }
-    if ($code === 1142 || $code === 1143 || $code === 1064) { return 'DB 테이블을 만들지 못했어요. 이 DB 사용자에게 테이블 생성 권한이 있는지 확인해 주세요. (오류 ' . $code . ')'; }
+    if ($code === 1064) { return 'DB 버전과 맞지 않는 SQL이 있어 테이블을 만들지 못했어요. 최신 설치 파일로 다시 올려 주세요. (오류 1064)'; }
+    if ($code === 1142 || $code === 1143) { return 'DB 테이블을 만들지 못했어요. 이 DB 사용자에게 테이블 생성 권한이 있는지 확인해 주세요. (오류 ' . $code . ')'; }
     return 'DB 연결 또는 테이블 생성에 실패했어요. DB 정보와 권한을 확인해 주세요.' . ($code ? ' (오류 ' . $code . ')' : '');
 }
 
@@ -116,7 +117,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     if (file_put_contents($temp, $php) !== false) {
                         @chmod($temp, 0600);
-                        $saved = @link($temp, $configPath);
+                        // 일부 호스팅은 disable_functions로 link()를 막아 두는데, 이때 호출하면 @로도 못 막는 Fatal Error가 나요.
+                        $saved = function_exists('link') ? @link($temp, $configPath) : false;
                         if (!$saved && !is_file($configPath)) { $saved = @rename($temp, $configPath); }
                     }
                 } finally { @unlink($temp); }

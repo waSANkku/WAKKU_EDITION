@@ -115,6 +115,10 @@ function route_trpg_unlock(): void
     ok(['id' => $id]);
 }
 
+// 예전 trpg-editor.js 호환용 이름. 실제 처리는 lib.php의 공용 조각 업로드가 해요.
+function trpg_chunk_path(string $up): string { return upload_chunk_path($up); }
+function route_trpg_chunk(): void { route_upload_chunk(); }
+
 function route_trpg_save(): void
 {
     $board = instance('board');
@@ -137,6 +141,22 @@ function route_trpg_save(): void
     $end = trpg_date(trpg_clean($in, 'date_end', 10), '종료 날짜');
     if ($end !== '' && ($start === '' || $end < $start)) { fail('종료 날짜는 시작 날짜 이후여야 해요.'); }
     $body = $in['body'] ?? '';
+    // 웹방화벽·요청 크기 제한(닷홈 등) 대응: 본문은 gzip+base64로 오고, 크면 trpg_chunk로 미리 나눠 올린 뒤 upload id만 와요.
+    if (isset($in['body_upload'])) {
+        $path = trpg_chunk_path((string) $in['body_upload']);
+        $b64 = is_file($path) ? file_get_contents($path) : false;
+        @unlink($path);
+        if ($b64 === false) { fail('나눠 올린 본문을 찾을 수 없어요. 다시 저장해 주세요.'); }
+        $in['body_b64'] = $b64;
+    }
+    if (isset($in['body_b64'])) {
+        $body = is_string($in['body_b64']) ? base64_decode($in['body_b64'], true) : false;
+        if ($body !== false && !empty($in['body_gz'])) {
+            if (!function_exists('gzdecode')) { fail('서버에 zlib 확장이 없어 압축 본문을 풀 수 없어요.'); }
+            $body = @gzdecode($body, TRPG_BODY_MAX + 1);
+        }
+        if ($body === false || !mb_check_encoding($body, 'UTF-8')) { fail('본문 형식이 올바르지 않아요.'); }
+    }
     if (!is_string($body)) { fail('본문 형식이 올바르지 않아요.'); }
     if (strlen($body) > TRPG_BODY_MAX) { fail('본문이 너무 커요. (최대 12MB)', 413); }
     $spoiler = !empty($in['spoiler']) ? 1 : 0;                  // 시나리오 명

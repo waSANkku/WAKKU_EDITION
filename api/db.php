@@ -224,8 +224,8 @@ function migrate_album(PDO $pdo, bool $sqlite): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS album_photos (id $pk, board_id INT NOT NULL, category_id INT NOT NULL, title VARCHAR(100) NOT NULL,
         file_id VARCHAR(100) NOT NULL, width INT NOT NULL DEFAULT 0, height INT NOT NULL DEFAULT 0, spoiler INT NOT NULL DEFAULT 0,
         created_at VARCHAR(19) NOT NULL)$tail");
-    $pdo->exec('CREATE INDEX IF NOT EXISTS album_photos_board ON album_photos (board_id, id)');
-    $pdo->exec('CREATE INDEX IF NOT EXISTS album_photos_cat ON album_photos (category_id, id)');
+    db_index($pdo, $sqlite, 'album_photos_board', 'album_photos', 'board_id, id');
+    db_index($pdo, $sqlite, 'album_photos_cat', 'album_photos', 'category_id, id');
     // 공유 카드(OG)용 썸네일: 일반 사진은 1200×630 맞춤 JPEG, 스포일러는 블러본. 비어 있으면 처음 요청될 때 Drive에서 받아 만들어요.
     $columns = $sqlite ? $pdo->query('PRAGMA table_info(album_photos)')->fetchAll() : $pdo->query('SHOW COLUMNS FROM album_photos')->fetchAll();
     if (!in_array('og_thumb', array_column($columns, $sqlite ? 'name' : 'Field'), true)) {
@@ -359,7 +359,7 @@ function migrate_album_sets(PDO $pdo, bool $sqlite): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS album_files (id $pk, photo_id $ref NOT NULL, position INT NOT NULL DEFAULT 0, file_id VARCHAR(100) NOT NULL,
         mime VARCHAR(40) NOT NULL DEFAULT '', width INT NOT NULL DEFAULT 0, height INT NOT NULL DEFAULT 0,
         FOREIGN KEY (photo_id) REFERENCES album_photos(id) ON DELETE CASCADE)$tail");
-    $pdo->exec('CREATE INDEX IF NOT EXISTS album_files_photo ON album_files (photo_id, position)');
+    db_index($pdo, $sqlite, 'album_files_photo', 'album_files', 'photo_id, position');
     $columns = $sqlite ? $pdo->query('PRAGMA table_info(comments)')->fetchAll() : $pdo->query('SHOW COLUMNS FROM comments')->fetchAll();
     if ($columns && !in_array('album_photo_id', array_column($columns, $sqlite ? 'name' : 'Field'), true)) {
         $sql = "ALTER TABLE comments ADD COLUMN album_photo_id $ref NULL";
@@ -380,4 +380,13 @@ function migrate_trpg_review_comments(PDO $pdo, bool $sqlite): void
             : ', ADD CONSTRAINT comments_trpg_review_fk FOREIGN KEY (trpg_review_id) REFERENCES trpg_reviews(id) ON DELETE CASCADE';
         $pdo->exec($sql);
     }
+}
+
+// MySQL은 CREATE INDEX IF NOT EXISTS를 지원하지 않아(MariaDB만 지원) 1064 문법 오류가 나요. 있는지 먼저 확인하고 만듭니다.
+function db_index(PDO $pdo, bool $sqlite, string $name, string $table, string $cols): void
+{
+    if ($sqlite) { $pdo->exec("CREATE INDEX IF NOT EXISTS $name ON $table ($cols)"); return; }
+    $st = $pdo->prepare("SHOW INDEX FROM $table WHERE Key_name = ?");
+    $st->execute([$name]);
+    if (!$st->fetch()) { $pdo->exec("CREATE INDEX $name ON $table ($cols)"); }
 }

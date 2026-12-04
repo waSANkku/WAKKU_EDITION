@@ -297,6 +297,3 @@
 .nh-ex-chk input:checked::after{content:"";width:11px;height:6px;margin-top:-2px;border:solid #05060f;border-width:0 0 2px 2px;transform:rotate(-45deg)}
 .nh-ex-chk input:focus-visible{outline:2px solid var(--pt,#33fff8);outline-offset:2px}
 .nh-ex-chk input:disabled{opacity:.4;cursor:default}
-.nh-ex-range{flex:1;min-width:120px;height:44px;accent-color:var(--pt,#33fff8);cursor:pointer;background:transparent}
-.nh-ex-val{width:44px;text-align:right;font:600 12px var(--mono);color:var(--dim)}
-.nh-ex-cv{touch-action:auto}

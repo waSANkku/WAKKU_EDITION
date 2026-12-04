@@ -5,6 +5,8 @@
 //  · 키 값은 로그·오류 메시지에 남기지 않아요. PHP 7.4 호환.
 declare(strict_types=1);
 
+require_once __DIR__ . '/skins.php';
+
 const API_KEYS = [
     'imgur_client_id' => ['label' => 'IMGUR Client-ID', 'hint' => 'TRPG 썸네일을 IMGUR에 올릴 때 써요.'],
     'imgbb_key' => ['label' => 'IMGBB API 키', 'hint' => 'TRPG 썸네일을 IMGBB에 올릴 때 써요.'],
@@ -13,6 +15,20 @@ const API_KEYS = [
     'gdrive_refresh_token' => ['label' => 'Google Drive · Refresh Token', 'hint' => 'drive 범위로 발급한 토큰. 발급 방법은 INSTALL.md의 앨범 항목을 보세요.'],
     'datago_key' => ['label' => '공공데이터포털 서비스키', 'hint' => '특일 정보(한국 공휴일) 조회에 써요. 인증키(Decoding)를 붙여 넣으세요.'],
 ];
+
+function api_key_catalog(): array
+{
+    $keys = API_KEYS;
+    foreach (skin_catalog() as $skin) {
+        foreach ($skin['api_keys'] ?? [] as $name => $meta) {
+            if (!isset($keys[$name]) && preg_match('/^[a-z][a-z0-9_]{0,32}$/D', (string) $name) &&
+                is_array($meta) && is_string($meta['label'] ?? null) && is_string($meta['hint'] ?? null)) {
+                $keys[$name] = $meta;
+            }
+        }
+    }
+    return $keys;
+}
 
 function secret_setting_get(string $name): ?string
 {
@@ -91,9 +107,8 @@ function admin_password_change(string $current, string $new, string $configPath)
     $newHash = password_hash($new, PASSWORD_DEFAULT);
     $plain = [];
     if (secret_ready()) {
-        foreach (array_keys(API_KEYS) as $name) {
-            $blob = secret_setting_get('secret:' . $name);
-            if ($blob !== null) { $plain[$name] = secret_decrypt($blob, $oldHash); }   // '' = 이미 읽을 수 없는 값
+        foreach (db()->query("SELECT name, value FROM settings WHERE name LIKE 'secret:%'") as $row) {
+            $plain[substr($row['name'], 7)] = secret_decrypt($row['value'], $oldHash);
         }
         if ($plain) { secret_key_bytes($newHash); }                                    // salt를 트랜잭션 밖에서 미리 만들어 둬요
     }
@@ -149,7 +164,7 @@ function route_password_change(): void
 // 서버 안에서만 쓰는 조회. DB(암호화) 우선, 없으면 기존 config.php 값(하위 호환).
 function api_key(string $name): string
 {
-    if (!isset(API_KEYS[$name])) { return ''; }
+    if (!isset(api_key_catalog()[$name])) { return ''; }
     $blob = secret_ready() ? secret_setting_get('secret:' . $name) : null;
     if ($blob !== null) { $v = secret_decrypt($blob); if ($v !== '') { return $v; } }
     return (string) cfg($name, '');
@@ -194,7 +209,7 @@ function route_keys(): void
 {
     admin_read();
     $rows = [];
-    foreach (API_KEYS as $name => $meta) {
+    foreach (api_key_catalog() as $name => $meta) {
         $inDb = secret_setting_get('secret:' . $name) !== null;
         $rows[] = ['name' => $name, 'label' => $meta['label'], 'hint' => $meta['hint'], 'configured' => $inDb || (string) cfg($name, '') !== '',
             'source' => $inDb ? 'db' : ((string) cfg($name, '') !== '' ? 'config' : '')];
@@ -208,8 +223,12 @@ function route_key_save(): void
     $in = json_body();
     $name = (string) ($in['name'] ?? '');
     $value = $in['value'] ?? '';
-    if (!isset(API_KEYS[$name])) { fail('알 수 없는 키예요.'); }
-    if (!is_string($value) || !preg_match('/^[\x21-\x7E]{8,300}$/D', $value)) { fail('키는 공백 없는 영문·숫자·기호 8~300자로 입력해 주세요.'); }
+    $meta = api_key_catalog()[$name] ?? null;
+    if ($meta === null) { fail('알 수 없는 키예요.'); }
+    $max = max(8, min(1024, (int) ($meta['max_length'] ?? 300)));
+    if (!is_string($value) || !preg_match('/^[\x21-\x7E]{8,' . $max . '}$/D', $value)) {
+        fail('키는 공백 없는 영문·숫자·기호 8~' . $max . '자로 입력해 주세요.');
+    }
     if (!secret_ready()) { fail('서버에 openssl(AES-GCM)이 없어 키를 안전하게 저장할 수 없어요.', 501); }
     secret_setting_set('secret:' . $name, secret_encrypt($value));
     ok(['name' => $name, 'configured' => true]);
@@ -219,7 +238,7 @@ function route_key_delete(): void
 {
     require_admin();
     $name = (string) (json_body()['name'] ?? '');
-    if (!isset(API_KEYS[$name])) { fail('알 수 없는 키예요.'); }
+    if (!isset(api_key_catalog()[$name])) { fail('알 수 없는 키예요.'); }
     secret_setting_set('secret:' . $name, null);
     ok(['name' => $name]);
 }

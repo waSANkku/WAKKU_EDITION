@@ -218,7 +218,7 @@ function showPairList(){
 
 const safeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function initPair(pairId){
-{const ht=view.querySelector('.hero-top'),hb=view.querySelector('.hero-bottom'),w=ht?.querySelector('#world');if(ht&&hb&&w){ht.classList.add('hero-title');w.after(hb);}}   // 한 줄 소개를 AU 제목 영역으로 옮겨요
+{const ht=view.querySelector('.hero-top'),hb=view.querySelector('.hero-bottom'),w=ht?.querySelector('#world');if(ht&&hb&&w){ht.classList.add('hero-title');w.after(hb);}}   // 한 줄 소개를 AU 이름 위에 겹쳐 올려요
 const root=view.querySelector('.pair-skin'),$=s=>root.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let worlds=structuredClone(PAIR_DOCS[pairId]),au='original',tab='album',logs=[],photos=[],revealed=new Set(),request=0;
 const URL_THUMB=fid=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w480`,URL_TINY=fid=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(fid)}&sz=w24`,URL_FULL=fid=>`https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}`,URL_PDF=fid=>`https://drive.google.com/file/d/${encodeURIComponent(fid)}/preview`;   // 앨범 게시판과 같은 Drive 주소

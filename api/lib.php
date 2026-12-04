@@ -62,7 +62,52 @@ function json_body(int $max = 3 * 1024 * 1024): array
         fail('요청이 너무 커요.', 413);
     }
     $j = json_decode($raw, true);
+    // 큰 요청은 브라우저가 gzip+base64로 바꿔 upload_chunk로 나눠 올린 뒤 {"__upload": 번호, "__gz": true}만 보내요.
+    // (닷홈 무료 호스팅처럼 요청 크기를 작게 막는 곳 대응. board.js·admin.js의 api()가 자동으로 해요.)
+    if (is_array($j) && isset($j['__upload'])) {
+        require_admin();
+        $path = upload_chunk_path((string) $j['__upload']);
+        $b64 = is_file($path) ? file_get_contents($path) : false;
+        @unlink($path);
+        if ($b64 === false) { fail('나눠 올린 요청을 찾을 수 없어요. 다시 시도해 주세요.'); }
+        $raw = base64_decode($b64, true);
+        if ($raw !== false && !empty($j['__gz'])) {
+            if (!function_exists('gzdecode')) { fail('서버에 zlib 확장이 없어 압축 요청을 풀 수 없어요.'); }
+            $raw = @gzdecode($raw, $max + 1);
+        }
+        if ($raw === false) { fail('요청 형식이 올바르지 않아요.'); }
+        if (strlen($raw) > $max) { fail('요청이 너무 커요.', 413); }
+        $j = json_decode($raw, true);
+    }
     return is_array($j) ? $j : [];
+}
+
+// 나눠 올린 조각을 모으는 임시 파일. 파일명에 세션을 섞어 다른 사람의 조각과 섞이지 않게 해요. (data/는 웹에서 못 열어요)
+function upload_chunk_path(string $up): string
+{
+    if (!preg_match('/^[a-f0-9]{16,32}$/D', $up)) { fail('업로드 번호가 올바르지 않아요.'); }
+    return dirname(__DIR__) . '/data/up-' . substr(hash('sha256', session_id() . '|' . $up), 0, 32) . '.part';
+}
+
+const UPLOAD_CHUNK_TOTAL_MAX = 40 * 1024 * 1024;
+
+function route_upload_chunk(): void
+{
+    require_admin();
+    $in = json_body(1024 * 1024);
+    $path = upload_chunk_path((string) ($in['up'] ?? ''));
+    $i = (int) ($in['i'] ?? -1);
+    $data = $in['data'] ?? '';
+    if ($i < 0 || !is_string($data) || !preg_match('#^[A-Za-z0-9+/=]*$#D', $data)) { fail('조각 형식이 올바르지 않아요.'); }
+    foreach (array_merge(glob(dirname(__DIR__) . '/data/up-*.part') ?: [], glob(dirname(__DIR__) . '/data/trpg-up-*.part') ?: []) as $old) {
+        if (@filemtime($old) < time() - 86400) { @unlink($old); }   // 하다 만 조각은 하루 지나면 지워요
+    }
+    if ($i === 0) { @unlink($path); }
+    elseif (!is_file($path)) { fail('앞 조각이 없어요. 다시 시도해 주세요.'); }
+    clearstatcache(true, $path);
+    if ((is_file($path) ? filesize($path) : 0) + strlen($data) > UPLOAD_CHUNK_TOTAL_MAX) { fail('요청이 너무 커요.', 413); }
+    if (file_put_contents($path, $data, FILE_APPEND | LOCK_EX) === false) { fail('임시 파일을 쓰지 못했어요. data 폴더 쓰기 권한을 확인해 주세요.', 500); }
+    ok(['i' => $i]);
 }
 
 function starts_with(string $s, string $prefix): bool { return strncmp($s, $prefix, strlen($prefix)) === 0; }

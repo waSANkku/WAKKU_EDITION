@@ -4,8 +4,24 @@ let csrf='', model=null, contentPage=1, pagesData=[];
 const notice=(text,bad=false)=>{ clearTimeout(notice.timer);$('status').textContent=text; $('status').className=bad?'status error':'status';if(text && !bad)notice.timer=setTimeout(()=>{$('status').textContent='';},4500); };
 const RANGE_KEYS=['hue','sat','bri','op','star','starn','planet','comet'];
 const COLOR_KEYS=['pt','pt2','ink','bgc','pa','pbg','pnk','pl1','pl2','pl3'];
+// 닷홈 무료 호스팅처럼 요청 크기를 작게 막는 곳 대응: 큰 JSON은 gzip+base64로 바꿔 upload_chunk로 나눠 올리고,
+// 실제 요청에는 {__upload, __gz}만 실어요. 서버 json_body()가 알아서 합쳐 풀어요. (관리자 요청만, 작은 요청은 그대로)
+const BIG_JSON = 192 * 1024;
+const b64Of = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+async function packBigJson(text, sendChunk) {
+  let bytes = new TextEncoder().encode(text), gz = false;
+  if (typeof CompressionStream === 'function') {
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); gz = true;
+  }
+  const b64 = b64Of(bytes);
+  const up = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+  for (let i = 0, n = Math.ceil(b64.length / BIG_JSON); i < n; i++) await sendChunk({ up, i, data: b64.slice(i * BIG_JSON, (i + 1) * BIG_JSON) }, i, n);
+  return JSON.stringify({ __upload: up, __gz: gz });
+}
 async function api(route,data,query='') {
-  const res=await fetch('../api/index.php?r='+route+query,{method:data===undefined?'GET':'POST',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:data===undefined?undefined:JSON.stringify(data)});
+  let body=data===undefined?undefined:JSON.stringify(data);
+  if(body!==undefined&&route!=='upload_chunk'&&body.length>BIG_JSON) body=await packBigJson(body,c=>api('upload_chunk',c));
+  const res=await fetch('../api/index.php?r='+route+query,{method:data===undefined?'GET':'POST',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':csrf},body});
   let out; try {out=await res.json();} catch {throw new Error('서버 응답을 확인할 수 없어요. 새로고침해 주세요.');}
   if(!out.success) throw new Error(out.error); return out;
 }
@@ -14,15 +30,16 @@ function action(text,fn) {const b=node('button',text);b.type='button';if(text===
 function link(text,href) {const a=node('a',text,'action');a.href=href;return a;}
 async function run(fn) {try{await fn();}catch(e){notice(e.message || '연결에 실패했어요. 다시 시도해 주세요.',true);}}
 function values(form) {const v=Object.fromEntries(new FormData(form));form.querySelectorAll('[type=checkbox]').forEach(c=>v[c.name]=c.checked);return v;}
-function fill(id,data) {const f=$(id);f.reset();for(const [k,v]of Object.entries(data)){const e=f.elements.namedItem(k);if(e){if(e.type==='checkbox')e.checked=!!Number(v);else e.value=v;}}if(id==='board-form')syncBoardSkins();f.hidden=false;f.querySelector('input:not([type=hidden])')?.focus();}
-function syncBoardSkins() {
+function fill(id,data) {const f=$(id);f.reset();if(id==='board-form')syncBoardSkins(data.skin,data.type);for(const [k,v]of Object.entries(data)){const e=f.elements.namedItem(k);if(e){if(e.type==='checkbox')e.checked=!!Number(v);else e.value=v;}}if(id==='board-form')syncBoardSkins();f.hidden=false;f.querySelector('input:not([type=hidden])')?.focus();}
+function syncBoardSkins(selected, type) {
   const f=$('board-form').elements;
-  const only={fuse:'guestbook',trpg:'board',review:'board',pair:'board'};
-  for(const option of f.skin.options) {
-    const unavailable=!!only[option.value] && only[option.value]!==f.type.value;
-    option.hidden=option.disabled=unavailable;
-  }
-  if(!f.skin.selectedOptions.length || f.skin.selectedOptions[0].disabled)f.skin.value='default';
+  const current=selected || f.skin.value || 'default';
+  const skins=model?.skins || {};
+  const options=Object.entries(skins).filter(([,skin])=>!skin.type || skin.type===(type || f.type.value))
+    .map(([id,skin])=>new Option(skin.label,id));
+  if(!Object.hasOwn(skins,current) && current!=='default') options.push(new Option(current+' (폴더 없음)',current));
+  f.skin.replaceChildren(...(options.length ? options : [new Option('기본','default')]));
+  f.skin.value=options.some(option=>option.value===current) ? current : 'default';
 }
 // INTRO body is owner-authored HTML: CodeMirror + sandboxed live preview styled like the public INTRO page.
 const INTRO_HEAD='<meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><style>html{background:#f5f7fc;color:#10162e;font:16px/1.85 "Pretendard Variable",Pretendard,sans-serif;overflow-wrap:anywhere}body{margin:18px 22px}a{color:#1d4ed8}img{max-width:100%;height:auto}</style>';
@@ -133,7 +150,7 @@ async function refresh() {
   renderExcerpt();
   for(const k of ['favicon','cursor']) upState(k);
   window.navPreviewLoad?.();
-  $('board-list').replaceChildren(...model.boards.map(b=>record(b.title,`${TYPE_NAMES[b.type]||b.type} / ${b.slug} / ${+b.enabled?'공개':'비활성'} / ${b.skin==='compact'?'간결':b.skin==='trpg'?'TRPG':b.skin==='fuse'?'후세터':b.skin==='review'?'리뷰':b.skin==='pair'?'페어':'기본'}`,[link('열기',url(b)),...(b.type==='board'&&b.skin==='trpg'?[action('룰 관리',()=>boardRules(b))]:[]),action('글 관리',()=>{$('content-board').value=b.id;contentPage=1;location.hash='content';}),action('수정',()=>{fill('board-form',b);$('board-form-title').textContent='공간 설정';$('board-form').elements.type.disabled=true;}),action('삭제',async()=>{if(confirm(`“${b.title}”을 삭제할까요? 글이 있는 공간은 삭제되지 않습니다.`)){await api('board_delete',{id:b.id});await refresh();notice('공간을 삭제했어요.');}})])));
+  $('board-list').replaceChildren(...model.boards.map(b=>record(b.title,`${TYPE_NAMES[b.type]||b.type} / ${b.slug} / ${+b.enabled?'공개':'비활성'} / ${model.skins?.[b.skin]?.label || b.skin}`,[link('열기',url(b)),...(b.type==='board'&&b.skin==='trpg'?[action('룰 관리',()=>boardRules(b))]:[]),...(model.skins?.[b.skin]?.manage_on_board?[link('게시판에서 관리',url(b))]:[action('글 관리',()=>{$('content-board').value=b.id;contentPage=1;location.hash='content';})]),action('수정',()=>{fill('board-form',b);$('board-form-title').textContent='공간 설정';$('board-form').elements.type.disabled=true;}),action('삭제',async()=>{if(confirm(`“${b.title}”을 삭제할까요? 글이 있는 공간은 삭제되지 않습니다.`)){await api('board_delete',{id:b.id});await refresh();notice('공간을 삭제했어요.');}})])));
   const targets=$('menu-form').elements.target; targets.replaceChildren(new Option('메인 화면','home'),new Option('묶음 (드롭다운)','group'),...pagesData.map(p=>new Option('페이지: '+p.title,'page:'+p.slug)),...model.boards.map(b=>new Option(b.title,'board:'+b.id)));
   const parents=$('menu-form').elements.parent_id; parents.replaceChildren(new Option('최상위 (상단 메뉴에 바로 표시)','0'),...model.menus.filter(m=>m.target==='group').map(m=>new Option('「'+m.label+'」 묶음 안','' +m.id)));
   const syncParent=()=>{const g=targets.value==='group';parents.disabled=g;if(g)parents.value='0';};
@@ -159,6 +176,11 @@ async function content() {
   $('content-list').replaceChildren();$('content-actions').replaceChildren();$('content-pages').replaceChildren();
   $('content-head').hidden=true;$('content-select-all').checked=false;$('content-select-all').indeterminate=false;$('content-select-all').disabled=true;
   if(!b)return;
+  const skin=model.skins?.[b.skin];
+  if(skin?.manage_on_board) {
+    $('content-actions').append(link('게시판에서 관리',url(b)),link(skin.write_label,url(b)+'#/write'));
+    return;
+  }
   if(b.type==='calendar') {
     $('content-actions').append(link('캘린더 열기 · 일정 관리',url(b)));
     $('content-list').append(node('p','캘린더에서 월과 날짜를 선택해 일정을 등록·수정·삭제하세요. 반복 일정은 전체 시리즈에 적용됩니다.'));

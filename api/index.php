@@ -59,7 +59,7 @@ try {
         'album_cat_delete' => [true, 'route_album_cat_delete'], 'gdrive_test' => [false, 'route_gdrive_test'],
         'album_merge' => [true, 'route_album_merge'], 'album_big' => [true, 'route_album_big'], 'album_cover' => [true, 'route_album_cover'], 'album_file_remove' => [true, 'route_album_file_remove'], 'album_drive_import' => [true, 'route_album_drive_import'], 'album_skipped' => [false, 'route_album_skipped'], 'album_skipped_remove' => [true, 'route_album_skipped_remove'],
         'album_share' => [false, 'route_album_share'], 'album_og_image' => [false, 'route_album_og_image'], 'album_photo' => [false, 'route_album_photo'],
-        'trpg_posts' => [false, 'route_trpg_posts'], 'trpg_post' => [false, 'route_trpg_post'], 'trpg_save' => [true, 'route_trpg_save'],
+        'trpg_posts' => [false, 'route_trpg_posts'], 'trpg_post' => [false, 'route_trpg_post'], 'trpg_save' => [true, 'route_trpg_save'], 'trpg_chunk' => [true, 'route_trpg_chunk'], 'upload_chunk' => [true, 'route_upload_chunk'],
         'trpg_unlock' => [true, 'route_trpg_unlock'], 'trpg_reviews' => [false, 'route_trpg_reviews'], 'trpg_review_save' => [true, 'route_trpg_review_save'], 'trpg_review_delete' => [true, 'route_trpg_review_delete'], 'trpg_campaigns' => [false, 'route_trpg_campaigns'], 'trpg_campaign_save' => [true, 'route_trpg_campaign_save'],
         'review_posts' => [false, 'route_review_posts'], 'review_post' => [false, 'route_review_post'],
         'review_cats' => [false, 'route_review_cats'], 'review_cat_save' => [true, 'route_review_cat_save'], 'review_cat_delete' => [true, 'route_review_cat_delete'],
@@ -67,13 +67,14 @@ try {
         'import_batch' => [true, 'route_import_batch'], 'import_calendar' => [true, 'route_import_calendar'],
         'reset_all' => [true, 'route_reset_all'], 'import_append' => [true, 'route_import_append'], 'board_clear' => [true, 'route_board_clear'],
     ];
-    if (!isset($routes[$r])) {
+    $route = $routes[$r] ?? skin_api_route($r);
+    if ($route === null) {
         fail('없는 경로예요.', 404);
     }
-    if ($routes[$r][0] !== $post) {
+    if ($route[0] !== $post) {
         fail('허용되지 않는 요청 방식이에요.', 405);
     }
-    $routes[$r][1]();
+    $route[1]();
 } catch (Throwable $e) {
     error_log('[board] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     fail('서버 오류가 발생했어요.', 500);

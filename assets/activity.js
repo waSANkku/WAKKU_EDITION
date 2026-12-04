@@ -31,7 +31,7 @@ window.NHActivity = (() => {
     path.setAttribute('d', paths[name]); svg.classList.add('activity-icon');
     svg.append(path); return svg;
   }
-  function tools(form, textarea) {
+  function tools(form, textarea, limit = 300) {      // limit: 글자수 제한(방명록 글 300, 덧글 1000)
     const root = el('div', null, 'activity-tools');
     const toolbar = el('div', null, 'compose-toolbar');
     const file = el('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,image/gif,image/webp';
@@ -44,8 +44,8 @@ window.NHActivity = (() => {
     const secret = el('input'); secret.type = 'checkbox'; secret.name = 'is_secret';
     const check = el('span', null, 'compose-check'); check.setAttribute('aria-hidden', 'true');
     privacy.append(secret, check, el('span', '비밀글'));
-    const count = el('span', '0 / 300', 'compose-count');
-    textarea.addEventListener('input', () => { count.textContent = `${[...textarea.value.trim()].length} / 300`; });
+    const count = el('span', `0 / ${limit}`, 'compose-count');
+    textarea.addEventListener('input', () => { count.textContent = `${[...textarea.value.trim()].length} / ${limit}`; });
     const notice = el('p', '', 'compose-notice'); notice.setAttribute('role', 'status');
     const preview = el('div', null, 'attachment-preview'); preview.hidden = true;
     const picker = el('div', null, 'emoticon-picker'); picker.hidden = true;
@@ -80,7 +80,7 @@ window.NHActivity = (() => {
             const token = `:${item.code}:`;
             const start = textarea.selectionStart, end = textarea.selectionEnd;
             const next = textarea.value.slice(0, start) + token + textarea.value.slice(end);
-            if ([...next.trim()].length > 300) { notice.textContent = '메시지는 최대 300자까지 남길 수 있어요.'; return; }
+            if ([...next.trim()].length > limit) { notice.textContent = `메시지는 최대 ${limit}자까지 남길 수 있어요.`; return; }
             textarea.setRangeText(token, start, end, 'end'); textarea.dispatchEvent(new Event('input'));
             textarea.focus(); picker.hidden = true; emoji.setAttribute('aria-expanded', 'false');
           });
@@ -99,7 +99,7 @@ window.NHActivity = (() => {
         for (const [key, value] of Object.entries(data)) body.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value);
         body.append('image', image, image.name); return body;
       },
-      reset() { resetImage(); secret.checked = false; notice.textContent = ''; count.textContent = '0 / 300'; picker.hidden = true; emoji.setAttribute('aria-expanded', 'false'); },
+      reset() { resetImage(); secret.checked = false; notice.textContent = ''; count.textContent = `0 / ${limit}`; picker.hidden = true; emoji.setAttribute('aria-expanded', 'false'); },
       dispose
     };
   }

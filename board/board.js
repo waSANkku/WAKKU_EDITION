@@ -10,8 +10,9 @@ const KIND = { rich: 'RICH', html: 'HTML', pdf: 'PDF' };
 const view = document.getElementById('view'), adminBox = document.getElementById('admin'), toastEl = document.getElementById('toast');
 const S = { admin: false, csrf: '' };
 let cleanups = [];
-let SKIN = null;                                   // 스킨 모듈(window.NHTrpg / NHReview). 스킨이 route()를 가로채요.
-const SKINS = { trpg: ['NHTrpg', 'TRPG'], review: ['NHReview', '리뷰'], pair: ['NHPair', '페어'] };   // skin id -> [전역 이름, 오류 문구용 이름]
+let SKIN = null;
+let skinWriteLabel = '+ WRITE';
+let skinError = '';
 
 // ---------------------------------------------------------------- tiny helpers
 function h(tag, attrs, ...kids) {
@@ -34,15 +35,39 @@ function toast(msg, bad) {
   toast.t = setTimeout(() => toastEl.classList.remove('on'), 3200);
 }
 
+// 닷홈 무료 호스팅처럼 요청 크기를 작게 막는 곳 대응: 큰 JSON은 gzip+base64로 바꿔 upload_chunk로 나눠 올리고,
+// 실제 요청에는 {__upload, __gz}만 실어요. 서버 json_body()가 알아서 합쳐 풀어요. (관리자 요청만, 작은 요청은 그대로)
+const BIG_JSON = 192 * 1024;
+const b64Of = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+async function packBigJson(text, sendChunk) {
+  let bytes = new TextEncoder().encode(text), gz = false;
+  if (typeof CompressionStream === 'function') {
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); gz = true;
+  }
+  const b64 = b64Of(bytes);
+  const up = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+  for (let i = 0, n = Math.ceil(b64.length / BIG_JSON); i < n; i++) await sendChunk({ up, i, data: b64.slice(i * BIG_JSON, (i + 1) * BIG_JSON) }, i, n);
+  return JSON.stringify({ __upload: up, __gz: gz });
+}
+
 async function api(route, { method = 'GET', json, form, query = '' } = {}) {
   const opt = { method, credentials: 'same-origin', headers: {} };
   if (method === 'POST') opt.headers['X-CSRF-Token'] = S.csrf;
-  if (json) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(json); }
+  if (json) {
+    opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(json);
+    if (S.admin && route !== 'upload_chunk' && opt.body.length > BIG_JSON) {
+      opt.body = await packBigJson(opt.body, (c, i, n) => { if (n > 1) toast(`올리는 중… ${i + 1}/${n}`); return api('upload_chunk', { method: 'POST', json: c }); });
+    }
+  }
   if (form) opt.body = form;
   let res;
   try { res = await fetch(`${API}?r=${route}&board=${encodeURIComponent(BOARD)}${query}`, opt); } catch (e) { throw new Error('서버에 연결할 수 없어요.'); }
   let data;
-  try { data = await res.json(); } catch (e) { throw new Error('서버 응답을 읽을 수 없어요.'); }
+  try { data = await res.json(); } catch (e) {
+    // JSON이 아니면 PHP까지 못 간 경우(호스팅 웹방화벽·용량 제한·시간 초과)라 상태 코드로 원인을 알려 줘요.
+    const why = { 400: '호스팅 웹방화벽이 막았을 수 있어요', 403: '호스팅 웹방화벽이 막았을 수 있어요', 406: '호스팅 웹방화벽이 막았을 수 있어요', 413: '글 용량이 서버 제한보다 커요', 500: '서버 내부 오류예요(메모리 부족 등)', 502: '서버 처리 시간이 초과됐어요', 503: '서버가 잠시 응답하지 않아요', 504: '서버 처리 시간이 초과됐어요' }[res.status];
+    throw new Error(`서버 응답을 읽을 수 없어요. (HTTP ${res.status}${why ? ' · ' + why : ''})`);
+  }
   if (!data.success) { const err = new Error(data.error || '오류가 발생했어요.'); err.status = res.status; throw err; }
   return data;
 }
@@ -61,8 +86,8 @@ function loadCss(href) {
 
 // ---------------------------------------------------------------- admin bar
 function renderAdmin() {
-  adminBox.replaceChildren(...(S.admin
-    ? [h('a', { class: 'btn', href: '#/write' }, '+ WRITE')]
+  adminBox.replaceChildren(...(S.admin && !skinError
+    ? [h('a', { class: 'btn', href: '#/write' }, skinWriteLabel)]
     : []));
 }
 // ---------------------------------------------------------------- views
@@ -299,6 +324,7 @@ async function route() {
   cleanups.forEach(f => f()); cleanups = [];
   const [, a, b] = location.hash.split('/');
   try {
+    if (skinError) { view.replaceChildren(h('p', { class: 'dim empty' }, skinError)); return; }
     if (SKIN) await SKIN.route(a, b);
     else if (a === 'post') await showPost(+b || 0);
     else if (a === 'write') await showEditor(0);
@@ -314,19 +340,32 @@ async function route() {
 (async function init() {
   try { const { data } = await api('me'); S.admin = data.admin; S.csrf = data.csrf; } catch (e) { toast(e.message, true); }
   let skinName = '';
+  let folderSkin = false;
   try {                                            // skin hook: 이 게시판의 스킨(TRPG·리뷰) 파일을 첫 화면 전에 불러와요
     const { data } = await api('site');
     EXCERPT_ON = !!data.site.excerpt_on && (data.site.excerpt_boards || []).includes(BOARD);   // 관리자 > 발췌 기능에서 켠 게시판만
     const me = data.boards.concat(data.hidden_boards || []).find(x => x.type === 'board' && x.slug === BOARD);
-    const def = me && SKINS[me.skin];
-    if (def) {
-      skinName = def[1];
-      document.body.dataset.skin = me.skin;
-      const cssVersion = me.skin === 'pair' ? '20261112-pair-score-neurimbo' : '20261119-card10';
-      await Promise.all([loadCss(`../skins/${me.skin}/${me.skin}.css?v=${cssVersion}`), loadScript(`../skins/${me.skin}/${me.skin}.js?v=20261119-card10`)]);
-      SKIN = window[def[0]];
+    const def = me && data.skins?.[me.skin];
+    if (me && !def && !['default', 'compact'].includes(me.skin)) {
+      skinError = '이 게시판에 지정된 스킨 폴더를 찾을 수 없어요.';
     }
-  } catch (e) { toast(`${skinName || '스킨'} 스킨을 불러오지 못했어요. 기본 화면으로 표시합니다.`, true); }
+    if (def?.global) {
+      skinName = def.label;
+      folderSkin = !!def.addon;
+      document.body.dataset.skin = me.skin;
+      const path = `../skins/${me.skin}/${me.skin}`;
+      const cssVersion = encodeURIComponent(def.css_version || def.version);
+      await Promise.all([loadCss(`${path}.css?v=${cssVersion}`), loadScript(`${path}.js?v=${encodeURIComponent(def.version)}`)]);
+      SKIN = window[def.global];
+      if (typeof SKIN?.route !== 'function') throw new Error('skin route');
+      skinWriteLabel = def.write_label || skinWriteLabel;
+    }
+  } catch (e) {
+    SKIN = null;
+    if (folderSkin) skinError = `${skinName} 스킨을 불러오지 못했어요.`;
+    else if (skinName) toast(`${skinName} 스킨을 불러오지 못했어요. 기본 화면으로 표시합니다.`, true);
+    else toast(e.message, true);
+  }
   renderAdmin();
   addEventListener('hashchange', route);
   route();

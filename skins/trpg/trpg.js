@@ -439,12 +439,12 @@
     if (a === 'campaign') return campaign(decodeURIComponent(b || ''));
     if (a === 'campedit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.3');
       return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load });
     }
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.3');
       return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load });
     }
     if (a === 'login') { location.assign('../admin/'); return; }

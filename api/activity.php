@@ -65,7 +65,9 @@ function guestbook_locked(bool $secret, string $pw, int $id): bool
     return $pw === '' || !guestbook_unlocked($id);
 }
 
-function activity_present(array $row, string $type): array
+// $partialView: 후세터 스킨만 true. 비밀번호 비밀글을 [ ]→○ 본문으로 일부 보여줘요.
+// 다른 스킨은 false라서 비밀번호를 맞히기 전까지 글을 통째로 잠그고, 작성자에게 can_unlock(비밀번호로 열기)만 알려줘요.
+function activity_present(array $row, string $type, bool $partialView = true): array
 {
     $secret = (bool) $row['is_secret'];
     $guest = array_key_exists('secret_pw', $row);      // 방명록 글만 열람 비밀번호를 가져요(댓글 응답 모양은 그대로)
@@ -74,9 +76,13 @@ function activity_present(array $row, string $type): array
     // 비밀번호 비밀글: 잠겨 있어도 [ ]를 ○로 바꾼 본문은 보여요. [ ] 안 글·접은 글·사진은 서버에서 빼고 보내요.
     $partial = $secret && $pw !== '' && guestbook_locked(true, $pw, (int) $row['id']);
     $locked = $secret && !is_admin() && $pw === '';
+    if ($partial && !$partialView) { $partial = false; $locked = true; $row['can_unlock'] = true; }
     $row['is_secret'] = $secret;
     $row['locked'] = $locked;
-    if ($guest) { $row['pw_locked'] = $partial; }
+    if ($guest) {
+        $row['pw_locked'] = $partial;
+        $row['mine'] = $secret && $pw !== '' && !is_admin() && guestbook_unlocked((int) $row['id']);      // 비밀번호로 연 작성자 본인: 편집·삭제할 수 있어요
+    }
     $ext = (string) ($row['ext_image'] ?? '');      // 후세터 스킨: 외부 링크·IMGUR 이미지는 주소를 그대로 써요.
     $row['image_url'] = $locked ? null : ($ext !== '' ? $ext : (!empty($row['has_image'])
         ? '../api/index.php?r=activity_image&type=' . $type . '&id=' . (int) $row['id'] : null));
@@ -91,7 +97,7 @@ function activity_present(array $row, string $type): array
     }
     if ($locked && array_key_exists('extra', $row)) { $row['extra'] = ''; }     // 후세터 접은 글도 비밀글이면 가려요
     if (array_key_exists('is_spoiler', $row)) { $row['is_spoiler'] = (bool) $row['is_spoiler']; }
-    if ($locked) { $row['msg'] = '관리자만 확인할 수 있는 비밀글입니다.'; }
+    if ($locked) { $row['msg'] = !empty($row['can_unlock']) ? '비밀번호를 입력하면 볼 수 있는 비밀글입니다.' : '관리자만 확인할 수 있는 비밀글입니다.'; }
     unset($row['has_image']);
     return $row;
 }

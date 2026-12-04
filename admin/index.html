@@ -5,8 +5,8 @@
 <meta name="color-scheme" content="light">
 <title>사이트 관리</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../assets/editor.css?v=20261120-rpg-fx">
-<link rel="stylesheet" href="admin.css?v=20261124-excerpt3">
+<link rel="stylesheet" href="../assets/editor.css?v=0">
+<link rel="stylesheet" href="admin.css?v=0">
 </head>
 <body>
 <a class="skip-link" href="#main-content" hidden>본문으로 건너뛰기</a>
@@ -56,7 +56,7 @@
       <aside class="settings-help"><h2>제공처 선택</h2><dl><dt>Nager.Date</dt><dd>키 없이 바로 쓸 수 있고 여러 나라를 지원합니다.</dd><dt>공공데이터포털</dt><dd>임시공휴일·대체공휴일이 가장 정확합니다. 키가 없으면 Nager.Date로 대신 표시합니다.</dd></dl></aside></div>
       <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>스팸 방지 키워드</h2><p>글·댓글·방명록에 아래 단어가 하나라도 들어 있으면 저장을 거절합니다. 한 줄에 하나씩 적으세요. 대소문자는 구분하지 않고, 관리자는 영향받지 않아요.</p></div><form id="spam-form"><label>차단 키워드<textarea name="keywords" rows="6" placeholder="한 줄에 하나씩"></textarea></label><div class="form-footer"><span>이미 올라온 글은 지워지지 않아요.</span><button class="primary">변경사항 저장</button></div></form></div></div>
       </div>
-      <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>데이터 초기화</h2><p>모든 글·댓글·방명록·일정·앨범 정보·메뉴·테마·배너·API 키·업로드 파일을 지우고 설치 직후 상태로 되돌립니다. 테마는 MONO가 기본값이며, 사이트 이름과 관리자 계정은 유지됩니다. 되돌릴 수 없어요.</p></div><div class="form-footer"><button id="reset-all" type="button">데이터 초기화</button></div></div></div>
+      <div class="settings-layout"><div class="settings-card"><div class="card-heading"><h2>데이터 초기화</h2><p>모든 글·댓글·방명록·일정·앨범 정보·영화 기록·메뉴·테마·배너·API 키·업로드 파일을 지우고 설치 직후 상태로 되돌립니다. 테마는 MONO가 기본값이며, 사이트 이름과 관리자 계정은 유지됩니다. 되돌릴 수 없어요.</p></div><div class="form-footer"><button id="reset-all" type="button">데이터 초기화</button></div></div></div>
     </section>
     <section id="home" class="panel" hidden><h1>배너 관리</h1><p class="hint">메인 화면의 파도타기 배너를 한곳에서 관리합니다.</p>
       <form id="banner-notice-form"><h2>배너 상단 공지</h2><p class="hint">작성한 공지는 모노·커스텀 배너 HUD 맨 위에 표시됩니다. 비우고 저장하면 숨겨집니다.</p><div id="banner-notice-kinds" class="ed-kinds"></div><div id="banner-notice-rich-panel" class="ed-panel" hidden><div id="banner-notice-rich" class="ed-rich"></div></div><div id="banner-notice-html-panel" class="ed-panel"><div class="ed-split mode-split"><div class="ed-code" id="banner-notice-code"><textarea id="banner-notice-fallback" aria-label="배너 공지 HTML" rows="10"></textarea></div><div class="ed-prev"><iframe id="banner-notice-preview" sandbox="allow-scripts" title="배너 공지 미리보기"></iframe></div></div></div><div class="actions"><button class="primary" type="submit">공지 저장</button></div></form>
@@ -64,7 +64,7 @@
       <form id="abanner-form"><h2>배너</h2><p class="hint">메인 화면의 파도타기 배너를 한곳에서 관리해요.</p><div class="list-header"><span id="abanner-count">배너 목록</span><span>관리</span></div><div id="abanner-list" class="records"></div><label>배너 이미지 링크<input name="image_url" type="url" maxlength="2048" placeholder="https://…/banner.png" required></label><label>홈페이지 링크<input name="site_url" type="url" maxlength="2048" placeholder="https://…" required></label><label>배너 유저 이름<input name="name" maxlength="80" required></label><div class="actions"><button class="primary" type="submit">배너 추가</button></div></form>
     </section>
     <section id="boards" class="panel" hidden><div class="section-head"><h1>게시판 관리</h1><button id="new-board" class="primary" type="button">새로 만들기</button></div><p class="hint">게시판·방명록·캘린더·앨범(DB)을 만듭니다. 글은 각 줄의 「글 관리」에서 작성·수정하세요.</p><div class="list-header"><span>이름 / 설정</span><span>관리</span></div><div id="board-list" class="records"></div>
-      <div id="board-rules" hidden></div><form id="board-form" hidden><h2 id="board-form-title">새 공간 만들기</h2><input name="id" type="hidden"><label>이름<input name="title" maxlength="80" required></label><label>작은 글자<input name="label" maxlength="24" placeholder="비우면 기본값 (BOARD · GUESTBOOK · CALENDAR)"><small>제목 위에 작게 표시돼요. 영문 대문자로 보여요.</small></label><label>주소 ID<input name="slug" pattern="[a-z][a-z0-9_-]{0,39}" maxlength="40" required><small>영문 소문자로 시작, 소문자·숫자·밑줄·하이픈 사용</small></label><label>유형<select name="type"><option value="board">게시판</option><option value="guestbook">방명록</option><option value="calendar">캘린더</option><option value="album">앨범 (Google Drive)</option></select></label><label>표시 방식<select name="skin"><option value="default">기본</option><option value="compact">간결하게</option><option value="fuse">후세터 (방명록 전용 · 사진·스포일러)</option><option value="trpg">TRPG 세션 로그 (게시판 전용)</option><option value="pair">캐릭터 페어 (게시판 전용)</option><option value="review">리뷰 (게시판 전용 · 분류·표지·별점)</option></select></label><label>작성 권한<select name="write_policy"><option value="admin">관리자</option><option value="public">방문자 (방명록)</option></select></label><label class="check"><input name="enabled" type="checkbox" checked>공개 활성화</label><label class="check"><input name="show_recent" type="checkbox" checked>메인 최근 글에 표시</label><div class="actions"><button class="primary">저장</button><button type="button" data-cancel="board-form">취소</button></div></form>
+      <div id="board-rules" hidden></div><form id="board-form" hidden><h2 id="board-form-title">새 공간 만들기</h2><input name="id" type="hidden"><label>이름<input name="title" maxlength="80" required></label><label>작은 글자<input name="label" maxlength="24" placeholder="비우면 기본값 (BOARD · GUESTBOOK · CALENDAR)"><small>제목 위에 작게 표시돼요. 영문 대문자로 보여요.</small></label><label>주소 ID<input name="slug" pattern="[a-z][a-z0-9_-]{0,39}" maxlength="40" required><small>영문 소문자로 시작, 소문자·숫자·밑줄·하이픈 사용</small></label><label>유형<select name="type"><option value="board">게시판</option><option value="guestbook">방명록</option><option value="calendar">캘린더</option><option value="album">앨범 (Google Drive)</option></select></label><label>표시 방식<select name="skin"><option value="default">기본</option></select></label><label>작성 권한<select name="write_policy"><option value="admin">관리자</option><option value="public">방문자 (방명록)</option></select></label><label class="check"><input name="enabled" type="checkbox" checked>공개 활성화</label><label class="check"><input name="show_recent" type="checkbox" checked>메인 최근 글에 표시</label><div class="actions"><button class="primary">저장</button><button type="button" data-cancel="board-form">취소</button></div></form>
     </section>
     <section id="pages" class="panel" hidden><div class="section-head"><h1>페이지 관리</h1><button id="new-page" class="primary" type="button">새 페이지</button></div><p class="hint">게시판에 속하지 않는 단독 페이지입니다. 자기소개 같은 페이지를 만들고, 메뉴 관리에서 연결하세요.</p><div class="list-header"><span>페이지 / 주소</span><span>관리</span></div><div id="page-list" class="records"></div>
       <form id="intro-form" hidden><h2 id="page-form-title">페이지 편집</h2><label>주소 ID<input name="slug" pattern="[a-z][a-z0-9_-]{0,39}" maxlength="40" required><small>영문 소문자로 시작, 소문자·숫자·밑줄·하이픈. 만든 뒤에는 바꿀 수 없어요.</small></label><input class="ed-title" name="title" maxlength="80" placeholder="제목을 입력하세요" aria-label="제목" required><input name="kind" type="hidden" value="rich"><input name="body" type="hidden"><div class="ed-kinds" id="intro-kinds"></div><div class="ed-panel" id="intro-rich-panel"><div class="ed-rich" id="intro-rich"><div class="ed-loading">에디터를 불러오는 중…</div></div></div><div class="ed-panel" id="intro-html-panel" hidden><div class="ed-seg" id="intro-seg"></div><div id="intro-split" class="ed-split mode-split"><div class="ed-code" id="intro-code"></div><div class="ed-prev"><iframe id="intro-preview" sandbox="allow-scripts" title="INTRO 미리보기"></iframe></div></div></div><div class="actions"><button class="primary" type="submit">저장</button><button type="button" data-cancel="intro-form">닫기</button></div></form>
@@ -91,10 +91,10 @@
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <script src="../assets/filepicker.js"></script>
 <script src="../assets/resizer.js"></script>
-<script src="../assets/richeditor.js?v=20261120-rpg-fx"></script>
+<script src="../assets/richeditor.js?v=0"></script>
 <script src="../assets/codeeditor.js"></script>
-<script src="admin.js?v=20261124-excerpt"></script>
-<script src="g5parse.js?v=20261106"></script>
-<script src="import-map.js?v=20261106"></script>
-<script src="import.js?v=20261106"></script>
+<script src="admin.js?v=0"></script>
+<script src="g5parse.js?v=0"></script>
+<script src="import-map.js?v=0"></script>
+<script src="import.js?v=0"></script>
 </body></html>
