@@ -197,7 +197,7 @@ function t_dashboard($grid): object
     $side = t_num($grid['side'] ?? null, 0, 360, 0);
     $frameSub = ($grid['subLayout'] ?? '') === 'frame';   // 하위 화면 2안: 메인 틀 유지
     $elements = [];
-    foreach (array_slice((array) ($grid['elements'] ?? []), 0, 32, true) as $id => $element) {
+    foreach (array_slice((array) ($grid['elements'] ?? []), 0, 64, true) as $id => $element) {      // 틀 장식 요소가 늘어 넉넉히 받아요
         if (!is_string($id) || !preg_match('/^[a-z][a-z0-9-]{0,31}$/D', $id) || !is_array($element)) { continue; }
         $values = [
             'hidden' => ($element['hidden'] ?? false) === true,
@@ -221,6 +221,11 @@ function t_dashboard($grid): object
         $elements[$id] = $values;
     }
     if ($elements) $cards['elements'] = (object) $elements;
+    // 카드 순서(복제본): 아는 카드 이름만, 한 번씩만 남겨요.
+    $order = array_values(array_unique(array_filter(is_array($grid['order'] ?? null) ? array_slice($grid['order'], 0, 16) : [], function ($id) {
+        return is_string($id) && in_array($id, ['clock', 'music', 'intro', 'date', 'recent', 'banners'], true);
+    })));
+    if ($order) $cards['order'] = $order;
     if ($frameSub) $cards['subLayout'] = 'frame';
     if ($side >= 120) $cards['side'] = $side;   // 왼쪽 메뉴 너비(px), 비우면 기본값
     return (object) $cards;

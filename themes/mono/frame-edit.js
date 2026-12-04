@@ -68,7 +68,8 @@
     const size = view() === 'm' ? value.ms || value.size : value.size, style = node.style;
     node.classList.toggle('card-hidden', value.hidden === true);
     style.fontSize = size ? size + 'px' : '';
-    style.fontFamily = value.font ? `"${value.font}", "Pretendard Variable", sans-serif` : '';
+    // 요소마다 고른 글꼴은 사이트 “기본 글꼴”(theme.js가 !important로 거는 규칙)보다 앞서요.
+    if (value.font) style.setProperty('font-family', `"${value.font}", "Pretendard Variable", sans-serif`, 'important'); else style.removeProperty('font-family');
     style.fontWeight = value.weight || '';
     style.letterSpacing = value.spacing ? value.spacing / 100 + 'em' : '';
     style.textAlign = value.align || '';
@@ -89,10 +90,22 @@
     if (!fixed) place(node, value[view()] || defaultPos);   // 타이틀 바는 창에 고정이에요
     node.classList.toggle('positioned', !!node.style.translate || !!node.style.rotate || !!node.style.width);
   }
+  // 카드 순서(복제본 설정 order): 기본 배치에서 i번째 카드가 있던 자리(grid-area)에 order의 i번째 카드를 놓아요.
+  // 화면 크기마다 바뀌는 배치도 그대로 따라가요. 절대 위치로 띄운 카드(자유 배치·워터마크 등)는 건드리지 않아요.
+  function applyCardOrder(items, order) {
+    for (const { node } of items) node.style.gridArea = '';
+    if (!Array.isArray(order) || !order.length) return;
+    const movable = items.filter(({ node }) => !['absolute', 'fixed'].includes(getComputedStyle(node).position));
+    const slots = movable.map(({ node }) => { const s = getComputedStyle(node); return [s.gridRowStart, s.gridColumnStart, s.gridRowEnd, s.gridColumnEnd].join(' / '); });
+    const ids = movable.map(item => item.id);
+    const seq = [...order.filter(id => ids.includes(id)), ...ids.filter(id => !order.includes(id))];
+    seq.forEach((id, i) => { movable.find(item => item.id === id).node.style.gridArea = slots[i]; });
+  }
   function apply(next, nextEditor = editor) {
     config = next || {};
     editor = nextEditor;
     for (const { id, node } of cards) applyCard(node, config[id] || {});
+    applyCardOrder(cards, config.order);
     for (const element of elements) applyElement(element, config.elements?.[element.key] || {});
     const at = view();
     const positions = Object.fromEntries(cards.flatMap(({ id }) => config[id]?.free?.[at] ? [[id, config[id].free[at]]] : []));

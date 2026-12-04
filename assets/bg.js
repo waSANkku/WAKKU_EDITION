@@ -61,7 +61,7 @@ function frame(t, dt) {
   }
   cx.globalCompositeOperation = 'source-over';
 }
-function loop(now) { const dt = Math.min(3, (now - last) / 16.667 || 1); last = now; if (!document.documentElement.classList.contains('mono')) frame(now, dt); requestAnimationFrame(loop); }   // MONO는 배경을 그리지 않아요
+function loop(now) { const dt = Math.min(3, (now - last) / 16.667 || 1); last = now; if (cv.getClientRects().length) frame(now, dt); requestAnimationFrame(loop); }   // 캔버스가 숨겨져 있으면(MONO 기본 등) 그리지 않아요. 테마에서 “우주”를 고르면 MONO·틀 테마에서도 그려요
 addEventListener('resize', resize);
 addEventListener('pointermove', e => { mouse.x = e.clientX / V.W - .5; mouse.y = e.clientY / V.H - .5; }, { passive: true });
 resize();

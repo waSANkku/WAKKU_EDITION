@@ -17,67 +17,85 @@ html.mono.f-obi[data-nav] .nav nav .nl{display:inline!important;color:inherit;op
 /* 책갈피 탭: 사이트 이름 + 메뉴가 페이지 맨 위에서 내려와요 */
 html.mono.f-obi[data-nav] .nav{position:absolute;inset:0 30px auto 30px;z-index:21;display:flex;flex-flow:row nowrap;align-items:flex-start;gap:3px;height:auto;max-height:none;overflow:visible;margin:0;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.mono.f-obi[data-nav] .nav>.logo{display:block;flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:22px 14px 12px;background:var(--ink);color:var(--bg)!important;font:900 13.5px/1 'Noto Serif KR',serif;box-shadow:0 6px 14px #0004}
-html.mono.f-obi[data-nav] .nav>nav{display:flex;flex:0 1 auto;flex-flow:row wrap;align-items:flex-start;gap:3px;width:auto;margin:0;padding:0;overflow:visible;background:none;border:0}
+html.mono.f-obi body.frame-home .nav>.logo{display:none}
+html.mono.f-obi[data-nav] .nav>nav{counter-reset:ob;display:flex;flex:0 1 auto;flex-flow:row wrap;align-items:flex-start;gap:3px;width:auto;margin:0;padding:0;overflow:visible;background:none;border:0}
 html.mono.f-obi[data-nav] .nav nav :is(a,.nav-group-btn){position:relative;display:inline-flex;align-items:center;gap:4px;width:auto;min-height:0;padding:18px 12px 10px;border:0;background:color-mix(in srgb,var(--bg) 94%,transparent);color:var(--ink);font:700 12.5px/1 'Pretendard Variable','Pretendard',sans-serif;box-shadow:0 6px 14px #0003;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:padding .2s ease,background .2s}
+html.mono.f-obi[data-nav] .nav nav>:is(a,.nav-group){counter-increment:ob}
+html.mono.f-obi[data-nav] .nav nav :is(a,.nav-group-btn){flex-direction:column;align-items:center;gap:0}
+html.mono.f-obi[data-nav] .nav nav>a::before,html.mono.f-obi[data-nav] .nav nav>.nav-group>.nav-group-btn::before{content:counter(ob,decimal-leading-zero);display:block;margin-bottom:6px;font:600 9.5px/1 var(--ob-mono);color:var(--fa)}
+html.mono.f-obi[data-nav] .nav nav :is(a,.nav-group-btn).cur::before{color:var(--fa-ink)}
+html.mono.f-obi[data-nav] .nav nav .nav-group-btn>i{display:none}
 html.mono.f-obi[data-nav] .nav nav :is(a,.nav-group-btn):hover{padding-top:26px}
 html.mono.f-obi[data-nav] .nav nav :is(a,.nav-group-btn).cur{padding-top:36px;background:var(--fa);color:var(--fa-ink)}
 html.mono.f-obi[data-nav] .nav .nav-group{position:relative}
 html.mono.f-obi[data-nav] .nav .nav-sub{position:absolute;inset:100% auto auto 0;width:max-content;max-width:min(240px,calc(100vw - 40px));margin:0;padding:6px 0;background:var(--bg);border:0;border-top:3px solid var(--fa);box-shadow:0 12px 26px #0005}
-html.mono.f-obi[data-nav] .nav .nav-sub a{display:flex;padding:8px 14px;box-shadow:none;background:none;white-space:nowrap}
+html.mono.f-obi[data-nav] .nav .nav-sub a{display:flex;flex-direction:row;padding:8px 14px;box-shadow:none;background:none;white-space:nowrap}
+html.mono.f-obi[data-nav] .nav .nav-sub a::before{display:none!important}
 html.mono.f-obi[data-nav] .nav .nav-sub a:hover{padding-top:8px}
-html.mono.f-obi[data-nav] .nav>.site-account{display:flex;gap:12px;margin:0 0 0 auto;padding:12px 0 0;border:0}
-html.mono.f-obi .nav .site-account :is(a,button){padding:0;background:none;border:0;color:#ffffffd9;font:600 10.5px var(--ob-mono);letter-spacing:.08em;text-shadow:0 1px 8px #0008;cursor:pointer}
+html.mono.f-obi[data-nav] .nav>.site-account{display:flex;gap:3px;margin:0 0 0 3px;padding:0;border:0}
+html.mono.f-obi .nav .site-account :is(a,button){padding:18px 11px 10px;border:0;background:color-mix(in srgb,var(--ink) 20%,var(--bg));color:var(--ink);font:600 10.5px/1 var(--ob-mono);letter-spacing:.04em;box-shadow:0 6px 14px #0003;cursor:pointer;transition:padding .2s}
+html.mono.f-obi .nav .site-account :is(a,button):hover{padding-top:26px}
 
 /* 하위 화면: 종이 지면. 탭이 지면 윗부분에 걸쳐요. */
 html.mono.f-obi main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 100px);margin:34px auto 64px;padding:84px 44px 56px;background:var(--bg);border-top:10px solid var(--fa);box-shadow:0 26px 70px #0008}
 
 /* ===== 메인 ===== */
-html.mono.f-obi main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.85fr);grid-template-rows:1fr auto auto auto;
+html.mono.f-obi main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) minmax(0,.8fr);grid-template-rows:1fr auto auto auto;
   grid-template-areas:". . ." "intro recent date" "intro recent music" "intro recent banner";column-gap:0;row-gap:0;
   width:100%;max-width:none;min-height:100vh;margin:0;padding:0 30px 0 0;background:none;border:0;box-shadow:none}
-/* 컬러 띠지: 아래 세 줄 전체 */
+/* 컬러 띠지: 아래 세 줄 전체 + 위쪽 접힘 그림자 + 오른쪽 위 OBI 표시 */
 html.mono.f-obi .home-grid::before{content:"";grid-row:2/5;grid-column:1/-1;margin-right:-30px;background:var(--fa);box-shadow:0 -12px 28px #0005,inset 0 7px 6px -4px #0003}
+html.mono.f-obi .home-grid::after{content:"OBI";position:absolute;grid-row:2;grid-column:3;top:8px;right:-22px;font:700 9px/1 var(--ob-mono);letter-spacing:.3em;color:var(--fa-ink);opacity:.55}
 html.mono.f-obi .home-grid>.w{position:relative;min-width:0;display:flex;flex-direction:column}
-html.mono.f-obi .home-grid .w-title{margin:0 0 8px;font:700 10.5px/1 var(--ob-mono);letter-spacing:.12em;color:var(--fa)!important;-webkit-text-fill-color:currentColor}
+html.mono.f-obi .home-grid .w-title{margin:0 0 10px;font:700 10.5px/1 var(--ob-mono);letter-spacing:.12em;color:var(--fa)!important;-webkit-text-fill-color:currentColor}
 /* 띠지 캐치카피 = 소개 */
-html.mono.f-obi .w-intro{grid-area:intro;padding:24px 26px 26px 30px;color:var(--fa-ink)}
+html.mono.f-obi .w-intro{grid-area:intro;justify-content:center;padding:22px 26px 24px 30px;color:var(--fa-ink)}
 html.mono.f-obi .w-intro>.w-title,html.mono.f-obi .w-intro .face,html.mono.f-obi .w-intro .home-name{display:none}
-html.mono.f-obi .w-intro .w-body{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+html.mono.f-obi .w-intro .w-body{display:flex;flex-direction:column;align-items:flex-start;gap:0}
 html.mono.f-obi .fd-o{display:block}
-html.mono.f-obi .fd-o.fd-catch{margin:0;font:900 clamp(22px,2.6vw,31px)/1.28 'Noto Serif KR',serif;letter-spacing:-.03em;overflow-wrap:anywhere}
-html.mono.f-obi .w-intro .lead{font-size:12.5px;line-height:1.65;color:var(--fa-ink);opacity:.9}
-html.mono.f-obi .w-intro .go{padding:0 0 3px;border:0;border-bottom:1.5px solid currentColor;background:none;color:var(--fa-ink);font:700 11.5px var(--ob-mono)}
-/* 흰 지면 */
+html.mono.f-obi .fd-o.fd-kicker{margin:0 0 10px;font:700 10.5px/1.3 var(--ob-mono);letter-spacing:.2em;opacity:.85}
+html.mono.f-obi .fd-o.fd-catch{margin:0 0 8px;font:900 clamp(22px,2.6vw,32px)/1.25 'Noto Serif KR',serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+html.mono.f-obi .w-intro .lead{margin-bottom:12px;max-width:34em;font-size:13px;line-height:1.7;color:var(--fa-ink);opacity:.92}
+html.mono.f-obi .w-intro .go{padding:0 0 3px;border:0;border-bottom:2px solid currentColor;background:none;color:var(--fa-ink);font:700 12px/1 var(--ob-mono)}
+/* 종이 한 장: 목차 | 오늘 · BGM · 바코드 */
 html.mono.f-obi :is(.w-recent,.w-date,.w-music,.w-banner){background:var(--bg);color:var(--ink)}
 html.mono.f-obi .w-recent{grid-area:recent;margin:22px 0;padding:16px 18px}
-html.mono.f-obi :is(.w-date,.w-music,.w-banner){padding:14px 18px 10px;border-left:1px solid var(--line)}
-html.mono.f-obi .w-date{grid-area:date;margin-top:22px;padding-top:16px}
-html.mono.f-obi .w-music{grid-area:music;border-top:1px solid var(--line)}
-html.mono.f-obi .w-banner{grid-area:banner;margin-bottom:22px;padding-bottom:16px;border-top:1px solid var(--line)}
+html.mono.f-obi .w-recent>.w-title::before{content:"수록 목차 · "}
+html.mono.f-obi :is(.w-date,.w-music,.w-banner){padding:0 18px;background-image:linear-gradient(var(--line),var(--line));background-size:1px calc(100% - 0px);background-repeat:no-repeat}
+html.mono.f-obi .w-date{grid-area:date;margin-top:22px;padding-top:16px;background-position:0 16px}
+html.mono.f-obi .w-banner{background-size:1px calc(100% - 16px)}
+html.mono.f-obi .w-date>.w-title{display:none}
+html.mono.f-obi .w-music{grid-area:music}
+html.mono.f-obi .w-music>.w-title{margin-bottom:4px;padding-top:10px;border-top:1px solid var(--line)}
+html.mono.f-obi .w-banner{grid-area:banner;margin-bottom:22px;padding-bottom:16px}
+html.mono.f-obi .w-banner>.w-title{display:none}
 html.mono.f-obi .recent-row{display:flex;align-items:baseline;gap:8px;padding:6px 0;border:0}
 html.mono.f-obi .recent-row::after{content:"";order:3;flex:1;min-width:14px;border-bottom:1.5px dotted color-mix(in srgb,var(--ink) 35%,transparent);translate:0 -3px}
 html.mono.f-obi .r-board{order:1;flex:none;max-width:80px;font:700 10px var(--ob-mono);color:var(--fa)}
 html.mono.f-obi .r-label{order:2;flex:0 1 auto;font-size:12.5px;font-weight:500}
-html.mono.f-obi .recent-row time{order:4;flex:none;font:500 10.5px var(--ob-mono)}
+html.mono.f-obi .recent-row time{order:4;flex:none;font:500 10.5px var(--ob-mono);color:var(--dim)}
 html.mono.f-obi .recent-row:hover .r-label{color:var(--fa);text-decoration:none}
-html.mono.f-obi .w-date .w-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"week day" "month day" "events events";column-gap:10px;align-items:end}
-html.mono.f-obi .today-day{grid-area:day;font:900 42px/.85 'Noto Serif KR',serif;color:var(--fa)}
-html.mono.f-obi #today-month{grid-area:month;font:600 10px var(--ob-mono);color:var(--dim)}
-html.mono.f-obi #today-week{grid-area:week;font-size:12px;font-weight:700}
-html.mono.f-obi .today-events{grid-area:events;margin-top:6px;font-size:12px;color:var(--dim)}
+/* 오늘: 왼쪽 “오늘 · 요일” + 일정, 오른쪽 큰 날짜 */
+html.mono.f-obi .w-date .w-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"week day" "events day" "events month";column-gap:10px;align-items:start;align-content:start}
+html.mono.f-obi #today-week{grid-area:week;margin-bottom:5px;font:700 10.5px/1 var(--ob-mono);letter-spacing:.12em;color:var(--fa)}
+html.mono.f-obi #today-week::before{content:"오늘 · "}
+html.mono.f-obi .today-events{grid-area:events;margin:0;font-size:12px;line-height:1.5;color:var(--dim)}
+html.mono.f-obi .today-events .empty{text-align:left}
+html.mono.f-obi .today-day{grid-area:day;justify-self:end;font:900 42px/.85 'Noto Serif KR',serif;color:var(--fa)}
+html.mono.f-obi #today-month{grid-area:month;justify-self:end;margin-top:4px;font:700 9.5px/1 var(--ob-mono);letter-spacing:.1em;color:var(--dim)}
+/* BGM */
 html.mono.f-obi .w-music .w-body{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
-html.mono.f-obi .w-music .song{font-size:12.5px}
-html.mono.f-obi .w-music .artist{grid-row:2;font-size:11px}
+html.mono.f-obi .w-music .song{font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html.mono.f-obi .w-music .artist{grid-row:2;min-height:0;font-size:11px}
 html.mono.f-obi .w-music .ctl{grid-row:1/3;grid-column:2;margin:0;gap:4px}
-html.mono.f-obi .w-music .ctl button{min-width:0;height:auto;padding:4px 8px;border:1px solid var(--ink);font:600 10px/1 var(--ob-mono)}
+html.mono.f-obi .w-music .ctl button{min-width:0;height:auto;padding:4px 8px;border:1px solid var(--ink);font:600 10.5px/1 var(--ob-mono)}
 html.mono.f-obi .w-music .ctl .play{background:var(--fa);border-color:var(--fa);color:var(--fa-ink)}
-html.mono.f-obi .w-banner .w-body{gap:8px}
-html.mono.f-obi .quick{display:flex;flex-wrap:wrap;gap:6px}
-html.mono.f-obi .quick a{min-height:0;padding:3px 8px;border:1px solid var(--line);background:none;font:600 10.5px/1.3 var(--ob-mono)}
-html.mono.f-obi .quick img{width:auto;max-height:24px}
-html.mono.f-obi .w-banner .go{align-self:flex-start;padding:0;border:0;background:none;color:var(--fa);font:700 11px var(--ob-mono)}
-html.mono.f-obi .fd-o.fd-isbn{margin:2px 0 0;font:500 9px/1.3 var(--ob-mono);letter-spacing:.06em;color:var(--dim)}
-html.mono.f-obi .fd-o.fd-isbn::before{content:"";display:block;width:118px;height:26px;margin-bottom:4px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,#0000 1px 3px,var(--ink) 3px 5px,#0000 5px 6px,var(--ink) 6px 7px,#0000 7px 10px,var(--ink) 10px 13px,#0000 13px 14px,var(--ink) 14px 15px,#0000 15px 18px)}
+/* 바코드 + ISBN + 배너 전체 보기 */
+html.mono.f-obi .w-banner .w-body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"bc isbn" "bc go";column-gap:10px;align-items:end;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+html.mono.f-obi .w-banner .w-body::before{content:"";grid-area:bc;width:118px;height:28px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,#0000 1px 3px,var(--ink) 3px 5px,#0000 5px 6px,var(--ink) 6px 7px,#0000 7px 10px,var(--ink) 10px 13px,#0000 13px 14px,var(--ink) 14px 15px,#0000 15px 18px)}
+html.mono.f-obi .w-banner .quick,html.mono.f-obi .w-banner .fd-credit{display:none}
+html.mono.f-obi .fd-o.fd-isbn{grid-area:isbn;justify-self:end;margin:0;font:500 9px/1.35 var(--ob-mono);letter-spacing:.06em;color:var(--dim);text-align:right}
+html.mono.f-obi .w-banner .go{grid-area:go;justify-self:end;padding:0;border:0;background:none;color:var(--fa);font:700 10px/1.6 var(--ob-mono)}
 /* 권수 명패 (오른쪽 위) */
 html.mono.f-obi .fd-o.fd-plaque{position:absolute;right:30px;top:30px;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:10px;padding:18px 14px 16px;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);box-shadow:7px 7px 0 var(--fa)}
 html.mono.f-obi #obi-title{margin:0;writing-mode:vertical-rl;max-height:300px;font:900 34px/1.1 'Noto Serif KR',serif;letter-spacing:.12em}

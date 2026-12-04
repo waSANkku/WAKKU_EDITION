@@ -20,8 +20,9 @@ const BUILTIN = {
   k: { name: 'KEY VISUAL', desc: '극장판 포스터 · 레터박스와 크레딧', frame: true, accent: '#e63946', paper: '#f4f2ee', bg: '#12182b', grad: '#3a2233' },
   j: { name: 'MAG COVER', desc: '잡지 표지 · 거대 제호와 목차', frame: true, accent: '#e6261f', paper: '#faf8f3', bg: '#2a3150', grad: '#3a2440' },
   o: { name: 'OBI', desc: '단행본 띠지 · 책갈피 탭과 명패', frame: true, accent: '#c83e2b', paper: '#f5f0e4', bg: '#3a3550', grad: '#2a2622' },
-  s: { name: 'HUD', desc: '게임 티저 · 사선 메뉴와 조준선', frame: true, accent: '#d6ff38', paper: '#f3f4f1', bg: '#12182b', grad: '#0b0d10' },
-  g: { name: 'GRID', desc: '투명 헤어라인 그리드 · 갤러리', frame: true, accent: '#ffd166', paper: '#f6f5f1', bg: '#2a3040', grad: '#141820' },
+  // HUD·GRID: 포인트(accent)는 게시판 글자에도 쓰여서 진한 색, 형광 틀 강조색은 보조 포인트(accent2)예요.
+  s: { name: 'HUD', desc: '게임 티저 · 사선 메뉴와 조준선', frame: true, accent: '#557200', accent2: '#d6ff38', paper: '#f3f4f1', bg: '#12182b', grad: '#0b0d10' },
+  g: { name: 'GRID', desc: '투명 헤어라인 그리드 · 갤러리', frame: true, accent: '#8a5a00', accent2: '#ffd166', paper: '#f6f5f1', bg: '#2a3040', grad: '#141820' },
 };
 
 const notice = (text, bad = false) => { clearTimeout(notice.t); $('status').textContent = text; $('status').className = bad ? 'status error' : 'status'; if (text && !bad) notice.t = setTimeout(() => { $('status').textContent = ''; }, 3500); };
@@ -172,7 +173,7 @@ const TEMPLATES = {
   d: () => ({ name: 'DASHBOARD 편집본', data: dashboardPreset() }),
   w: () => frameTemplate('w', '#dedcd5'),
   n: () => frameTemplate('n', '#111111'),
-  ...Object.fromEntries(['k', 'j', 'o', 's', 'g'].map(k => [k, () => frameTemplate(k, BUILTIN[k].bg, { pt: BUILTIN[k].accent, paper: BUILTIN[k].paper, grad: BUILTIN[k].grad })])),
+  ...Object.fromEntries(['k', 'j', 'o', 's', 'g'].map(k => [k, () => frameTemplate(k, BUILTIN[k].bg, { pt: BUILTIN[k].accent, pt2: BUILTIN[k].accent2, paper: BUILTIN[k].paper, grad: BUILTIN[k].grad })])),
 };
 // 틀 테마 복제본: 바깥 바탕색만 원본에 맞추고, 카드 설정은 비워 두면 원본 모양 그대로예요.
 const frameTemplate = (frame, color, seed = {}) => ({ name: BUILTIN[frame].name + ' 편집본',
@@ -348,7 +349,7 @@ function onChange(id, view, q) {
 }
 function selectLayer(id, fromPreview = false) {
   S.sel = id; UI.list(); UI.props();
-  if (id) { UI.show('layers'); requestAnimationFrame(() => $('tm-props')?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
+  if (id) UI.show('layers');   // 선택해도 설정 패널로 자동 스크롤하지 않아요(목록 위치가 유지돼요)
   const w = fwin();
   w?.WakkuDashboard?.select(id);
   if (id?.startsWith('dash-')) w?.NHRender?.select(null);

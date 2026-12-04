@@ -20,7 +20,9 @@
   const now = new Date(), pad = n => String(n).padStart(2, '0');
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   $('today-month').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
-  $('today-day').textContent = now.getDate();
+  $('today-day').textContent = pad(now.getDate());   // 시안처럼 두 자리(05)
+  // 틀 CSS가 쓰는 보조 표기: 월(두 자리)·영문 요일 (예: KEY VISUAL의 “12.05 FRI”)
+  Object.assign($('today-day').dataset, { m: pad(now.getMonth() + 1), mon: 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[now.getMonth()], w: 'SUN MON TUE WED THU FRI SAT'.split(' ')[now.getDay()] });
   $('today-week').textContent = '일월화수목금토'[now.getDay()] + '요일';
 
   // 음악: 껍데기(index.php)의 플레이어를 조종해요.

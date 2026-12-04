@@ -178,6 +178,9 @@
       // DESKTOP 창 배경·창 글자색. 게시글 카드(카드 배경·카드 글자)와는 따로예요.
       const hex = v => /^#[0-9a-f]{6}$/i.test(v || '');
       if (hex(c.win)) css += `html.frame-custom.frame-custom{--win:${c.win}}`;
+      // HUD·GRID 복제본의 틀 강조색: 보조 포인트, 비어 있으면(1.0.5에서 만든 복제본) 포인트 색
+      const fa2 = hex(c.pt2) ? c.pt2 : hex(c.pt) ? c.pt : '';
+      if (fa2) css += `html.frame-custom.frame-custom{--fa2:${fa2}}`;
       // 타이틀 바 글자색: 창 안 글자와 따로예요.
       if (hex(c.titleInk)) css += `html.desk.frame-custom .w:not(.card-ink)>.w-title{color:${c.titleInk}!important;-webkit-text-fill-color:currentColor}`;
       if (hex(c.winInk)) {

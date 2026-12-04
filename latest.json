@@ -1,9 +1,9 @@
 {
-  "version": "1.0.5",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.5",
+  "version": "1.0.6",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.0.6",
   "notes": [
-    "보안 수정: 방명록 비밀글 수정·삭제 권한",
-    "새 테마: 그림 위 오버레이 틀 5종",
-    "모바일 메뉴(☰) 지원"
+    "새 틀 5종을 시안대로 다듬고 포인트 색 적용",
+    "테마 스튜디오: 목록 접기·카드 순서·글자 크기 개선",
+    "배경 효과 ‘우주’가 MONO·틀 테마에서도 나와요"
   ]
 }

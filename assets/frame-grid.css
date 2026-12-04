@@ -3,7 +3,7 @@
    아래 칸에만 정보를 반투명 지면으로 채워요. 하위 화면은 선으로 테두리를 두른 지면 한 장.
    --fa: 강조색(복제본은 “포인트” 색), --gl: 선 색. */
 html.mono.f-grid{--fa:#ffd166;--gl:#ffffff47;--gr-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--gr-disp:'Syne','Pretendard Variable',sans-serif;background:#1f232b}
-html.mono.f-grid.frame-custom{--fa:var(--pt)}
+html.mono.f-grid.frame-custom{--fa:var(--fa2,var(--pt))}   /* 복제본: 틀 강조색은 “보조 포인트”, 게시판 글자에 쓰는 “포인트”는 진한 색 */
 html.mono.f-grid:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
 html.mono.f-grid.custom-scroll body{padding-right:var(--ruler-space,0px)}
 html.mono.f-grid body{min-height:100vh;background:#1f232b fixed;background-image:radial-gradient(ellipse 40% 55% at 52% 42%,#ffc4b230,#0000 70%),radial-gradient(circle at 70% 24%,#8ecae630,#0000 52%),linear-gradient(160deg,#2a3040,#1f232b 60%,#141820)}
@@ -47,7 +47,7 @@ html.mono.f-grid .w-intro>.w-title,html.mono.f-grid .w-intro .face{display:none}
 html.mono.f-grid .w-intro .w-body{display:block}
 html.mono.f-grid .fd-g{display:block}
 html.mono.f-grid .fd-g.fd-vsub{float:right;margin:0 0 0 16px;writing-mode:vertical-rl;max-height:220px;font:700 11.5px/1.6 'Noto Serif KR',serif;letter-spacing:.18em;color:var(--fa)}
-html.mono.f-grid .home-name{margin:0 0 12px;font:800 clamp(32px,4vw,52px)/.96 var(--gr-disp);letter-spacing:-.04em;color:#fff!important;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere}
+html.mono.f-grid .home-name{margin:0 0 12px;font:800 clamp(24px,2.6vw,34px)/.96 var(--gr-disp);letter-spacing:-.04em;color:#fff!important;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere}
 html.mono.f-grid .w-intro .lead{max-width:36ch;margin-bottom:14px;font-size:13px;line-height:1.65;color:#ffffffe6}
 html.mono.f-grid .w-intro .go{padding:0 0 2px;border:0;border-bottom:1.5px solid var(--fa);background:none;color:#fff;font:700 11.5px var(--gr-mono)}
 /* 채운 칸: 아래 정보 (지면 색 반투명) */

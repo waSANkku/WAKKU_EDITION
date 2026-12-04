@@ -262,7 +262,8 @@
     const size = view === 'm' ? value.ms || value.size : value.size;
     node.classList.toggle('dash-element-hidden', value.hidden === true);
     node.style.fontSize = size ? size + 'px' : '';
-    node.style.fontFamily = value.font ? `"${value.font}", "Pretendard Variable", sans-serif` : '';
+    // 요소마다 고른 글꼴은 사이트 “기본 글꼴”보다 앞서요.
+    if (value.font) node.style.setProperty('font-family', `"${value.font}", "Pretendard Variable", sans-serif`, 'important'); else node.style.removeProperty('font-family');
     node.style.fontWeight = value.weight || '';
     node.style.letterSpacing = value.spacing ? value.spacing / 100 + 'em' : '';
     node.style.textAlign = value.align || '';
@@ -290,6 +291,17 @@
   function loadGridCfg() {
     try { return JSON.parse(localStorage.getItem(GRID_KEY)) || {}; } catch { return {}; }
   }
+  // 카드 순서(복제본 설정 order): 기본 배치에서 i번째 카드가 있던 자리(grid-area)에 order의 i번째 카드를 놓아요.
+  // 화면 크기마다 바뀌는 배치도 그대로 따라가요. 절대 위치로 띄운 카드(자유 배치·워터마크 등)는 건드리지 않아요.
+  function applyCardOrder(items, order) {
+    for (const { node } of items) node.style.gridArea = '';
+    if (!Array.isArray(order) || !order.length) return;
+    const movable = items.filter(({ node }) => !['absolute', 'fixed'].includes(getComputedStyle(node).position));
+    const slots = movable.map(({ node }) => { const s = getComputedStyle(node); return [s.gridRowStart, s.gridColumnStart, s.gridRowEnd, s.gridColumnEnd].join(' / '); });
+    const ids = movable.map(item => item.id);
+    const seq = [...order.filter(id => ids.includes(id)), ...ids.filter(id => !order.includes(id))];
+    seq.forEach((id, i) => { movable.find(item => item.id === id).node.style.gridArea = slots[i]; });
+  }
   function applyGridCfg(cfg, edit = editor) {
     gridCfg = cfg;
     editor = edit;
@@ -306,6 +318,7 @@
       if (heading) setText(heading, text || heading.dataset.defaultTitle || title || defaultText.get(heading));
       if (studioGrid || activeGrid || savedGrid) placeCard(card, v[gridView()] || defaultPos);
     }
+    if (studioGrid || activeGrid || savedGrid) applyCardOrder(GRID_ITEMS.filter(item => item.id !== 'sidebar').map(item => ({ id: item.id, node: item.card })), cfg.order);
     if (studioGrid || activeGrid || savedGrid) {
       const view = gridView();
       for (const element of elements) applyElement(element, cfg.elements?.[element.key] || {}, view);

@@ -21,14 +21,31 @@ html.mono.f-kv body::after{content:"";position:fixed;inset:0;z-index:40;pointer-
 /* 상단 메뉴: 레터박스 바로 아래, 그림 위에 투명하게 */
 html.mono.f-kv[data-nav] .nav{position:fixed;inset:12px 0 auto 0;z-index:21;display:flex;flex-flow:row nowrap;align-items:center;gap:22px;height:58px;max-height:none;overflow:visible;margin:0;padding:0 34px;
   background:linear-gradient(#000000b3,#0000);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-html.mono.f-kv[data-nav] .nav>.logo{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 700 21px/1.2 'Playfair Display',serif;letter-spacing:-.01em;color:#fff!important}
+html.mono.f-kv[data-nav] .nav>.logo{position:absolute;left:50%;top:50%;translate:-50% -50%;display:block;max-width:min(320px,30vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:italic 700 21px/1.1 'Playfair Display',serif;letter-spacing:-.01em;color:#fff!important}
+html.mono.f-kv[data-nav] .nav>.logo::after{content:"ARCHIVE PICTURES";display:block;margin-top:4px;font:normal 600 8.5px/1 var(--kv-mono);letter-spacing:.34em}
 html.mono.f-kv[data-nav] .nav>.nav-fab{display:none}
-html.mono.f-kv[data-nav] .nav>nav{display:flex;flex:1 1 auto;flex-flow:row wrap;justify-content:flex-end;align-items:center;gap:4px 20px;width:auto;margin:0;padding:0;overflow:visible;border:0;background:none}
+html.mono.f-kv[data-nav] .nav>nav{display:flex;flex:1 1 auto;flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:4px 20px;width:auto;margin:0;padding:0;overflow:visible;border:0;background:none}
 html.mono.f-kv[data-nav] .nav nav :is(a,.nav-group-btn){position:relative;display:inline-flex;align-items:center;gap:4px;width:auto;min-height:0;padding:6px 0;border:0;background:none;font:500 13px/1.4 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0;color:#ffffffbf;text-shadow:0 1px 8px #0008;transition:color .15s}
 html.mono.f-kv[data-nav] .nav nav .nl{display:inline!important;color:inherit;opacity:1}
 html.mono.f-kv[data-nav] .nav nav :is(a,.nav-group-btn):hover{color:#fff}
 html.mono.f-kv[data-nav] .nav nav :is(a,.nav-group-btn).cur{color:#fff;font-weight:700}
 html.mono.f-kv[data-nav] .nav nav :is(a,.nav-group-btn).cur::after{content:"";position:absolute;left:50%;bottom:-3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--fa)}
+/* 메뉴를 로고 양옆으로: 앞쪽 절반 뒤를 비워 가운데 로고 자리를 만들어요 */
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(1):nth-last-child(2),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(2):nth-last-child(2),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(2):nth-last-child(3),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(3):nth-last-child(3),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(3):nth-last-child(4),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(4):nth-last-child(4),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(4):nth-last-child(5),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(5):nth-last-child(5),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(5):nth-last-child(6),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(6):nth-last-child(6),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(6):nth-last-child(7),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(7):nth-last-child(7),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(7):nth-last-child(8),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(8):nth-last-child(8),
+html.mono.f-kv[data-nav] .nav>nav>:nth-child(8):nth-last-child(9){margin-right:auto}
 html.mono.f-kv[data-nav] .nav .nav-group{position:relative}
 html.mono.f-kv[data-nav] .nav .nav-sub{position:absolute;inset:100% 0 auto auto;width:max-content;max-width:min(260px,calc(100vw - 40px));margin:10px 0 0;padding:6px 0;background:#0c0d12eb;border:1px solid #ffffff26;border-top:2px solid var(--fa);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html.mono.f-kv[data-nav] .nav .nav-sub a{display:flex;padding:8px 16px;white-space:nowrap}
@@ -57,7 +74,8 @@ html.mono.f-kv .w-intro .w-body{display:flex;flex-direction:column;align-items:f
 html.mono.f-kv .fd-k{display:block}
 html.mono.f-kv .fd-k.fd-kicker{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 10.5px/1 var(--kv-mono);letter-spacing:.3em;color:var(--fa);text-transform:uppercase}
 html.mono.f-kv .fd-k.fd-kicker::after{content:"";width:46px;height:1px;background:currentColor}
-html.mono.f-kv .home-name{margin:0;font:900 clamp(44px,6.4vw,82px)/.95 'Noto Serif KR',serif;letter-spacing:-.05em;color:#fff!important;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere;text-shadow:0 4px 30px #0007}
+html.mono.f-kv .home-name{margin:0;font:900 clamp(44px,6.4vw,82px)/.95 'Noto Serif KR',serif;letter-spacing:-.05em;color:var(--fa)!important;-webkit-text-fill-color:currentColor;overflow-wrap:anywhere;text-shadow:0 4px 30px #0007}
+html.mono.f-kv .home-name::first-line{color:#fff;-webkit-text-fill-color:#fff}
 html.mono.f-kv .fd-k.fd-en{margin:10px 0 0;font:italic 400 clamp(17px,1.9vw,23px)/1.1 'Instrument Serif',Georgia,serif;letter-spacing:.02em;color:#ffffffe6}
 html.mono.f-kv .w-intro .lead{max-width:42ch;margin:14px 0 18px;font-size:14px;line-height:1.7;color:#ffffffe0}
 html.mono.f-kv .w-intro .go{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border:1px solid #ffffffb3;background:#0000;color:#fff;font:600 11.5px/1 var(--kv-mono);letter-spacing:.08em;text-shadow:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .2s,color .2s}
@@ -92,16 +110,22 @@ html.mono.f-kv .quick a{min-height:0;padding:2px 8px;border:1px solid #ffffff6b;
 html.mono.f-kv .quick img{width:auto;max-height:26px}
 html.mono.f-kv .w-banner .go{align-self:flex-start;padding:0;border:0;border-bottom:1px solid #ffffff80;background:none;color:#ffffffd0;font:600 11px var(--kv-mono)}
 html.mono.f-kv .w-date{grid-area:date}
-html.mono.f-kv .w-date .w-body{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"day month" "day week" "events events";column-gap:12px;align-items:end}
+html.mono.f-kv .w-date .w-body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"day events";column-gap:12px;align-items:center}
+html.mono.f-kv .w-date :is(#today-month,#today-week){display:none}
+html.mono.f-kv .today-day::before{content:attr(data-m) "."}
+html.mono.f-kv .today-day::after{content:attr(data-w);margin-left:4px;font-size:19px;opacity:.65}
 html.mono.f-kv #today-month{grid-area:month;font:600 10.5px var(--kv-mono);letter-spacing:.14em;color:#ffffffa6}
-html.mono.f-kv .today-day{grid-area:day;font:400 58px/.82 'Bebas Neue',sans-serif;color:#fff}
+html.mono.f-kv .today-day{grid-area:day;white-space:nowrap;font:400 50px/.82 'Bebas Neue',sans-serif;color:#fff}
 html.mono.f-kv #today-week{grid-area:week;align-self:start;justify-self:start;padding:4px 8px;background:var(--fa);color:#fff;font-size:12px;font-weight:800}
-html.mono.f-kv .today-events{grid-area:events;justify-self:start;margin-top:10px;font:500 11px/1.6 var(--kv-mono);color:#ffffffbf}
+html.mono.f-kv .today-events{grid-area:events;justify-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0;font:500 10.5px/1.4 var(--kv-mono);color:#ffffffbf}
+html.mono.f-kv .today-events li:first-child:not(.empty){padding:5px 9px;background:var(--fa)}
+html.mono.f-kv .today-events li:first-child:not(.empty) a{color:#fff;font:800 12px/1.2 'Pretendard Variable',sans-serif}
 
 /* 장식: 머리말(왼쪽 위) · 세로 캐치프레이즈(오른쪽) */
 html.mono.f-kv .fd-k.fd-presents{position:absolute;left:40px;top:118px;max-width:30ch;margin:0;font:600 10px/1.9 var(--kv-mono);letter-spacing:.32em;color:#ffffffb8;text-transform:uppercase;text-shadow:0 1px 10px #0009}
-html.mono.f-kv .fd-k.fd-copy{position:absolute;right:46px;top:112px;max-height:min(28vh,300px);margin:0;padding-right:14px;border-right:2px solid var(--fa);
-  writing-mode:vertical-rl;font:700 23px/1.7 'Noto Serif KR',serif;letter-spacing:.2em;color:#fff;text-shadow:0 2px 16px #000a;white-space:pre-wrap}
+html.mono.f-kv .fd-k.fd-copywrap{position:absolute;right:46px;top:112px;height:min(34vh,320px);writing-mode:vertical-rl;color:#fff;text-shadow:0 2px 16px #000a}
+html.mono.f-kv .fd-copy{margin:0 0 0 18px;padding-right:14px;border-right:2px solid var(--fa);font:700 23px/1.7 'Noto Serif KR',serif;letter-spacing:.2em;white-space:pre-wrap}
+html.mono.f-kv .fd-copysub{margin:0;font:500 12.5px/1.9 'Noto Serif KR',serif;letter-spacing:.18em;opacity:.82;white-space:pre-wrap}
 
 /* 글꼴을 바꾸면(테마 “기본 글꼴”) 타이틀에도 적용돼요. */
 html.mono.f-kv.frame-custom .frame-home .home-name{font-weight:900}
@@ -131,7 +155,8 @@ html.mono.f-kv.frame-custom .frame-home .home-name{font-weight:900}
   html.mono.f-kv .w-music{border-left:0;border-top:1px solid #ffffff1f}
   html.mono.f-kv .w-date{padding-top:18px}
   html.mono.f-kv .fd-k.fd-presents{display:none}
-  html.mono.f-kv .fd-k.fd-copy{right:20px;top:96px;font-size:18px;max-height:34vh}
+  html.mono.f-kv .fd-k.fd-copywrap{right:20px;top:96px;height:30vh}
+  html.mono.f-kv .fd-copy{font-size:18px}
 }
 @keyframes kvIn{from{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){html.mono.f-kv[data-nav] .nav.fab-open>nav{animation:none}}

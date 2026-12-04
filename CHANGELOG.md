@@ -13,6 +13,19 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.0.6 — 2026-12-05
+
+1.0.5 위에 올리는 업데이트예요. DB 구조 변경 없음.
+
+- 새 틀 5종(KEY VISUAL·MAG COVER·OBI·HUD·GRID)을 처음 시안과 같게 다듬었어요. 특히 OBI는 번호 붙은 책갈피 탭, 띠지 머리말, 종이 한 장 안의 목차·오늘·BGM·바코드 구성으로 바뀌었어요.
+- 새 기본 틀의 게시판·방명록 같은 안쪽 화면도 틀의 강조색을 포인트 색으로 따라가요. HUD·GRID는 종이 위에서 읽히게 진한 색을 쓰고, 형광 강조색은 틀 장식에만 써요(복제본은 “보조 포인트” 색).
+- 테마 스튜디오: 요소 목록 접기(카드·그룹별, 모두 접기), 복제본(틀·대시보드) 카드 순서 바꾸기, 글자 크기 슬라이더가 지금 보이는 크기에서 시작, 요소를 골라도 설정 패널로 자동 스크롤하지 않음
+- 사이트 “기본 글꼴”을 바꿔도 메인에서 요소마다 고른 글꼴은 유지돼요.
+- 배경 효과 “우주”가 MONO·틀 테마(메인·게시판)에서 나오지 않던 문제를 고쳤어요.
+- TRPG 게시판의 채운 배지(규칙 이름 등) 바탕이 포인트 색을 따라가요.
+
+바뀐 파일: `page.php`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `admin/theme-ui.js`, `api/theme.php`, `assets/bg.js`, `assets/dashboard.css`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/mono.css`, `assets/site.js`, `assets/theme.js`, `themes/dashboard/dashboard.js`, `themes/mono/frame.html`, `themes/mono/frame-edit.js`, `themes/mono/frame-elements.js`, `themes/mono/frame-home.js`
+
 ## 1.0.5 — 2026-12-05
 
 1.0.4 위에 올리는 업데이트예요. **보안 수정이 들어 있어서 꼭 올려 주세요.**

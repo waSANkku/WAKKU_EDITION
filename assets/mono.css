@@ -30,7 +30,7 @@ html.mono .home-dialog{border:1px solid var(--ink)}
 html.mono .guest-card,html.mono .calendar-layout{box-shadow:none}
 html.mono .calendar-layout{--line:#dedbd4}
 html.mono .comment-surface{--comment-line:#e2e0da;--comment-muted:#77756f}
-html.mono :is(.tp-badge.solid,.tp-badge.link:hover){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+html.mono :is(.tp-badge.solid,.tp-badge.link:hover){background:var(--pt);color:var(--bg);border-color:var(--pt)}   /* 채운 배지는 포인트 색 바탕(기본 MONO는 포인트도 검정) */
 html.mono :is(.blog-composer .compose-toolbar>.btn,.comment-surface .btn.solid,.tp-seg.on,.tp-x,.rv-seg.on,.rv-x,.rv-clear:hover,.ed-kind.on,.rt-b.on,.rt-go,.paper .btn.solid){color:var(--bg)}   /* 강조색 배경 위 흰 글자 */
 
 /* 강조색(검정) 바탕 위 글자: 원래 어두운 글자(--m-fg-05060f)라 MONO에선 안 보여요 → 종이색으로.

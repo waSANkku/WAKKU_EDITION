@@ -299,13 +299,17 @@ function range(get, set, min, max, step = 1, fmt = v => v) {
   i.oninput = () => { set(+i.value); o.textContent = fmt(+i.value); push(); };
   return [i, o];
 }
-function sizeRange(get, set, min, max, label, emptyLabel = '') {
-  const initial = () => Number(get()) || min;
+// fallback: 값을 정하지 않았을 때 화면에 실제로 보이는 크기(px). 슬라이더가 0이 아니라 지금 크기에서 시작해서,
+// 살짝 움직여도 글자가 갑자기 작아지지 않아요. 손대기 전까지는 “기본”으로 남아(저장하지 않아) 반응형 크기가 유지돼요.
+function sizeRange(get, set, min, max, label, emptyLabel = '', fallback = () => 0) {
+  const unset = () => !Number(get());
+  const initial = () => Number(get()) || Math.min(max, Math.max(min, Math.round(fallback() || 0))) || min;
   const slider = el('input', { type: 'range', min, max, step: 1, value: initial(), ariaLabel: label });
   const number = el('input', { type: 'number', className: 'tm-size-number', min, max, step: 1, value: initial(), ariaLabel: label + ' (px 직접 입력)' });
-  const unit = el('span', { className: 'tm-size-unit', textContent: !initial() && emptyLabel ? emptyLabel : 'px' });
+  const unit = el('span', { className: 'tm-size-unit', textContent: unset() && emptyLabel ? emptyLabel : 'px' });
   const apply = value => {
     slider.value = value; unit.textContent = !value && emptyLabel ? emptyLabel : 'px';
+    if (unset() && value === initial()) return;      // 기본 크기를 그대로 둔 채 칸만 눌렀다 나가면 저장하지 않아요
     if (Number(get()) !== value) { set(value); push(); }
   };
   slider.oninput = () => { number.value = slider.value; apply(+slider.value); };
@@ -372,6 +376,17 @@ const btn = (text, fn, cls = '') => { const b = el('button', { type: 'button', t
 const h3 = (t, ...right) => el('h3', {}, t, ...right);
 const hint = t => el('p', { className: 'hint', textContent: t });
 const fold = (title, open, ...kids) => el('details', { className: 'tm-fold', open }, el('summary', { textContent: title }), el('div', {}, ...kids));
+// 요소 목록에서 접어 둔 카드·그룹 (이 창에서만 기억해요)
+const folded = new Set();
+// 복제본 카드 순서 바꾸기: 목록의 위·아래 버튼. 메인에서는 카드끼리 자리를 바꿔요(frame-edit.js·dashboard.js의 applyCardOrder).
+function moveCard(card, step) {
+  const grid = S.draft.dashboard, ids = dashboardCardLayers().map(c => c.card).filter(id => id !== 'sidebar');
+  const order = [...(grid.order || []).filter(id => ids.includes(id)), ...ids.filter(id => !(grid.order || []).includes(id))];
+  const from = order.indexOf(card), to = from + step;
+  if (from < 0 || to < 0 || to >= order.length) return;
+  [order[from], order[to]] = [order[to], order[from]];
+  grid.order = order; push(); UI.list();
+}
 function dashboardProps(layer) {
   const { id, name, element, kind } = layer, view = S.view;
   const get = key => () => dashboardItemData(id)[key];
@@ -398,8 +413,10 @@ function dashboardProps(layer) {
     if (kind === 'recent') fields.push(check('게시판 이름', () => get('board')() !== false, set('board')),
       check('날짜', () => get('date')() !== false, set('date')));
     const size = view === 'm' ? 'ms' : 'size';
+    // 정하지 않은 크기는 미리보기에 지금 보이는 크기에서 시작해요(틀·카드마다 기본 크기가 달라요).
+    const shown = () => { try { const n = fwin()?.document.querySelector(`[data-dash-id="${id}"]`); return n ? parseFloat(fwin().getComputedStyle(n).fontSize) : 0; } catch { return 0; } };
     fields.push(fold('글자 꾸미기', true,
-      row(view === 'm' ? '모바일 글자 크기' : '글자 크기', ...sizeRange(get(size), set(size), 0, 400, '글자 크기', '기본')),
+      row(view === 'm' ? '모바일 글자 크기' : '글자 크기', ...sizeRange(get(size), set(size), 0, 400, '글자 크기', '기본', shown)),
       row('글자색', ...color(() => get('color')() || '', set('color'), inkNow(), '기본')),
       row('글꼴', fontPicker(() => get('font')() || '', set('font'))),
       row('굵기', pick([['', '기본'], ...WEIGHTS], () => get('weight')() || '', set('weight'))),
@@ -667,13 +684,25 @@ const UI = {
       add('⇆', '전광판', () => put(tickerLayer({}))),
       add('◇', '구분선·도형', () => put(shapeLayer({}))),
       add('♪', '음악 미니', () => put(musicLayer({}))), add('↗', '배너', () => put(bannerLayer({}))))));
+    // 요소 목록: 카드·그룹마다 접을 수 있고, 머리의 버튼으로 한꺼번에 접고 펼쳐요.
+    const foldAll = btn('모두 접기', () => {
+      const parents = [...dashboardCardLayers().map(c => c.id), ...S.draft.layers.filter(x => x.type === 'group').map(x => x.id)];
+      const close = parents.some(id => !folded.has(id));
+      parents.forEach(id => close ? folded.add(id) : folded.delete(id));
+      foldAll.textContent = close ? '모두 펼치기' : '모두 접기'; UI.list();
+    });
     p.append(el('div', { id: 'tm-props' }),
-      h3('요소 목록'),
+      h3('요소 목록', foldAll),
       el('div', { id: 'tm-list', className: 'tm-list' }));
     UI.list(); UI.props();
   },
   list() {
     const box = $('tm-list'); if (!box || !S.draft) return; box.replaceChildren();
+    const toggle = (id, has) => {
+      if (!has) return el('span', { className: 'tm-fold-gap' });
+      const b = btn(folded.has(id) ? '▸' : '▾', () => { folded.has(id) ? folded.delete(id) : folded.add(id); UI.list(); }, 'tm-fold-btn');
+      b.title = folded.has(id) ? '펼치기' : '접기'; b.setAttribute('aria-expanded', String(!folded.has(id))); return b;
+    };
     const L = S.draft.layers, gids = new Set(L.filter(x => x.type === 'group').map(x => x.id));
     const top = x => !x.parent || !gids.has(x.parent), key = x => top(x) ? '' : x.parent;   // 같은 부모끼리가 형제
     const move = (layer, step, edge = false) => {
@@ -699,7 +728,10 @@ const UI = {
       });
       eye.title = layer.hidden ? '보이기' : '숨기기';
       if (layer.card) {
-        const row = el('div', { className: 'tm-item' + (S.sel === layer.id ? ' on' : '') + (layer.hidden ? ' off' : '') }, name, eye);
+        const kids = depth ? [] : [toggle(layer.id, dashboardElementLayers().some(x => x.card === layer.card))];
+        const order = layer.type === 'dashboard' && layer.card !== 'sidebar' ? [btn('↑', () => moveCard(layer.card, -1)), btn('↓', () => moveCard(layer.card, 1))] : [];
+        order.forEach((b, i) => { b.title = i ? '아래로 (카드 자리 바꾸기)' : '위로 (카드 자리 바꾸기)'; b.classList.add('tm-order-btn'); });
+        const row = el('div', { className: 'tm-item' + (S.sel === layer.id ? ' on' : '') + (layer.hidden ? ' off' : '') }, ...kids, name, ...order, eye);
         row.dataset.layerId = layer.id;
         if (depth) row.style.marginLeft = depth * 14 + 'px';
         box.append(row);
@@ -707,7 +739,8 @@ const UI = {
       }
       const del = btn('×', () => deleteLayer(layer.id), 'danger'); del.title = layer.type === 'group' ? '삭제 (안에 든 요소도 함께)' : '삭제';
       const handle = el('span', { className: 'tm-drag', textContent: '⋮⋮', ariaHidden: 'true' });
-      const row = el('div', { className: 'tm-item' + (S.sel === layer.id ? ' on' : '') + (layer.hidden ? ' off' : '') }, handle, name, eye, del);
+      const fold = layer.type === 'group' ? [toggle(layer.id, L.some(c => c.parent === layer.id))] : [];
+      const row = el('div', { className: 'tm-item' + (S.sel === layer.id ? ' on' : '') + (layer.hidden ? ' off' : '') }, handle, ...fold, name, eye, del);
       name.draggable = true;
       name.title = '끌어서 순서 바꾸기 · Alt+↑/↓로 한 칸 이동';
       name.onkeydown = e => {
@@ -748,11 +781,14 @@ const UI = {
       if (depth) row.style.marginLeft = depth * 14 + 'px';
       box.append(row);
     };
-    const walk = (sibs, depth) => [...sibs].reverse().forEach(layer => { item(layer, depth); if (layer.type === 'group') walk(L.filter(c => c.parent === layer.id), depth + 1); });
+    const walk = (sibs, depth) => [...sibs].reverse().forEach(layer => { item(layer, depth); if (layer.type === 'group' && !folded.has(layer.id)) walk(L.filter(c => c.parent === layer.id), depth + 1); });
     walk(L.filter(top), 0);
-    const cards = dashboardCardLayers();
+    // 카드는 저장된 순서(order)대로 보여요. 위·아래 버튼으로 메인의 카드 자리를 서로 바꿔요.
+    const grid = S.draft.dashboard || {}, rank = id => id === 'sidebar' ? -1 : (grid.order || []).includes(id) ? grid.order.indexOf(id) : 99;
+    const cards = dashboardCardLayers().map((c, i) => ({ c, i })).sort((a, b) => (rank(a.c.card) - rank(b.c.card)) || a.i - b.i).map(x => x.c);
     const elements = dashboardElementLayers();
-    cards.forEach(card => { item(card, 0); elements.filter(layer => layer.card === card.card).forEach(layer => item(layer, 1)); });
+    cards.forEach(card => { item(card, 0); if (!folded.has(card.id)) elements.filter(layer => layer.card === card.card).forEach(layer => item(layer, 1)); });
+    if (grid.order?.length) box.append(btn('카드 기본 순서로', () => { delete grid.order; push(); UI.list(); }));
     if (!L.length && !cards.length) box.append(el('p', { className: 'tm-empty', textContent: '요소가 없어요. 위에서 추가해 보세요.' }));
   },
 
@@ -957,7 +993,7 @@ const UI = {
       row(d.frame === 'w' ? '제목 줄 · 메뉴' : '지면', ...color(() => c.paper, x => { c.paper = x; }, '#f2f1ed')),
       hint(d.frame === 'w' ? '타이틀 글자는 창 제목 줄의 글자만, 창 안 글자는 창 안쪽 글자만 바꿔요. 게시글·방명록 카드는 아래 “카드 배경·카드 글자”로 따로 정해요. 바깥 바탕은 “배경” 탭, 테두리는 “글자”, 검은 블록은 “포인트” 색을 따라요.'
         : d.frame === 'n' ? '바깥 바탕은 “배경” 탭의 색·그라데이션·이미지예요. 지면은 게시판 바탕에도 쓰여요. 카드는 아래 “카드 배경·카드 글자”로 정해요.'
-        : '그림은 “배경” 탭에서 이미지로 올려요(메인 전체에 깔려요). 지면은 게시판·띠지 같은 종이 면의 색이에요. 틀의 강조색(띠·리본·탭)은 아래 “포인트” 색을 따라요. 캐치프레이즈·크레딧 같은 장식 문구는 “요소” 탭에서 고쳐요.')));
+        : `그림은 “배경” 탭에서 이미지로 올려요(메인 전체에 깔려요). 지면은 게시판·띠지 같은 종이 면의 색이에요. 틀의 강조색(띠·리본·탭)은 아래 ${['s', 'g'].includes(d.frame) ? '“보조 포인트” 색을 따르고, “포인트” 색은 게시판 글자·배지에 쓰여요(밝은 형광색은 종이 위에서 안 읽혀서 나눠 두었어요)' : '“포인트” 색을 따르고, 게시판 버튼·배지·링크에도 같은 색이 쓰여요'}. 캐치프레이즈·크레딧 같은 장식 문구는 “요소” 탭에서 고쳐요.`)));
     if (d.frame === 'w') {
       const dots = v => () => { Object.assign(c, v); push(); UI.global(); };
       palette.append(settingsBlock('창 버튼 색',

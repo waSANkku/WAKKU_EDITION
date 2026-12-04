@@ -120,6 +120,10 @@ body.tm input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
 .tm-item.on .tm-item-name{color:#204eab;font-weight:650}
 .tm-ic{width:18px;height:18px;flex:none;display:inline-grid;place-items:center;font-size:10px;font-weight:700;background:#edf1f6;color:#56657c}
 .tm-item small{color:var(--muted);font-weight:400;margin-left:2px}
+/* 요소 목록: 접기(▾/▸)와 카드 순서(↑/↓) 버튼 */
+.tm-item .tm-fold-btn,.tm-item .tm-order-btn{flex:none;min-width:22px;padding:2px 4px;border:0;background:none;color:var(--muted);font-size:11px;line-height:1;cursor:pointer}
+.tm-item .tm-fold-btn:hover,.tm-item .tm-order-btn:hover{color:inherit;background:#0000000d}
+.tm-item .tm-fold-gap{flex:none;width:22px}
 .tm-item>button:not(.tm-item-name){min-height:26px;width:28px;padding:0;font-size:12px;border-color:transparent;background:none}
 .tm-item>button:not(.tm-item-name):hover{border-color:#cdd5e0;background:#fff}
 .tm-props{display:grid;gap:12px;border-top:2px solid var(--accent);padding-top:12px}

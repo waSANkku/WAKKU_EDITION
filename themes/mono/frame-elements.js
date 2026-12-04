@@ -20,6 +20,7 @@ window.WakkuFrameElements = {
   // 틀 장식 문구: frames에 적힌 틀에서만 보이고, 테마 스튜디오 목록에도 그 틀일 때만 나와요.
   'kv-presents':   { card: 'intro', frames: ['k'], name: '머리말 (왼쪽 위)', selector: '#kv-presents', kind: 'text' },
   'kv-copy':       { card: 'intro', frames: ['k'], name: '세로 캐치프레이즈', selector: '#kv-copy', kind: 'text' },
+  'kv-sub':        { card: 'intro', frames: ['k'], name: '세로 부제 (캐치프레이즈 옆)', selector: '#kv-sub', kind: 'text' },
   'kv-kicker':     { card: 'intro', frames: ['k'], name: '타이틀 위 작은 글자', selector: '#kv-kicker', kind: 'text' },
   'kv-en':         { card: 'intro', frames: ['k'], name: '영문 부제', selector: '#kv-en', kind: 'text' },
   'kv-credit':     { card: 'banners', frames: ['k'], name: '크레딧 (포스터 아래)', selector: '#kv-credit', kind: 'text' },
@@ -28,6 +29,7 @@ window.WakkuFrameElements = {
   'obi-title':     { card: 'intro', frames: ['o'], name: '명패 제목 (세로)', selector: '#obi-title', kind: 'text' },
   'obi-author':    { card: 'intro', frames: ['o'], name: '명패 지은이', selector: '#obi-author', kind: 'text' },
   'obi-vol':       { card: 'intro', frames: ['o'], name: '권수 동그라미', selector: '#obi-vol', kind: 'text' },
+  'obi-kicker':    { card: 'intro', frames: ['o'], name: '띠지 머리말 (VOL.)', selector: '#obi-kicker', kind: 'text' },
   'obi-catch':     { card: 'intro', frames: ['o'], name: '띠지 큰 문구', selector: '#obi-catch', kind: 'text' },
   'obi-isbn':      { card: 'banners', frames: ['o'], name: '바코드 아래 문구', selector: '#obi-isbn', kind: 'text' },
   'hud-badge':     { card: 'intro', frames: ['s'], name: '왼쪽 위 배지', selector: '#hud-badge', kind: 'text' },

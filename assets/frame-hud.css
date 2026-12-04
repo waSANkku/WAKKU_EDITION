@@ -3,7 +3,7 @@
    오른쪽 사선 세로 메뉴는 홈·하위 화면 어디서나 같은 자리에 떠서 게시판 위에 겹쳐요.
    --fa: 형광 강조색(복제본은 “포인트” 색), --fa-ink: 강조색 위 글자. */
 html.mono.f-hud{--fa:#d6ff38;--fa-ink:#0d1008;--hud:rgba(10,12,14,.76);--hd-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--hd-disp:'Syne','Pretendard Variable',sans-serif;background:#0b0d10}
-html.mono.f-hud.frame-custom{--fa:var(--pt)}
+html.mono.f-hud.frame-custom{--fa:var(--fa2,var(--pt))}   /* 복제본: 형광 강조색은 “보조 포인트”, 게시판 글자에 쓰는 “포인트”는 진한 색 */
 html.mono.f-hud:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
 html.mono.f-hud.custom-scroll body{padding-right:var(--ruler-space,0px)}
 html.mono.f-hud body{min-height:100vh;background:#0b0d10 fixed;background-image:repeating-linear-gradient(#ffffff06 0 1px,#0000 1px 3px),radial-gradient(ellipse 38% 55% at 52% 44%,#ff98662e,#0000 70%),radial-gradient(circle at 30% 26%,#5686ff2e,#0000 54%),linear-gradient(155deg,#12182b,#1a1420 50%,#0b0d10)}
@@ -60,6 +60,7 @@ html.mono.f-hud .home-grid::after{content:"";position:absolute;left:52%;top:40%;
 /* 오늘 = 외곽선만 남긴 초대형 날짜 워터마크 */
 html.mono.f-hud .w-date{position:absolute;left:36px;top:110px;z-index:0;pointer-events:none}
 html.mono.f-hud .w-date>.w-title{display:none}
+html.mono.f-hud .today-day::before{content:attr(data-m) "."}
 html.mono.f-hud .today-day{order:-1;font:800 clamp(100px,15vw,190px)/.8 var(--hd-disp);letter-spacing:-.05em;color:#0000;-webkit-text-stroke:1.5px #ffffff3d}
 html.mono.f-hud #today-month,html.mono.f-hud #today-week{display:inline;margin-right:10px;font:600 10px var(--hd-mono);letter-spacing:.14em;color:#ffffffb3}
 html.mono.f-hud .today-events{margin-top:6px;font:600 11px var(--hd-mono);color:var(--fa)}
@@ -71,7 +72,7 @@ html.mono.f-hud .w-intro .w-body{display:flex;flex-direction:column;align-items:
 html.mono.f-hud .fd-s{display:block}
 html.mono.f-hud .fd-s.fd-kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:700 10.5px/1 var(--hd-mono);letter-spacing:.14em;color:#fff}
 html.mono.f-hud .fd-s.fd-kicker::before{content:"";flex:none;width:34px;height:10px;background:repeating-linear-gradient(115deg,var(--fa) 0 3px,#0000 3px 7px)}
-html.mono.f-hud .home-name{position:relative;margin:0 0 18px 6px;padding:10px 20px;background:var(--fa);color:var(--fa-ink)!important;-webkit-text-fill-color:currentColor;font:800 clamp(30px,4.6vw,54px)/.95 var(--hd-disp);letter-spacing:-.04em;text-shadow:none;transform:skewX(-9deg);overflow-wrap:anywhere}
+html.mono.f-hud .home-name{position:relative;margin:0 0 18px 6px;padding:10px 20px;background:var(--fa);color:var(--fa-ink)!important;-webkit-text-fill-color:currentColor;font:800 clamp(26px,3.4vw,44px)/.95 var(--hd-disp);letter-spacing:-.04em;text-shadow:none;transform:skewX(-9deg);overflow-wrap:anywhere}
 html.mono.f-hud .home-name::after{content:"";position:absolute;inset:0;z-index:-1;border:1.5px solid #fff;transform:translate(9px,9px)}
 html.mono.f-hud .w-intro .lead{max-width:40ch;margin-bottom:14px;font-size:13.5px;line-height:1.65;color:#fff}
 html.mono.f-hud .w-intro .go{padding:8px 24px 8px 14px;border:0;background:#fff;color:#111;font:800 11.5px/1 var(--hd-mono);letter-spacing:.06em;text-shadow:none;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}

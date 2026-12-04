@@ -115,9 +115,15 @@ html.dashboard .btn:hover {
   border-color: var(--ink);
 }
 
-html.dashboard :is(.btn.solid, .tp-badge.solid, .tp-badge.link:hover, .tp-seg.on, .rv-seg.on, .ed-kind.on, .rt-b.on, .rt-go) {
+html.dashboard :is(.btn.solid, .tp-badge.link:hover, .tp-seg.on, .rv-seg.on, .ed-kind.on, .rt-b.on, .rt-go) {
   background: var(--ink);
   border-color: var(--ink);
+  color: var(--bg);
+}
+/* 채운 배지(규칙 이름 등)는 포인트 색 바탕이에요. */
+html.dashboard .tp-badge.solid {
+  background: var(--pt);
+  border-color: var(--pt);
   color: var(--bg);
 }
 

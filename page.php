@@ -34,12 +34,17 @@ try {
         $frame = $frames[$lookKey] ?? null;
         if ($frame && $theme && $previewLook === '') { $frame[0] .= ' frame-custom'; }
         $monoPage = $lookKey === 'm' || $frame !== null;
+        // 스킨 교체 때 빼는 것들. 테마 배경 효과가 “우주”면 별 캔버스와 bg.js는 남겨서 효과가 보이게 해요.
+        // (?v= 버전이 붙은 스크립트 주소도 함께 걸러요. 안 그러면 캔버스만 빠지고 bg.js가 남아 오류가 나요.)
+        $space = !$previewLook && in_array($theme['bg']['module'] ?? '', ['c-sky', 'c-orbit'], true);
+        $strip = ['~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*poster\.js(?:\?[^"]*)?"></script>~'];
+        if (!$space) { array_push($strip, '~<canvas id="sky"[^>]*></canvas>~', '~<script src="[^"]*bg\.js(?:\?[^"]*)?"></script>~'); }
         $dashPage = $previewLook === 'd' || ($liveLook && ((isset($theme['dashboard']) && $themeFrame === '') || ($homeKey === 'd' && !$theme)));
         if ($monoPage && strpos($f, 'themes/custom/') !== 0) {
             $css = strpos($f, 'themes/') === 0 ? '../../assets/mono.css' : '../assets/mono.css';
             $html = preg_replace('~<html~', $frame ? '<html class="mono ' . $frame[0] . '" data-nav="top"' : '<html class="mono"', $html, 1);
             // 스킨 교체: 별·행성 캔버스, 세로 글씨, 스티커 무대와 그걸 그리는 스크립트는 아예 보내지 않아요(숨김이 아니라 없음).
-            $html = preg_replace(['~<canvas id="sky"[^>]*></canvas>~', '~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*(?:bg|poster)\.js"></script>~'], '', $html);
+            $html = preg_replace($strip, '', $html);
             $links = '<link rel="stylesheet" href="' . $css . '">';
             if ($frame) { $links .= '<link rel="stylesheet" href="' . str_replace('mono.css', $frame[1], $css) . '">'; }
             $html = preg_replace('~</head>~', $links . "
@@ -47,7 +52,7 @@ try {
         } elseif ($dashPage && strpos($f, 'themes/custom/') !== 0 && strpos($f, 'themes/dashboard/') !== 0) {
             $css = strpos($f, 'themes/') === 0 ? '../../assets/dashboard.css' : '../assets/dashboard.css';
             $html = preg_replace('~<html~', '<html class="dashboard"', $html, 1);
-            $html = preg_replace(['~<canvas id="sky"[^>]*></canvas>~', '~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*(?:bg|poster)\.js"></script>~'], '', $html);
+            $html = preg_replace($strip, '', $html);
             $html = preg_replace('~</head>~', '<link rel="stylesheet" href="' . $css . '">' . "
 </head>", $html, 1);
         }

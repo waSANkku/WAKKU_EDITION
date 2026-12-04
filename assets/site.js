@@ -43,6 +43,9 @@
     pt2: ['--pt2', { '-rgb': 1, '-l': h => mix(h, WHITE, .45) }], pa: ['--pa', { '-rgb': 1, '-d': h => mix(h, BLACK, .25) }],
     pbg: ['--pbg', {}], pnk: ['--pnk', { '-rgb': 1, '2': h => mix(h, WHITE, .12) }], ink: ['--ink', {}], bgc: ['--bg', {}] };
   const MONO = { pt: '#111111', pt2: '#555555', ink: '#111111', bgc: '#f2f1ed', pa: '#111111', pbg: '#ffffff', pnk: '#111111', pl1: '#111111', pl2: '#777777', pl3: '#bbbbbb' };
+  // 그림 위 오버레이 틀(기본 테마)은 MONO 팔레트에 자기 강조색을 포인트 색으로 얹어요. 게시판 글자에도 쓰이는 색이라
+  // 형광색 틀(HUD·GRID)은 같은 색조의 진한 색을 써요(형광 강조색은 틀 CSS의 --fa가 장식에만 써요).
+  const FRAME_PT = { k: '#e63946', j: '#e6261f', o: '#c83e2b', s: '#557200', g: '#8a5a00' };
   const DASHBOARD = { pt: '#111111', pt2: '#555555', ink: '#111111', bgc: '#f2f1ed', pa: '#111111', pbg: '#ffffff', pnk: '#111111' };
   const colorApply = b => {
     if (!b) return;
@@ -197,7 +200,7 @@
       : look ? look === 'd' : !isEdit && (site.home === 'd' || (!!data.theme?.dashboard && !themeFrame));
     document.documentElement.classList.toggle('mono', mono);
     document.documentElement.classList.toggle('dashboard', dash);
-    if (mono) data.bg = { ...data.bg, ...MONO };
+    if (mono) data.bg = { ...data.bg, ...MONO, ...(FRAME_PT[frameKey] && !themeFrame ? { pt: FRAME_PT[frameKey] } : {}) };
     if (dash) data.bg = { ...data.bg, ...DASHBOARD };
     if (look) data.theme = null;   // 기본 테마 미리보기에는 내 테마 색·FX를 입히지 않아요
     if (!look && !studio) try { localStorage.setItem('wakku-mono', mono ? '1' : '0'); localStorage.setItem('wakku-dashboard', dash ? '1' : '0'); localStorage.setItem('wakku-frame', frameKey && frameKey + (themeFrame ? '*' : ''));
@@ -219,7 +222,13 @@
     if (studio?.builtin) bgAll(data.bg);
     if (studio?.draft) window.WakkuTheme?.apply(studio.draft);
     if (!window.WakkuThemeLock) { bgAll(data.bg); window.WakkuTheme?.apply(data.theme); try { localStorage.setItem('wakku-bg', JSON.stringify(data.bg)); } catch (e) { /* 저장 불가 */ } }
-    document.querySelectorAll('.logo').forEach(el => { el.textContent = site.title; if (el.tagName === 'A') el.href = root; });
+    // 마지막 단어는 span.lw로 감싸요: 틀 테마(MAG COVER 등)가 제호의 둘째 단어만 따로 꾸밀 수 있게. 글자는 그대로예요.
+    const words = site.title.trim().split(/\s+/);
+    document.querySelectorAll('.logo').forEach(el => {
+      el.textContent = words.length > 1 ? words.slice(0, -1).join(' ') + ' ' : site.title;
+      if (words.length > 1) el.append(Object.assign(document.createElement('span'), { className: 'lw', textContent: words.at(-1) }));
+      if (el.tagName === 'A') el.href = root;
+    });
     document.title = site.title;
     if (site.favicon) {
       let ic = document.querySelector('link[rel~="icon"]');
