@@ -102,6 +102,7 @@
   site.then(data => {
     const title = data.site.title;
     window.WakkuFrame.setText($('home-name'), title);
+    window.WakkuFrame.setText($('obi-title'), title);   // OBI 명패: 비워 두면 사이트 이름
     window.WakkuFrame.setText($('home-initials'), title.trim().split(/\s+/).map(w => [...w][0]).join('').slice(0, 2).toUpperCase());
     return renderEvents(data.boards);
   }).catch(() => { /* 날짜만 보여줘요 */ });

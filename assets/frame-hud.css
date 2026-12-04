@@ -1,0 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
+/* HUD(html.mono.f-hud): 게임 티저 틀. 그림을 “촬영 중인 화면”처럼 모서리 표시·눈금자·조준선으로 감싸고,
+   오른쪽 사선 세로 메뉴는 홈·하위 화면 어디서나 같은 자리에 떠서 게시판 위에 겹쳐요.
+   --fa: 형광 강조색(복제본은 “포인트” 색), --fa-ink: 강조색 위 글자. */
+html.mono.f-hud{--fa:#d6ff38;--fa-ink:#0d1008;--hud:rgba(10,12,14,.76);--hd-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;--hd-disp:'Syne','Pretendard Variable',sans-serif;background:#0b0d10}
+html.mono.f-hud.frame-custom{--fa:var(--pt)}
+html.mono.f-hud:not(.custom-scroll){--ruler-space:0px;scrollbar-width:thin}
+html.mono.f-hud.custom-scroll body{padding-right:var(--ruler-space,0px)}
+html.mono.f-hud body{min-height:100vh;background:#0b0d10 fixed;background-image:repeating-linear-gradient(#ffffff06 0 1px,#0000 1px 3px),radial-gradient(ellipse 38% 55% at 52% 44%,#ff98662e,#0000 70%),radial-gradient(circle at 30% 26%,#5686ff2e,#0000 54%),linear-gradient(155deg,#12182b,#1a1420 50%,#0b0d10)}
+/* 복제본: 바깥 바탕은 테마의 “배경” 설정(색·이미지)이 보이게 비워요. */
+html.mono.f-hud.frame-custom,html.mono.f-hud.frame-custom body{background-color:transparent}
+html.mono.f-hud.frame-custom body{background-image:none}
+html.mono.f-hud :is(.frame,.vert),html.mono.f-hud:not(.custom-scroll) .ruler{display:none}
+html.mono.f-hud[data-nav] .nav>.nav-fab{display:none}
+html.mono.f-hud[data-nav] .nav nav .nl{display:inline!important;color:inherit;opacity:1}
+
+/* 위: 로고 배지(왼쪽) + 사선 세로 메뉴(오른쪽). 화면에 고정돼 게시판 위에도 겹쳐요. */
+html.mono.f-hud[data-nav] .nav{position:fixed;inset:24px 28px auto 28px;z-index:30;display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:flex-start;height:auto;max-height:none;overflow:visible;margin:0;padding:0;
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+html.mono.f-hud[data-nav] .nav>*{pointer-events:auto}
+html.mono.f-hud[data-nav] .nav>.logo{display:block;flex:none;max-width:min(320px,50vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 24px 7px 12px;background:var(--fa);color:var(--fa-ink)!important;font:800 11.5px/1.2 var(--hd-mono);letter-spacing:.12em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+html.mono.f-hud[data-nav] .nav>nav{position:absolute;top:0;right:0;display:flex;flex-flow:column nowrap;align-items:flex-end;gap:4px;width:auto;margin:0;padding:0;overflow:visible;background:none;border:0;counter-reset:hm;filter:drop-shadow(0 6px 14px #0006)}
+html.mono.f-hud[data-nav] .nav nav>:is(a,.nav-group){counter-increment:hm}
+html.mono.f-hud[data-nav] .nav nav :is(a,.nav-group-btn){position:relative;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:14px;width:auto;min-width:150px;min-height:0;padding:8px 14px 8px 22px;border:0;
+  background:var(--hud);color:#fff;font:700 12.5px/1 'Pretendard Variable','Pretendard',sans-serif;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .18s,background .18s}
+html.mono.f-hud[data-nav] .nav nav>a::before,html.mono.f-hud[data-nav] .nav nav>.nav-group>.nav-group-btn::before{content:counter(hm,decimal-leading-zero);order:-1;font:600 10px/1 var(--hd-mono);color:var(--fa)}
+html.mono.f-hud[data-nav] .nav nav :is(a,.nav-group-btn):hover{transform:translateX(-6px)}
+html.mono.f-hud[data-nav] .nav nav :is(a,.nav-group-btn).cur{background:var(--fa);color:var(--fa-ink);transform:translateX(-16px)}
+html.mono.f-hud[data-nav] .nav nav :is(a,.nav-group-btn).cur::before{color:var(--fa-ink)}
+html.mono.f-hud[data-nav] .nav nav>a.cur::after{content:"◀";font-size:9px}
+html.mono.f-hud[data-nav] .nav .nav-group{position:relative}
+html.mono.f-hud[data-nav] .nav .nav-sub{position:absolute;inset:0 calc(100% + 8px) auto auto;width:max-content;margin:0;padding:6px 0;background:var(--hud);border:0;border-left:3px solid var(--fa);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.mono.f-hud[data-nav] .nav .nav-sub a{min-width:0;padding:8px 14px;clip-path:none;background:none}
+html.mono.f-hud[data-nav] .nav .nav-sub a::before{display:none}
+html.mono.f-hud[data-nav] .nav>.site-account{position:absolute;top:36px;left:0;display:flex;gap:14px;margin:0;padding:0;border:0}
+html.mono.f-hud .nav .site-account :is(a,button){padding:0;background:none;border:0;color:#ffffffc7;font:600 10px var(--hd-mono);letter-spacing:.14em;text-shadow:0 1px 8px #0008;cursor:pointer}
+
+/* 하위 화면: 사선으로 모서리를 자른 지면. 오른쪽 메뉴가 위에 겹쳐 떠요(제목·글쓰기 버튼만 비켜요). */
+html.mono.f-hud main.wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));max-width:1120px;min-height:calc(100vh - 160px);margin:100px auto 64px;padding:34px 44px 56px;background:var(--bg);
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%);box-shadow:0 26px 70px #0009}
+html.mono.f-hud main.wrap:not(.home-grid)::before{content:"";position:absolute;top:0;right:0;width:38px;height:38px;background:linear-gradient(225deg,#0000 0 17.5px,var(--fa) 17.5px 20px,#0000 20px)}
+/* 오른쪽 메뉴가 게시판 위에 겹쳐요. 제목줄(제목·글쓰기 버튼)만 메뉴를 비켜요. */
+@media (max-width:1460px) and (min-width:741px){html.mono.f-hud main.wrap:not(.home-grid)>.head{padding-right:150px}}
+
+/* ===== 메인 ===== */
+html.mono.f-hud main.wrap.home-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:". ." "intro recent" "music banner";
+  align-items:end;column-gap:26px;row-gap:16px;width:100%;max-width:none;min-height:100vh;margin:0;padding:120px 36px 74px;background:none;clip-path:none;box-shadow:none;color:#fff}
+html.mono.f-hud .home-grid>.w{min-width:0;display:flex;flex-direction:column}
+html.mono.f-hud .home-grid .w-title{margin:0 0 9px;font:700 10px/1 var(--hd-mono);letter-spacing:.14em;color:var(--fa)!important;-webkit-text-fill-color:currentColor}
+/* 프레임 장치: 네 모서리 · 왼쪽 눈금자 · 가운데 조준선 */
+html.mono.f-hud .fdeco::before{content:"";position:absolute;inset:14px 14px 54px;pointer-events:none;background:
+  linear-gradient(var(--fa),var(--fa)) 0 0/26px 2px,linear-gradient(var(--fa),var(--fa)) 0 0/2px 26px,
+  linear-gradient(var(--fa),var(--fa)) 100% 0/26px 2px,linear-gradient(var(--fa),var(--fa)) 100% 0/2px 26px,
+  linear-gradient(var(--fa),var(--fa)) 0 100%/26px 2px,linear-gradient(var(--fa),var(--fa)) 0 100%/2px 26px,
+  linear-gradient(var(--fa),var(--fa)) 100% 100%/26px 2px,linear-gradient(var(--fa),var(--fa)) 100% 100%/2px 26px;background-repeat:no-repeat}
+html.mono.f-hud .fdeco::after{content:"";position:absolute;left:16px;top:120px;bottom:120px;width:12px;pointer-events:none;background:
+  repeating-linear-gradient(#ffffff80 0 1px,#0000 1px 8px) 0 0/6px 100% no-repeat,repeating-linear-gradient(var(--fa) 0 1.5px,#0000 1.5px 48px) 0 0/12px 100% no-repeat}
+html.mono.f-hud .home-grid::after{content:"";position:absolute;left:52%;top:40%;width:170px;height:170px;margin:-85px;border:1px solid #ffffff3d;border-radius:50%;outline:1.5px dashed color-mix(in srgb,var(--fa) 60%,transparent);outline-offset:14px;pointer-events:none;
+  background:linear-gradient(to right,#ffffff3d 0 26%,#0000 26% 74%,#ffffff3d 74%) center/100% 1px no-repeat,linear-gradient(#ffffff3d 0 26%,#0000 26% 74%,#ffffff3d 74%) center/1px 100% no-repeat}
+/* 오늘 = 외곽선만 남긴 초대형 날짜 워터마크 */
+html.mono.f-hud .w-date{position:absolute;left:36px;top:110px;z-index:0;pointer-events:none}
+html.mono.f-hud .w-date>.w-title{display:none}
+html.mono.f-hud .today-day{order:-1;font:800 clamp(100px,15vw,190px)/.8 var(--hd-disp);letter-spacing:-.05em;color:#0000;-webkit-text-stroke:1.5px #ffffff3d}
+html.mono.f-hud #today-month,html.mono.f-hud #today-week{display:inline;margin-right:10px;font:600 10px var(--hd-mono);letter-spacing:.14em;color:#ffffffb3}
+html.mono.f-hud .today-events{margin-top:6px;font:600 11px var(--hd-mono);color:var(--fa)}
+html.mono.f-hud .w-date .w-body{display:flex;flex-direction:column}
+/* 소개: 타이틀 리본 */
+html.mono.f-hud .w-intro{grid-area:intro;z-index:1;text-shadow:0 2px 12px #000b}
+html.mono.f-hud .w-intro>.w-title,html.mono.f-hud .w-intro .face{display:none}
+html.mono.f-hud .w-intro .w-body{display:flex;flex-direction:column;align-items:flex-start}
+html.mono.f-hud .fd-s{display:block}
+html.mono.f-hud .fd-s.fd-kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:700 10.5px/1 var(--hd-mono);letter-spacing:.14em;color:#fff}
+html.mono.f-hud .fd-s.fd-kicker::before{content:"";flex:none;width:34px;height:10px;background:repeating-linear-gradient(115deg,var(--fa) 0 3px,#0000 3px 7px)}
+html.mono.f-hud .home-name{position:relative;margin:0 0 18px 6px;padding:10px 20px;background:var(--fa);color:var(--fa-ink)!important;-webkit-text-fill-color:currentColor;font:800 clamp(30px,4.6vw,54px)/.95 var(--hd-disp);letter-spacing:-.04em;text-shadow:none;transform:skewX(-9deg);overflow-wrap:anywhere}
+html.mono.f-hud .home-name::after{content:"";position:absolute;inset:0;z-index:-1;border:1.5px solid #fff;transform:translate(9px,9px)}
+html.mono.f-hud .w-intro .lead{max-width:40ch;margin-bottom:14px;font-size:13.5px;line-height:1.65;color:#fff}
+html.mono.f-hud .w-intro .go{padding:8px 24px 8px 14px;border:0;background:#fff;color:#111;font:800 11.5px/1 var(--hd-mono);letter-spacing:.06em;text-shadow:none;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+html.mono.f-hud .w-intro .go:hover{background:var(--fa);color:var(--fa-ink)}
+/* 음악 바 */
+html.mono.f-hud .w-music{grid-area:music;padding:11px 14px;background:var(--hud);border-left:3px solid var(--fa);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.mono.f-hud .w-music .w-body{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+html.mono.f-hud .w-music .song{font-size:12.5px;color:#fff}
+html.mono.f-hud .w-music .artist{grid-row:2;font-size:11px;color:#ffffffa6}
+html.mono.f-hud .w-music .ctl{grid-row:1/3;grid-column:2;margin:0;gap:4px}
+html.mono.f-hud .w-music .ctl button{min-width:0;height:auto;padding:5px 9px;border:1px solid #ffffff4d;color:#fff;font:700 10.5px/1 var(--hd-mono)}
+html.mono.f-hud .w-music .ctl .play{background:var(--fa);border-color:var(--fa);color:var(--fa-ink)}
+/* 최근 글: 모서리를 자른 HUD 패널 */
+html.mono.f-hud .w-recent{grid-area:recent;position:relative;padding:16px 18px 14px;background:var(--hud);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.mono.f-hud .w-recent::before{content:"";position:absolute;top:0;right:0;width:30px;height:30px;background:linear-gradient(225deg,#0000 0 13.5px,var(--fa) 13.5px 15.5px,#0000 15.5px)}
+html.mono.f-hud .w-recent>.w-title::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--fa);animation:hudBlink 1.2s steps(1) infinite}
+html.mono.f-hud .recent-row{grid-template-columns:max-content minmax(0,1fr) auto;gap:8px;padding:7px 6px;border:0;border-bottom:1px solid #ffffff1a;border-left:2px solid #0000;transition:padding .15s,background .15s}
+html.mono.f-hud .recent-row:last-child{border-bottom:0}
+html.mono.f-hud .recent-row:hover{padding-left:10px;border-left-color:var(--fa);background:#ffffff0d}
+html.mono.f-hud .r-board{font:700 10px var(--hd-mono);color:var(--fa)}
+html.mono.f-hud .r-label{font-size:12.5px;color:#fff}
+html.mono.f-hud .recent-row time{font:500 10.5px var(--hd-mono);color:#ffffff99}
+/* 배너 */
+html.mono.f-hud .w-banner{grid-area:banner;padding:10px 14px;background:var(--hud);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.mono.f-hud .w-banner .w-body{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+html.mono.f-hud .quick{display:flex;flex-wrap:wrap;gap:6px}
+html.mono.f-hud .quick a{min-height:0;padding:4px 9px;border:1px solid #ffffff40;background:none;color:#fff;font:600 10.5px/1.2 var(--hd-mono)}
+html.mono.f-hud .quick img{width:auto;max-height:24px}
+html.mono.f-hud .w-banner .go{margin-left:auto;padding:0;border:0;background:none;color:var(--fa);font:700 11px var(--hd-mono)}
+html.mono.f-hud .w-banner .empty{color:#ffffffa6}
+/* 장식: 상태 배지 · 아래 흐르는 띠 */
+html.mono.f-hud .fd-s.fd-badge{position:absolute;left:36px;top:84px;margin:0;font:600 10px/1 var(--hd-mono);letter-spacing:.14em;color:#fff;text-shadow:0 1px 8px #0009}
+html.mono.f-hud .fd-s.fd-badge::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--fa);animation:hudBlink 1.2s steps(1) infinite}
+html.mono.f-hud .fd-s.fd-ticker{position:absolute;left:0;right:0;bottom:0;height:40px;overflow:hidden;background:var(--fa);color:var(--fa-ink)}
+html.mono.f-hud #hud-ticker{display:inline-block;margin:0;padding-left:100%;white-space:nowrap;font:800 12px/40px var(--hd-mono);letter-spacing:.1em;animation:hudTick 28s linear infinite}
+@keyframes hudTick{to{transform:translateX(-100%)}}
+@keyframes hudBlink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){html.mono.f-hud :is(#hud-ticker,.fd-badge::before,.w-recent>.w-title::before){animation:none}}
+
+@media (max-width:900px){
+  html.mono.f-hud main.wrap.home-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"." "intro" "recent" "music" "banner"}
+  html.mono.f-hud .home-grid::after,html.mono.f-hud .fdeco::after{display:none}
+}
+@media (max-width:740px){
+  html.mono.f-hud[data-nav] .nav{inset:14px 14px auto 14px;align-items:center}
+  html.mono.f-hud main.wrap{width:calc(100% - 20px);margin:76px auto 40px;padding:24px 18px 70px}
+  html.mono.f-hud main.wrap.home-grid{grid-template-rows:minmax(180px,1fr) auto;width:100%;margin:0;padding:96px 18px 64px}
+  html.mono.f-hud .w-date{left:18px;top:84px}
+  html.mono.f-hud .fd-s.fd-badge{left:18px;top:62px}
+}
+@media (max-width:740px){
+  html.mono.f-hud[data-nav] .nav>nav,html.mono.f-hud[data-nav] .nav>.site-account{display:none}
+  html.mono.f-hud[data-nav] .nav>.nav-fab{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;order:9;flex:none;width:44px;height:44px;margin-left:auto;padding:0;cursor:pointer;pointer-events:auto;width:54px;border:0;background:var(--fa);color:var(--fa-ink);font-size:17px;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
+  html.mono.f-hud[data-nav] .nav.fab-open>nav{position:fixed;top:0;right:0;bottom:0;z-index:2;display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;gap:0;width:min(84vw,320px);max-width:none;margin:0;padding:84px 22px 96px;overflow-y:auto;transform:none;filter:none;pointer-events:auto;
+    box-shadow:-18px 0 40px #0007;animation:fdIn .3s cubic-bezier(.2,.8,.2,1);padding-left:36px;background:#0a0c0ef2;color:#fff;clip-path:polygon(26px 0,100% 0,100% 100%,0 100%)}
+  html.mono.f-hud[data-nav] .nav.fab-open nav :is(a,.nav-group-btn){position:static;display:flex;align-items:baseline;gap:12px;width:auto;min-width:0;min-height:0;margin:0;padding:13px 8px;transform:none;clip-path:none;box-shadow:none;rotate:none;font-size:17px;line-height:1.3;justify-content:flex-start;margin-bottom:4px;background:#ffffff0f;color:#fff;font-weight:700}
+  html.mono.f-hud[data-nav] .nav.fab-open nav :is(a,.nav-group-btn).cur{background:var(--fa);color:var(--fa-ink)}
+  html.mono.f-hud[data-nav] .nav.fab-open nav :is(a,.nav-group-btn)::after{display:none}
+  html.mono.f-hud[data-nav] .nav.fab-open .nav-group{position:static}
+  html.mono.f-hud[data-nav] .nav.fab-open .nav-sub{position:static;inset:auto;width:auto;margin:0;padding:0 0 0 14px;background:none;border:0;box-shadow:none;translate:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.mono.f-hud[data-nav] .nav.fab-open .nav-sub a{font-size:15px}
+  html.mono.f-hud[data-nav] .nav.fab-open>.site-account{position:fixed;right:22px;bottom:36px;left:auto;top:auto;z-index:3;display:flex;gap:14px;margin:0;padding:0;border:0;pointer-events:auto}
+  html.mono.f-hud[data-nav] .nav.fab-open nav>a::before,html.mono.f-hud[data-nav] .nav.fab-open nav>.nav-group>.nav-group-btn::before{order:0}
+}
+@media (prefers-reduced-motion:reduce){html.mono.f-hud[data-nav] .nav.fab-open>nav{animation:none}}
+@keyframes fdIn{from{transform:translateX(100%)}}

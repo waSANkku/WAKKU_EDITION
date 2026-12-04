@@ -1,5 +1,5 @@
 'use strict';
-// DESKTOP·NEWSPAPER 복제본에서 고칠 수 있는 카드와 요소. 메인(frame-home.js)과 테마 스튜디오가 함께 써요.
+// 틀 테마(DESKTOP·NEWSPAPER·KEY VISUAL·MAG COVER·OBI·HUD·GRID) 복제본에서 고칠 수 있는 카드와 요소. 메인(frame-home.js)과 테마 스튜디오가 함께 써요.
 window.WakkuFrameCards = [['intro', '소개'], ['music', '음악'], ['recent', '최근 글'], ['date', '오늘'], ['banners', '배너']];
 window.WakkuFrameElements = {
   'intro-label':   { card: 'intro', name: '소개 카드 제목', selector: '[data-card="intro"] .w-title', kind: 'text', fixed: true },
@@ -17,4 +17,21 @@ window.WakkuFrameElements = {
   'banners-label': { card: 'banners', name: '배너 카드 제목', selector: '[data-card="banners"] .w-title', kind: 'text', fixed: true },
   'banners-list':  { card: 'banners', name: '배너 목록', selector: '#home-banners', kind: 'banners' },
   'banners-open':  { card: 'banners', name: '배너 전체 보기 버튼', selector: '#banner-open', kind: 'text' },
+  // 틀 장식 문구: frames에 적힌 틀에서만 보이고, 테마 스튜디오 목록에도 그 틀일 때만 나와요.
+  'kv-presents':   { card: 'intro', frames: ['k'], name: '머리말 (왼쪽 위)', selector: '#kv-presents', kind: 'text' },
+  'kv-copy':       { card: 'intro', frames: ['k'], name: '세로 캐치프레이즈', selector: '#kv-copy', kind: 'text' },
+  'kv-kicker':     { card: 'intro', frames: ['k'], name: '타이틀 위 작은 글자', selector: '#kv-kicker', kind: 'text' },
+  'kv-en':         { card: 'intro', frames: ['k'], name: '영문 부제', selector: '#kv-en', kind: 'text' },
+  'kv-credit':     { card: 'banners', frames: ['k'], name: '크레딧 (포스터 아래)', selector: '#kv-credit', kind: 'text' },
+  'mag-issue':     { card: 'intro', frames: ['j'], name: '호수 · 계절 (제호 위)', selector: '#mag-issue', kind: 'text' },
+  'mag-cover':     { card: 'intro', frames: ['j'], name: '표지 헤드라인', selector: '#mag-cover', kind: 'text' },
+  'obi-title':     { card: 'intro', frames: ['o'], name: '명패 제목 (세로)', selector: '#obi-title', kind: 'text' },
+  'obi-author':    { card: 'intro', frames: ['o'], name: '명패 지은이', selector: '#obi-author', kind: 'text' },
+  'obi-vol':       { card: 'intro', frames: ['o'], name: '권수 동그라미', selector: '#obi-vol', kind: 'text' },
+  'obi-catch':     { card: 'intro', frames: ['o'], name: '띠지 큰 문구', selector: '#obi-catch', kind: 'text' },
+  'obi-isbn':      { card: 'banners', frames: ['o'], name: '바코드 아래 문구', selector: '#obi-isbn', kind: 'text' },
+  'hud-badge':     { card: 'intro', frames: ['s'], name: '왼쪽 위 배지', selector: '#hud-badge', kind: 'text' },
+  'hud-kicker':    { card: 'intro', frames: ['s'], name: '타이틀 위 에피소드 문구', selector: '#hud-kicker', kind: 'text' },
+  'hud-ticker':    { card: 'intro', frames: ['s'], name: '아래 흐르는 띠 문구', selector: '#hud-ticker', kind: 'text' },
+  'grid-sub':      { card: 'intro', frames: ['g'], name: '세로 부제', selector: '#grid-sub', kind: 'text' },
 };

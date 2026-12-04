@@ -105,7 +105,7 @@ function route_settings_save(): void
         if ($v !== '' && !preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $v)) { fail('파비콘·커서 이미지를 확인해 주세요.'); }
         $icons[$k] = $v;
     }
-    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m','d','w','n'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
+    if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m','d','w','n','k','j','o','s','g'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
     $old = site_settings();   // 발췌 설정은 이 폼에 없으니 그대로 이어받아요
     $keep = ['excerpt_on'=>!empty($old['excerpt_on']), 'excerpt_boards'=>array_values((array) ($old['excerpt_boards'] ?? []))];
     db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons + $keep, JSON_UNESCAPED_UNICODE)]);

@@ -1,5 +1,5 @@
 'use strict';
-// DESKTOP·NEWSPAPER 복제본의 카드(창)·요소 설정을 입혀요. 테마 스튜디오 미리보기에서는 클릭·끌기·크기 조절·방향키 편집도 해요.
+// 틀 테마 복제본의 카드(창)·요소 설정을 입혀요. 테마 스튜디오 미리보기에서는 클릭·끌기·크기 조절·방향키 편집도 해요.
 // 설정: { 카드: {hidden, background, ink, accent, free: {d, m}}, elements: { 요소: {...} } }
 // free[화면] = {x: 가로 %, y: 세로 px, w: 너비 %, h: 높이 px, z: 겹침 순서}. 하나라도 있으면 그 화면은 그리드 대신 자유 배치예요.
 (() => {
@@ -196,6 +196,24 @@
       node.addEventListener('pointermove', move);
       node.addEventListener('pointerup', end);
       node.addEventListener('lostpointercapture', end);
+    });
+  }
+  // 카드 밖 틀 장식 문구(.fdeco): 누르면 선택하고, 선택한 채로 끌면 옮겨요.
+  for (const element of editable.filter(item => item.element && !item.node.closest('[data-card]'))) {
+    element.node.addEventListener('pointerdown', e => {
+      if (!editor || e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      if (element !== selected) { editor.onSelect(element.id); return; }
+      const origin = element.position() || defaultPos, at = view();
+      let next;
+      const move = evt => {
+        next = { ...origin, x: within(origin.x + (evt.clientX - e.clientX) / Math.max(1, element.node.offsetWidth) * 100, -50, 150),
+          y: within(origin.y + (evt.clientY - e.clientY) / Math.max(1, element.node.offsetHeight) * 100, -50, 150) };
+        place(element.node, next);
+      };
+      const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); if (next) editor.onMove(element.id, at, next); };
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', end);
     });
   }
 })();

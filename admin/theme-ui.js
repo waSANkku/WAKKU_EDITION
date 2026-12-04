@@ -616,7 +616,7 @@ const UI = {
       c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) c.click(); };
       return c;
     };
-    for (const k of ['c', 'm', 'd', 'w', 'n']) {
+    for (const k of ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g']) {
       if (k === 'c' && !S.lib.space) continue;   // SPACE ODDITY 폴더(themes/space-oddity)가 없는 배포본에서는 MONO만 보여요
       const live = isLive(k), on = S.builtin === k;
       const a = btn(live ? '적용 중' : '적용', () => applyBuiltin(k)); a.disabled = live;
@@ -956,7 +956,8 @@ const UI = {
         row('창 안 글자', ...color(() => c.winInk, x => { c.winInk = x; }, '#111111'))] : []),
       row(d.frame === 'w' ? '제목 줄 · 메뉴' : '지면', ...color(() => c.paper, x => { c.paper = x; }, '#f2f1ed')),
       hint(d.frame === 'w' ? '타이틀 글자는 창 제목 줄의 글자만, 창 안 글자는 창 안쪽 글자만 바꿔요. 게시글·방명록 카드는 아래 “카드 배경·카드 글자”로 따로 정해요. 바깥 바탕은 “배경” 탭, 테두리는 “글자”, 검은 블록은 “포인트” 색을 따라요.'
-        : '바깥 바탕은 “배경” 탭의 색·그라데이션·이미지예요. 지면은 게시판 바탕에도 쓰여요. 카드는 아래 “카드 배경·카드 글자”로 정해요.')));
+        : d.frame === 'n' ? '바깥 바탕은 “배경” 탭의 색·그라데이션·이미지예요. 지면은 게시판 바탕에도 쓰여요. 카드는 아래 “카드 배경·카드 글자”로 정해요.'
+        : '그림은 “배경” 탭에서 이미지로 올려요(메인 전체에 깔려요). 지면은 게시판·띠지 같은 종이 면의 색이에요. 틀의 강조색(띠·리본·탭)은 아래 “포인트” 색을 따라요. 캐치프레이즈·크레딧 같은 장식 문구는 “요소” 탭에서 고쳐요.')));
     if (d.frame === 'w') {
       const dots = v => () => { Object.assign(c, v); push(); UI.global(); };
       palette.append(settingsBlock('창 버튼 색',

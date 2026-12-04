@@ -1,4 +1,8 @@
-/* 두 틀 테마가 함께 쓰는 메인 위젯 모양. 색과 창/지면 모양은 assets/frame-*.css 가 정해요. */
+/* 틀 장식 문구(.fd): 기본은 숨기고, 각 틀 CSS가 자기 것(.fd-k·.fd-j·.fd-o·.fd-s·.fd-g)만 켜요. */
+.frame-home .fd{display:none}
+.frame-home .fdeco{position:absolute;inset:0;pointer-events:none}
+.frame-home .fdeco .fd{pointer-events:auto}
+/* 틀 테마들이 함께 쓰는 메인 위젯 모양. 색과 창/지면 모양은 assets/frame-*.css 가 정해요. */
 .frame-home p,.frame-home ul{margin:0;padding:0}
 .frame-home ul{list-style:none}
 .frame-home .empty{color:var(--dim);font-size:13px}

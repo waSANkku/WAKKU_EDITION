@@ -20,15 +20,15 @@ try {
         $homeKey = site_settings()['home'] ?? '';
         $initialBg = ($theme['bg']['module'] ?? '') === 'deep'
             ? ($bgOptions['deep']['waterTop'] ?? '#0e6d9c')
-            : ($theme['bg']['color'] ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111'][$homeKey] ?? '#05060f'));
+            : ($theme['bg']['color'] ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111', 'k'=>'#0d0f15', 'j'=>'#1b1d24', 'o'=>'#2a2622', 's'=>'#0b0d10', 'g'=>'#1f232b'][$homeKey] ?? '#05060f'));
         $early = $tag . '<style>html{background:' . htmlspecialchars($initialBg, ENT_QUOTES, 'UTF-8') . '}html.theme-loading body{visibility:hidden}</style>'
             . '<script>document.documentElement.classList.add("theme-loading");window.WakkuReveal=function(){document.documentElement.classList.remove("theme-loading")};setTimeout(window.WakkuReveal,4000)</script>';
         $html = preg_replace_callback('~<head>~i', function ($m) use ($early) { return $m[0] . $early; }, $html, 1);
         // MONO / DASHBOARD면 서버가 처음부터 클래스와 CSS를 넣어서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
-        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm', 'd', 'w', 'n'], true) ? $_GET['look'] : '';
+        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g'], true) ? $_GET['look'] : '';
         $liveLook = $previewLook === '' && empty($_GET['studio']);
-        // DESKTOP·NEWSPAPER는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
-        $frames = ['w'=>['desk', 'frame-desktop.css'], 'n'=>['news', 'frame-news.css']];
+        // DESKTOP·NEWSPAPER·KEY VISUAL·MAG COVER·OBI·HUD·GRID는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
+        $frames = ['w'=>['desk', 'frame-desktop.css'], 'n'=>['news', 'frame-news.css'], 'k'=>['f-kv', 'frame-kv.css'], 'j'=>['f-mag', 'frame-mag.css'], 'o'=>['f-obi', 'frame-obi.css'], 's'=>['f-hud', 'frame-hud.css'], 'g'=>['f-grid', 'frame-grid.css']];
         $themeFrame = $theme['frame'] ?? '';
         $lookKey = $previewLook !== '' ? $previewLook : ($liveLook ? ($theme ? $themeFrame : $homeKey) : '');
         $frame = $frames[$lookKey] ?? null;

@@ -6,7 +6,7 @@ require __DIR__ . '/api/manage.php';
 require_once __DIR__ . '/api/theme.php';
 // 뮤직 플레이어가 페이지를 옮겨도 끊기지 않게, 모든 페이지를 이 껍데기의 iframe 안에서 보여줘요.
 $site = site_settings();
-$homes = ['c'=>'themes/mono/poster.html', 'm'=>'themes/mono/poster.html', 'd'=>'themes/dashboard/index.html', 'w'=>'themes/mono/frame.html', 'n'=>'themes/mono/frame.html'];
+$homes = ['c'=>'themes/mono/poster.html', 'm'=>'themes/mono/poster.html', 'd'=>'themes/dashboard/index.html', 'w'=>'themes/mono/frame.html', 'n'=>'themes/mono/frame.html', 'k'=>'themes/mono/frame.html', 'j'=>'themes/mono/frame.html', 'o'=>'themes/mono/frame.html', 's'=>'themes/mono/frame.html', 'g'=>'themes/mono/frame.html'];
 $home = $homes[$site['home']] ?? 'themes/mono/poster.html';
 if (!is_file(__DIR__ . '/' . $home)) { $home = 'themes/mono/poster.html'; }
 if ($theme = active_theme_data()) {

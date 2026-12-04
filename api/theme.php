@@ -11,7 +11,8 @@ const THEME_FONTS = ['Pretendard Variable', 'Chakra Petch', 'Noto Serif KR', 'Na
     'Y이드스트릿', 'Do Hyeon', 'Jua', 'Gowun Batang', 'Gugi', 'Orbitron', 'Press Start 2P', 'Caveat', 'Playfair Display'];
 const THEME_ANIMS = ['none', 'float', 'drift', 'sway', 'breathe', 'pulse', 'spin', 'blink'];
 const THEME_MODULES = ['', 'c-orbit', 'c-sky', 'deep', 'nature'];   // C 테마 요소: 궤도·행성 화면 / 잔잔한 우주
-const THEME_BUILTIN = ['c', 'm', 'd', 'w', 'n'];   // w·n: MONO 게시판 + 바깥 틀(DESKTOP·NEWSPAPER)
+const THEME_BUILTIN = ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g'];   // w·n·k·j·o·s·g: MONO 게시판 + 바깥 틀
+const THEME_FRAMES = ['w', 'n', 'k', 'j', 'o', 's', 'g'];
 const THEME_MAX = 30;
 const THEME_MAX_LAYERS = 150;   // 메인 꾸미기 스티커(최대 50) + 글자·그룹 등을 다 담을 수 있게
 const THEME_MAX_FX = 4;
@@ -260,8 +261,8 @@ function theme_data_clean($v): array
     return ['v' => 1,
         'dashboard' => is_array($dashboard) || is_object($dashboard) ? t_dashboard((array) $dashboard) : null,
         'layout' => ($v['layout'] ?? '') === 'dashboard' ? 'dashboard' : '',
-        // DESKTOP(w)·NEWSPAPER(n) 복제본. 카드·요소 설정은 'dashboard'와 같은 모양으로 저장해요.
-        'frame' => in_array($v['frame'] ?? '', ['w', 'n'], true) ? $v['frame'] : '',
+        // 틀 테마(DESKTOP·NEWSPAPER·KEY VISUAL·MAG COVER·OBI·HUD·GRID) 복제본. 카드·요소 설정은 'dashboard'와 같은 모양으로 저장해요.
+        'frame' => in_array($v['frame'] ?? '', THEME_FRAMES, true) ? $v['frame'] : '',
         'bannerElement' => !empty($v['bannerElement']),
         'bg' => ['color' => t_hex($bg['color'] ?? '') ?: '#f2f1ed', 'grid' => isset($bg['grid']) ? !empty($bg['grid']) : null, 'gridOp' => t_num($bg['gridOp'] ?? null, 10, 100, 100), 'grad' => t_hex($bg['grad'] ?? ''), 'angle' => t_num($bg['angle'] ?? null, 0, 360, 180),
             'image' => t_image($bg['image'] ?? ''),

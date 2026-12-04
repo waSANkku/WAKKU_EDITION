@@ -16,6 +16,12 @@ const BUILTIN = {
   // frame: MONO 게시판 스킨은 그대로 두고 바깥 틀만 바꾸는 테마. 복제하면 data.frame 이 붙은 내 테마가 돼요.
   w: { name: 'DESKTOP', desc: '창과 독이 있는 흑백 데스크톱', frame: true },
   n: { name: 'NEWSPAPER', desc: '제호와 괘선이 있는 흑백 신문', frame: true },
+  // 그림 위 오버레이 틀: 배경 이미지(배경 탭)를 열어 둔 채 장식만 얹어요. accent·paper는 복제본의 포인트·지면 색 기본값이에요.
+  k: { name: 'KEY VISUAL', desc: '극장판 포스터 · 레터박스와 크레딧', frame: true, accent: '#e63946', paper: '#f4f2ee', bg: '#12182b', grad: '#3a2233' },
+  j: { name: 'MAG COVER', desc: '잡지 표지 · 거대 제호와 목차', frame: true, accent: '#e6261f', paper: '#faf8f3', bg: '#2a3150', grad: '#3a2440' },
+  o: { name: 'OBI', desc: '단행본 띠지 · 책갈피 탭과 명패', frame: true, accent: '#c83e2b', paper: '#f5f0e4', bg: '#3a3550', grad: '#2a2622' },
+  s: { name: 'HUD', desc: '게임 티저 · 사선 메뉴와 조준선', frame: true, accent: '#d6ff38', paper: '#f3f4f1', bg: '#12182b', grad: '#0b0d10' },
+  g: { name: 'GRID', desc: '투명 헤어라인 그리드 · 갤러리', frame: true, accent: '#ffd166', paper: '#f6f5f1', bg: '#2a3040', grad: '#141820' },
 };
 
 const notice = (text, bad = false) => { clearTimeout(notice.t); $('status').textContent = text; $('status').className = bad ? 'status error' : 'status'; if (text && !bad) notice.t = setTimeout(() => { $('status').textContent = ''; }, 3500); };
@@ -120,7 +126,8 @@ function dashboardCardLayers() {
 }
 function dashboardElementLayers() {
   if (!S.draft?.dashboard) return [];
-  return Object.entries((S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements) || {}).map(([element, spec]) => ({
+  return Object.entries((S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements) || {})
+    .filter(([, spec]) => !spec.frames || spec.frames.includes(S.draft.frame)).map(([element, spec]) => ({
     ...spec, element, id: 'dash-el-' + element, type: 'dashboard-element', hidden: S.draft.dashboard.elements?.[element]?.hidden === true,
   }));
 }
@@ -165,11 +172,12 @@ const TEMPLATES = {
   d: () => ({ name: 'DASHBOARD 편집본', data: dashboardPreset() }),
   w: () => frameTemplate('w', '#dedcd5'),
   n: () => frameTemplate('n', '#111111'),
+  ...Object.fromEntries(['k', 'j', 'o', 's', 'g'].map(k => [k, () => frameTemplate(k, BUILTIN[k].bg, { pt: BUILTIN[k].accent, paper: BUILTIN[k].paper, grad: BUILTIN[k].grad })])),
 };
 // 틀 테마 복제본: 바깥 바탕색만 원본에 맞추고, 카드 설정은 비워 두면 원본 모양 그대로예요.
-const frameTemplate = (frame, color) => ({ name: BUILTIN[frame].name + ' 편집본',
-  data: { ...baseData(), frame, dashboard: {}, bg: { ...baseData().bg, color },
-    colors: Object.fromEntries(['paper', 'win', 'winInk', 'titleInk', 'dot1', 'dot2', 'dot3', 'title', 'ink', 'pt', 'pt2', 'pa', 'pbg', 'pnk'].map(k => [k, ''])) } });
+const frameTemplate = (frame, color, seed = {}) => ({ name: BUILTIN[frame].name + ' 편집본',
+  data: { ...baseData(), frame, dashboard: {}, bg: { ...baseData().bg, color, ...(seed.grad ? { grad: seed.grad, angle: 155 } : {}) },
+    colors: Object.fromEntries(['paper', 'win', 'winInk', 'titleInk', 'dot1', 'dot2', 'dot3', 'title', 'ink', 'pt', 'pt2', 'pa', 'pbg', 'pnk'].map(k => [k, seed[k] || ''])) } });
 // 창 자유 배치(미리보기에서 끌기·크기 조절)를 카드별 설정으로 저장해요.
 function setFrameLayout(view, positions) {
   for (const [card, position] of Object.entries(positions)) {
