@@ -6,7 +6,7 @@ const context = vm.createContext({ assert });
 vm.runInContext(`
 const clone = x => JSON.parse(JSON.stringify(x)); let next = 0;
 const uid = () => 'new' + ++next;
-const notice = () => {}, push = () => {}, UI = {list(){}, props(){}};
+const notice = () => {}, push = () => {}, selectLayer = id => { S.sel = id; };
 const S = {draft:{layers:[{id:'group',type:'group',name:'Group',d:{x:1,y:2}}, {id:'child',parent:'group',d:{x:3,y:4}}]}, sel:'group'};
 ${handler}
 const event = key => ({key,ctrlKey:true,target:{closest:()=>false},preventDefault(){this.prevented=true;}});

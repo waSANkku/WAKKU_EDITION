@@ -1,0 +1,36 @@
+/* 게시판 카드와 버튼을 쓰는 배너 모달의 배치. */
+#banner-panel:where(.banner-modal){
+  --banner-edge:var(--m-bd-c9d3ea,#c9d3ea);
+  position:fixed;inset:0;
+  box-sizing:border-box;width:min(680px,calc(100% - 28px));max-width:none;
+  max-height:calc(100dvh - 32px);margin:auto;padding:clamp(16px,4vw,26px);
+  border:0;scrollbar-width:thin;
+}
+#banner-panel:where(.banner-modal)::backdrop{background:#080c18a6}
+#banner-panel:where(.banner-modal) .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--banner-edge) 28%,transparent)}
+#banner-panel:where(.banner-modal) .dialog-head h2{margin:0;font:600 21px/1.1 var(--mono,monospace);letter-spacing:.04em;color:inherit}
+#banner-panel:where(.banner-modal) .dialog-head h2 span{display:block;margin-top:6px;font:400 12px/1.4 system-ui,sans-serif;color:inherit;opacity:.72}
+#banner-panel:where(.banner-modal) .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#banner-notice iframe{display:block;width:100%;height:220px;border:0;background:transparent}
+#banner-panel:where(.banner-modal) :is(.banner-notice,.own-banner,.banner-list){min-width:0;width:100%;margin:0 0 16px}
+#banner-panel:where(.banner-modal) .own-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px;border:1px solid color-mix(in srgb,var(--banner-edge) 25%,transparent);background:color-mix(in srgb,var(--banner-edge) 5%,transparent)}
+#banner-panel:where(.banner-modal) .own-banner h3{grid-column:1/-1;margin:0;font-size:12px;font-weight:650}
+#banner-panel:where(.banner-modal) .own-banner[hidden],#banner-panel:where(.banner-modal) .banner-notice[hidden]{display:none}
+#banner-panel:where(.banner-modal) .own-banner :is(textarea,input){width:100%;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--banner-edge) 35%,transparent);border-radius:0;background:transparent;color:inherit;font:12px/1.5 var(--mono,monospace)}
+#banner-panel:where(.banner-modal) .own-banner .own-banner-copy{justify-self:start;width:min(100%,200px);padding:0;border:0}
+#banner-panel:where(.banner-modal) .own-banner-copy img{display:block;width:100%;height:auto}
+#banner-panel:where(.banner-modal) .own-banner-actions{display:flex;flex-wrap:wrap;gap:6px}
+#banner-panel:where(.banner-modal) .own-banner-details{grid-column:1/-1;font-size:12px}
+#banner-panel:where(.banner-modal) .own-banner-details summary{cursor:pointer}
+#banner-panel:where(.banner-modal) .own-banner-details label{display:grid;gap:4px;margin-top:8px}
+#banner-panel:where(.banner-modal) .banner-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(106px,calc((100% - 24px)/3))),1fr));gap:12px;align-items:start}
+#banner-panel:where(.banner-modal) .banner-list>.home-muted{grid-column:1/-1}
+#banner-panel:where(.banner-modal) .banner-entry{min-width:0;padding:6px;border:1px solid color-mix(in srgb,var(--banner-edge) 22%,transparent)}
+#banner-panel:where(.banner-modal) .banner-entry a{position:relative;display:grid;gap:4px;overflow:hidden;color:inherit}
+#banner-panel:where(.banner-modal) .banner-entry a:is(:hover,:focus-visible) .banner-name{text-decoration:underline}
+#banner-panel:where(.banner-modal) .banner-entry img{display:block;width:100%;aspect-ratio:5/1;height:auto;border-radius:0;object-fit:contain}
+#banner-panel:where(.banner-modal) .banner-entry>button{display:flex;min-height:24px;margin:4px 0 0 auto;padding:2px 6px;font-size:11px}
+#banner-panel:where(.banner-modal) .banner-name{display:block;text-align:center;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:460px){
+  #banner-panel:where(.banner-modal) .own-banner{grid-template-columns:minmax(0,1fr)}
+}

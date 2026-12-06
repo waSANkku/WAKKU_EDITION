@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Math.random().toString(36).slice(2, 10);
-const S = { csrf: '', lib: null, id: null, builtin: null, draft: null, sel: null, view: 'd', dirty: false, site: null, home: null, bg: null };
+const S = { csrf: '', lib: null, id: null, builtin: null, draft: null, sel: null, multi: new Set(), view: 'd', dirty: false, site: null, home: null, bg: null };
 const BUILTIN = {
   c: { name: 'SPACE ODDITY', desc: '우주·행성 포스터 · 메인 꾸미기(스티커·배경 보정) 포함' },
   m: { name: 'MONO', desc: '밝은 흑백' },
@@ -78,7 +78,8 @@ const calendarLayer = o => textLayer('', { type: 'widget', kind: 'calendar', nam
   d: { x: 70, y: 25, w: 24, r: 0 }, m: { x: 7, y: 40, w: 86, r: 0 }, ...o });
 const buttonLayer = o => textLayer('버튼', { type: 'widget', kind: 'button', name: '버튼', size: 18, weight: 700, align: 'center', look: '',
   d: { x: 40, y: 80, w: 20, r: 0 }, m: { x: 25, y: 80, w: 50, r: 0 }, ...o });
-const bannerLayer = o => textLayer('BANNER ↑', { type: 'widget', kind: 'banner', name: '배너', size: 18, align: 'center', d: { x: 78, y: 88, w: 18, r: 0 }, banner: {}, ...o });
+const bannerLayer = o => textLayer('BANNER ↑', { type: 'widget', kind: 'banner', name: '배너 전체 보기', size: 18, align: 'center', d: { x: 78, y: 88, w: 18, r: 0 }, banner: {}, ...o });
+const bannerListLayer = () => textLayer('', { type: 'widget', kind: 'banner-list', name: '배너 목록', size: 14, d: { x: 55, y: 74, w: 40, r: 0 }, bannerCount: 4, bannerLines: 1 });
 const layerPos = (L, view) => view === 'm' && L.mobileIndependent && L.m ? L.m : L.d;
 const ddayLayer = o => textLayer('', { type: 'widget', kind: 'dday', name: 'D-day', size: 64, weight: 800, due: '', align: 'center',
   d: { x: 35, y: 40, w: 30, r: 0 }, m: { x: 7, y: 30, w: 86, r: 0 }, ...o });
@@ -127,15 +128,65 @@ function dashboardCardLayers() {
 }
 function dashboardElementLayers() {
   if (!S.draft?.dashboard) return [];
-  return Object.entries((S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements) || {})
-    .filter(([, spec]) => !spec.frames || spec.frames.includes(S.draft.frame)).map(([element, spec]) => ({
-    ...spec, element, id: 'dash-el-' + element, type: 'dashboard-element', hidden: S.draft.dashboard.elements?.[element]?.hidden === true,
+  const originals = Object.entries((S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements) || {})
+    .filter(([element, spec]) => (!spec.frames || spec.frames.includes(S.draft.frame)) && !S.draft.dashboard.elements?.[element]?.deleted).map(([element, spec]) => ({
+    ...spec, parentElement: spec.parents?.[S.draft.frame] || spec.parentElement, element, id: 'dash-el-' + element, type: 'dashboard-element', hidden: S.draft.dashboard.elements?.[element]?.hidden === true,
   }));
+  const specs = S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements;
+  for (const [key, copy] of Object.entries(S.draft.dashboard.copies || {})) {
+    const root = dashboardItemData('dash-el-' + key);
+    if (root.deleted) continue;
+    const sourceKey = copy.source.replace(/^dash-(el-)?/, '');
+    const spec = copy.source.startsWith('dash-el-') ? specs?.[sourceKey] : null;
+    const card = spec?.card || sourceKey;
+    const name = spec?.name || dashboardCardLayers().find(item => item.card === card)?.name || card;
+    originals.push({ ...spec, card, id: 'dash-el-' + key, element: key, type: 'dashboard-element',
+      kind: spec?.kind || 'group', name: name + ' 사본', copyRoot: true, copyOfCard: !spec, copySource: sourceKey, hidden: root.hidden === true });
+    for (const [part, source] of Object.entries(copy.parts || {})) {
+      const child = specs?.[source], data = dashboardItemData('dash-el-' + part);
+      if (!child || data.deleted) continue;
+      const parent = child.parents?.[S.draft.frame] || child.parentElement;
+      const parentElement = Object.keys(copy.parts).find(value => copy.parts[value] === parent) || key;
+      originals.push({ ...child, card, id: 'dash-el-' + part, element: part, parentElement, type: 'dashboard-element',
+        copySource: source, hidden: data.hidden === true });
+    }
+  }
+  return originals;
 }
 function dashboardItemData(id) {
   return (id.startsWith('dash-el-') ? S.draft.dashboard.elements?.[id.slice(8)] : S.draft.dashboard[id.slice(5)]) || {};
 }
-const dashboardItemPos = (id, view) => dashboardItemData(id)[view] || { x: 0, y: 0, w: 100, r: 0 };
+function inheritsLayerLock(layer) {
+  if (layer.element) {
+    if (dashboardItemData(layer.id).detached) return false;
+    const specs = S.draft.frame ? window.WakkuFrameElements : window.WakkuDashboardElements;
+    for (let parent = layer.parentElement; parent; parent = specs?.[parent]?.parentElement) {
+      if (dashboardItemData('dash-el-' + parent).locked) return true;
+      if (dashboardItemData('dash-el-' + parent).detached) return false;
+    }
+    if (dashboardItemData('dash-' + layer.card).locked) return true;
+  }
+  const visited = new Set();
+  for (let id = layer.parent; id && !visited.has(id);) {
+    visited.add(id);
+    const parent = S.draft.layers.find(item => item.id === id);
+    if (parent?.locked) return true;
+    id = parent?.parent;
+  }
+  return false;
+}
+function isLayerLocked(layer) {
+  return !!(layer.card ? dashboardItemData(layer.id).locked : layer.locked) || inheritsLayerLock(layer);
+}
+const dashboardItemPos = (id, view) => {
+  const value = dashboardItemData(id), floating = value.floating;
+  return (value.detached ? floating?.[view] || floating?.d || floating?.m : value[view]) || { x: 0, y: 0, w: 100, r: 0 };
+};
+function setDashboardItemPosition(id, view, position) {
+  const value = dashboardItemData(id);
+  if (value.detached) setDashboardItem(id, 'floating', { ...value.floating, [view]: position });
+  else setDashboardItem(id, view, position);
+}
 function setDashboardItem(id, key, value) {
   const items = id.startsWith('dash-el-') ? (S.draft.dashboard.elements ??= {}) : S.draft.dashboard;
   const name = id.slice(id.startsWith('dash-el-') ? 8 : 5);
@@ -187,6 +238,7 @@ function setFrameLayout(view, positions) {
   push(); UI.props();
 }
 function resetFrameLayout(view) {
+  if (window.WakkuFrameCards.some(([card]) => S.draft.dashboard[card]?.locked)) return notice('카드의 위치 잠금을 해제한 뒤 기본 배치로 되돌릴 수 있어요.');
   for (const [card] of window.WakkuFrameCards) {
     const settings = S.draft.dashboard[card];
     if (!settings) continue;
@@ -199,6 +251,107 @@ function resetFrameLayout(view) {
 
 // ---- 미리보기 ----
 const frame = $('tm-frame');
+const EDITOR_GRID_STEP = 16;
+let editorGridOn = false;
+let editorClickAllowed = false;
+const guardedPreviewDocuments = new WeakSet();
+function guardPreviewNavigation(e) {
+  if (editorClickAllowed) return;
+  if (e.type === 'keydown' && e.key !== 'Enter') return;
+  const target = e.target;
+  if (!target.closest?.('a[href],area[href]') && !(e.type === 'keydown' && target.closest?.('.cmd-panel'))) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}
+function bindPreviewInput(w) {
+  let doc;
+  try { doc = w?.document; } catch { return; }
+  if (!doc || guardedPreviewDocuments.has(doc)) return;
+  guardedPreviewDocuments.add(doc);
+  w.addEventListener('contextmenu', e => {
+    if (!S.draft || S.builtin || w !== fwin()) return;
+    const node = e.target.closest?.('.ly[data-id],[data-dash-id],[data-card]');
+    if (!node) return;
+    openLayerActions(e, node.dataset.id || node.dataset.dashId || 'dash-' + node.dataset.card);
+  }, true);
+  for (const type of ['click', 'auxclick', 'keydown', 'contextmenu']) w.addEventListener(type, guardPreviewNavigation, true);
+  const editable = 'input,textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
+  const style = doc.createElement('style');
+  style.textContent = `html,html body *{user-select:none!important;-webkit-user-select:none!important}html body :is(${editable}),html body :is(${editable}) *{user-select:text!important;-webkit-user-select:text!important}`;
+  doc.head?.append(style);
+  for (const type of ['selectstart', 'dragstart']) w.addEventListener(type, e => {
+    if (!e.target.closest?.(editable)) e.preventDefault();
+  }, true);
+  doc.addEventListener('load', e => {
+    if (e.target.tagName === 'IFRAME') bindPreviewInput(e.target.contentWindow);
+  }, true);
+  for (const iframe of doc.querySelectorAll('iframe')) bindPreviewInput(iframe.contentWindow);
+}
+function syncPreviewInput(w) {
+  try { if (w?.document) w.WakkuStudioClickAllowed = editorClickAllowed; } catch {}
+}
+$('tm-editor-click').onclick = e => {
+  editorClickAllowed = !editorClickAllowed;
+  e.currentTarget.setAttribute('aria-pressed', String(editorClickAllowed));
+  syncPreviewInput(fwin());
+};
+function createGridSnap(node, moving = [node]) {
+  const rect = node.getBoundingClientRect();
+  const axes = rect => [[rect.left, rect.left + rect.width / 2, rect.right], [rect.top, rect.top + rect.height / 2, rect.bottom]];
+  const guides = [[], []];
+  for (const other of node.ownerDocument.querySelectorAll('[data-card],[data-dash-id],.ly')) {
+    if (moving.some(item => item.contains(other) || other.contains(item))) continue;
+    const b = other.getBoundingClientRect();
+    if (b.width && b.height) axes(b).forEach((points, i) => guides[i].push(...points));
+  }
+  const origin = axes(rect);
+  return (dx, dy) => [dx, dy].map((delta, i) => {
+    let tolerance = 6, shift;
+    for (const edge of origin[i]) for (const guide of guides[i]) {
+      const gap = guide - edge - delta;
+      if (Math.abs(gap) >= tolerance) continue;
+      tolerance = Math.abs(gap);
+      shift = gap;
+    }
+    const start = origin[i][0];
+    return shift === undefined ? Math.round((start + delta) / EDITOR_GRID_STEP) * EDITOR_GRID_STEP - start : delta + shift;
+  });
+}
+function snapResizeEdge(edge, delta) {
+  return Math.round((edge + delta) / EDITOR_GRID_STEP) * EDITOR_GRID_STEP - edge;
+}
+function snapResizeRatio(right, bottom, width, height, ratio) {
+  const dx = width * (ratio - 1), dy = height * (ratio - 1);
+  const x = snapResizeEdge(right, dx), y = snapResizeEdge(bottom, dy);
+  const scaleX = x / width, scaleY = y / height;
+  return 1 + (Math.abs(scaleX - (ratio - 1)) <= Math.abs(scaleY - (ratio - 1)) ? scaleX : scaleY);
+}
+function syncEditorGrid(w = fwin()) {
+  let doc;
+  try { doc = w?.document; } catch { return; }
+  if (!doc?.body) return;
+  let overlay = doc.getElementById('wakku-studio-grid');
+  if (!editorGridOn) {
+    overlay?.remove();
+    w.WakkuStudioGridSnap = null;
+    w.WakkuStudioResizeSnap = null;
+    return;
+  }
+  if (!overlay) {
+    overlay = doc.createElement('div');
+    overlay.id = 'wakku-studio-grid';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.style.cssText = `position:fixed;inset:0;z-index:999;pointer-events:none;background-image:linear-gradient(#63acc455 1px,transparent 1px),linear-gradient(90deg,#63acc455 1px,transparent 1px);background-size:${EDITOR_GRID_STEP}px ${EDITOR_GRID_STEP}px`;
+    doc.body.append(overlay);
+  }
+  w.WakkuStudioGridSnap = createGridSnap;
+  w.WakkuStudioResizeSnap = snapResizeEdge;
+}
+$('tm-editor-grid').onclick = e => {
+  editorGridOn = !editorGridOn;
+  e.currentTarget.setAttribute('aria-pressed', String(editorGridOn));
+  syncEditorGrid();
+};
 let frameLoad = 0, frameReadyTimer = 0, frameLoadTimeout = 0;
 function previewLoading() {
   const token = ++frameLoad;
@@ -237,6 +390,7 @@ function pageSrc() {
   return (PAGES[p] ? PAGES[p] + '?studio=1' : '../themes/custom/index.html?edit=1&studio=1') + nav;
 }
 function loadFrame(force = false) {
+  fit();
   const src = pageSrc();
   if (force || frame.getAttribute('src') !== src) { previewLoading(); frame.setAttribute('src', src); } else preview();
 }
@@ -245,17 +399,22 @@ function preview() {
   const w = fwin(); if (!w || !S.draft) return;
   if (S.draft.dashboard) {
     w.WakkuDashboard?.apply(S.draft.dashboard, {
-      onSelect: id => selectLayer(id, true),
-      onMove: (id, view, position) => { setDashboardItem(id, view, position); push(); UI.props(); },
+      onSelect: (id, extend) => selectLayer(id, true, extend),
+      onMove: (id, view, position) => { setDashboardItemPosition(id, view, position); push(); UI.props(); },
+      onDetach: (id, view, position) => {
+        setDashboardItem(id, 'floating', { [view]: position });
+        setDashboardItem(id, 'detached', true);
+        push(); UI.list(); UI.props();
+      },
       onLayout: setFrameLayout,
     });
-    w.WakkuDashboard?.select(S.sel);
   }
   if (w.NHRender) {
     const m = w.NHRender.module();   // 우주 배경 효과는 스크립트라 바꾸면 새로 불러와요
     if (m && m !== S.draft.bg.module) { loadFrame(true); return; }
-    w.NHRender.render(S.draft, { edit: true, onSelect: id => selectLayer(id, true), onChange, onDelete: deleteLayer });
+    w.NHRender.render(S.draft, { edit: true, onSelect: (id, extend, keep) => selectLayer(id, true, extend, keep), onChange, onDelete: deleteLayer });
   } else w.WakkuTheme?.apply(S.draft);
+  syncLayerSelection(w);
 }
 // 편집 기록은 현재 테마에서만 유지하며 서버 저장·적용은 되돌리지 않아요.
 const history = { items: [], index: -1, target: null, at: 0 };
@@ -284,7 +443,7 @@ function historyRestore(step) {
   if (next < 0 || next >= history.items.length) return;
   const state = JSON.parse(history.items[next]); history.index = next; history.target = null;
   S.draft = state.draft; if (S.builtin) S.bg = state.bg;
-  S.sel = state.sel; $('tm-name').value = state.name; S.dirty = true;
+  S.sel = state.sel; S.multi.clear(); $('tm-name').value = state.name; S.dirty = true;
   UI.all(); historyButtons();
   if (S.builtin && !S.draft) fwin()?.WakkuBg?.apply(S.bg, true);
   else preview();
@@ -332,10 +491,106 @@ function push() {   // 값이 바뀔 때마다: 표시 갱신 + 다음 프레임
   cancelAnimationFrame(raf); raf = requestAnimationFrame(preview);
 }
 function deleteLayer(id) {   // 요소 삭제 (그룹이면 안에 든 요소도 함께). Delete/Backspace·목록 ×·설정 패널 공통
-  if (!S.draft || !id || !S.draft.layers.some(x => x.id === id)) return;
+  if (!S.draft || !id) return;
+  const preset = [...dashboardCardLayers(), ...dashboardElementLayers()].find(item => item.id === id);
+  if (!preset && !S.draft.layers.some(x => x.id === id)) return;
   const gone = new Set([id]);
-  for (let n = -1; n !== gone.size;) { n = gone.size; S.draft.layers.forEach(x => { if (gone.has(x.parent)) gone.add(x.id); }); }
-  S.draft.layers = S.draft.layers.filter(x => !gone.has(x.id)); S.sel = null; push(); UI.list(); UI.props();
+  if (preset?.copyRoot) {
+    const copy = S.draft.dashboard.copies[preset.element];
+    for (const key of [preset.element, ...Object.keys(copy.parts || {})]) delete S.draft.dashboard.elements?.[key];
+    delete S.draft.dashboard.copies[preset.element];
+  } else if (preset) {
+    const children = dashboardElementLayers().filter(item => item.card === preset.card && !dashboardItemData(item.id).detached);
+    for (let n = -1; n !== gone.size;) {
+      n = gone.size;
+      for (const child of children) {
+        const parent = child.parentElement ? 'dash-el-' + child.parentElement : 'dash-' + child.card;
+        if (gone.has(parent)) gone.add(child.id);
+      }
+    }
+    for (const key of gone) setDashboardItem(key, 'deleted', true);
+  } else {
+    for (let n = -1; n !== gone.size;) { n = gone.size; S.draft.layers.forEach(x => { if (gone.has(x.parent)) gone.add(x.id); }); }
+    S.draft.layers = S.draft.layers.filter(x => !gone.has(x.id));
+  }
+  S.sel = null; S.multi.clear(); push(); UI.list(); UI.props();
+}
+function duplicateLayer(layer) {
+  const all = S.draft.layers;
+  const copies = new Map();
+  const copy = (item, parent) => {
+    if (copies.has(item.id)) return;
+    const result = { ...clone(item), id: uid(), parent };
+    copies.set(item.id, result);
+    for (const child of all.filter(candidate => candidate.parent === item.id)) copy(child, result.id);
+  };
+  copy(layer, layer.parent || '');
+  if (all.length + copies.size > 150) return notice('요소는 최대 150개까지 추가할 수 있어요.', true);
+  const root = copies.get(layer.id);
+  root.name = (layer.name || '요소').slice(0, 37) + ' 사본';
+  for (const pos of [root.d, root.m].filter(Boolean)) { pos.x += 2; pos.y += 2; }
+  all.push(...copies.values());
+  S.sel = root.id; push(); selectLayer(root.id, true);
+}
+function duplicatePresetLayer(layer) {
+  const w = fwin(), api = w?.WakkuPresetCopies;
+  const copies = S.draft.dashboard.copies ??= {};
+  if (Object.keys(copies).length >= 16) return notice('프리셋 사본은 최대 16개까지 만들 수 있어요.');
+  const source = layer.copyRoot ? copies[layer.element].source : layer.copySource ? 'dash-el-' + layer.copySource : layer.id;
+  const geometry = api?.measure(layer.id);
+  if (!geometry) return notice('홈 미리보기에서 요소를 불러온 뒤 다시 시도해 주세요.');
+  const key = 'copy-' + uid().slice(0, 12), id = 'dash-el-' + key;
+  const parts = {};
+  api.parts(source).slice(0, 30).forEach((original, index) => {
+    const part = key + '-' + index;
+    parts[part] = original;
+    const previous = layer.copyRoot && Object.keys(copies[layer.element].parts).find(item => copies[layer.element].parts[item] === original);
+    const data = clone(dashboardItemData('dash-el-' + (previous || original)));
+    const elements = S.draft.dashboard.elements ??= {};
+    elements[part] = { ...data, detached: false };
+  });
+  copies[key] = { source, parts };
+  const data = clone(dashboardItemData(layer.id));
+  geometry.x += 2; geometry.y += 2;
+  setDashboardItem(id, 'detached', true);
+  S.draft.dashboard.elements[key] = { ...data, hidden: false, deleted: false, locked: false, detached: true, floating: { [S.view]: geometry } };
+  S.sel = id; push(); selectLayer(id, true);
+}
+let closeLayerActions = () => {};
+function openLayerActions(event, id) {
+  const layer = S.draft?.layers.find(item => item.id === id)
+    || dashboardElementLayers().find(item => item.id === id)
+    || dashboardCardLayers().find(item => item.id === id);
+  if (!layer || S.builtin) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  closeLayerActions();
+  const doc = event.target.ownerDocument, w = doc.defaultView;
+  const menu = doc.createElement('div');
+  menu.setAttribute('aria-label', layer.name + ' 메뉴');
+  menu.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483647;padding:4px;min-width:116px;border:1px solid #aebbd0;border-radius:6px;background:#fff;color:#182849;box-shadow:0 5px 18px #18284930';
+  const controller = new w.AbortController(), options = { capture: true, signal: controller.signal };
+  closeLayerActions = () => { controller.abort(); menu.remove(); closeLayerActions = () => {}; };
+  const duplicate = !layer.card ? () => duplicateLayer(layer) : () => duplicatePresetLayer(layer);
+  for (const [label, action] of [['복제', duplicate], ['삭제', () => deleteLayer(id)]]) {
+    const button = doc.createElement('button');
+    button.type = 'button'; button.textContent = label; button.disabled = !action;
+    if (!action) button.title = '이 프리셋 항목은 개별 복제를 지원하지 않아요.';
+    button.style.cssText = 'display:block;width:100%;min-height:30px;padding:3px 10px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer';
+    if (action) {
+      button.onpointerenter = () => { button.style.backgroundColor = '#eaf0fa'; };
+      button.onpointerleave = () => { button.style.backgroundColor = ''; };
+      button.onclick = () => { closeLayerActions(); action(); };
+    } else button.style.opacity = '.45';
+    menu.append(button);
+  }
+  doc.documentElement.append(menu);
+  menu.style.left = Math.max(0, Math.min(event.clientX, w.innerWidth - menu.offsetWidth - 4)) + 'px';
+  menu.style.top = Math.max(0, Math.min(event.clientY, w.innerHeight - menu.offsetHeight - 4)) + 'px';
+  w.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) closeLayerActions(); }, options);
+  w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeLayerActions(); } }, options);
+  w.addEventListener('blur', closeLayerActions, options);
+  w.addEventListener('scroll', closeLayerActions, options);
+  menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 addEventListener('keydown', e => {
   if (e.key !== 'Delete' && e.key !== 'Backspace') return;
@@ -343,17 +598,259 @@ addEventListener('keydown', e => {
   if (S.sel && !S.builtin) { e.preventDefault(); deleteLayer(S.sel); }
 });
 function onChange(id, view, q) {
-  const L = S.draft.layers.find(x => x.id === id); if (!L) return;
+  const L = S.draft.layers.find(x => x.id === id); if (!L || isLayerLocked(L)) return;
   if (view === 'm') L.mobileIndependent = true;
   L[view] = q; push(); if (S.sel === id) UI.props();
 }
-function selectLayer(id, fromPreview = false) {
-  S.sel = id; UI.list(); UI.props();
-  if (id) UI.show('layers');   // 선택해도 설정 패널로 자동 스크롤하지 않아요(목록 위치가 유지돼요)
+const selectedIds = () => S.multi.has(S.sel) ? [...S.multi] : S.sel ? [S.sel] : [];
+function previewLayerNode(doc, id) {
+  if (id.startsWith('dash-el-')) return doc.querySelector(`[data-dash-id="${id}"]`);
+  if (id.startsWith('dash-')) return doc.querySelector(`[data-card="${id.slice(5)}"]`);
+  return doc.querySelector(`.ly[data-id="${id}"]`);
+}
+function applyBulkLayerSize(chosen, width, height) {
   const w = fwin();
-  w?.WakkuDashboard?.select(id);
-  if (id?.startsWith('dash-')) w?.NHRender?.select(null);
-  else if (!fromPreview) w?.NHRender?.select(id);
+  if (!w?.document) return;
+  const setWidth = Number.isFinite(width), setHeight = Number.isFinite(height);
+  if (!setWidth && !setHeight) return;
+  const view = S.view;
+  const targets = chosen.filter(item => !isLayerLocked(item)).flatMap(item => {
+    const node = previewLayerNode(w.document, item.id);
+    return node?.getClientRects().length ? [{ item, node }] : [];
+  });
+  if (!targets.length) return notice('크기를 조정할 수 있는 요소가 미리보기에 없어요.');
+  const frameCards = targets.some(({ item }) => S.draft.frame && item.card && !item.element)
+    ? w.WakkuDashboard?.layout() : null;
+  const grid = frameCards && w.document.querySelector('.home-grid');
+  const selectedNodes = new Set(targets.map(({ node }) => node));
+  for (const { item, node } of targets) {
+    const card = !item.element && frameCards?.[item.card];
+    const next = { ...(card || (item.card ? dashboardItemPos(item.id, view) : layerPos(item, view))) };
+    if (setWidth) {
+      const parent = card ? grid : node.hasAttribute('data-preset-loose')
+        ? node.closest('.preset-loose-stage')
+        : w.getComputedStyle(node).position === 'absolute' ? node.offsetParent : node.parentElement;
+      const selectedParent = parent?.closest('.ly[data-id],[data-card],[data-dash-id]');
+      const parentWidth = selectedNodes.has(selectedParent)
+        ? width * (parent.clientWidth || selectedParent.offsetWidth) / Math.max(1, selectedParent.offsetWidth)
+        : parent?.clientWidth;
+      const basis = Number(node.dataset.imageWidthBasis) || parentWidth || node.offsetWidth || 1;
+      next.w = Math.max(.01, Math.round(width / basis * 10000) / 100);
+      if (item.card && !card) next.sizedWidth = true;
+    }
+    if (setHeight) next.h = height;
+    if (card) frameCards[item.card] = next;
+    else if (item.card) setDashboardItemPosition(item.id, view, next);
+    else {
+      item[view] = next;
+      if (view === 'm') item.mobileIndependent = true;
+    }
+  }
+  if (frameCards) setFrameLayout(view, frameCards);
+  else push();
+}
+function paintMultiSelection(w = fwin()) {
+  const doc = w?.document;
+  if (!doc?.body) return;
+  const ids = selectedIds();
+  const single = ids.length === 1 && [...dashboardElementLayers(), ...dashboardCardLayers()].find(item => item.id === ids[0] && !isLayerLocked(item));
+  let marks = doc.getElementById('wakku-multi-selection');
+  if (ids.length < 2 && !single) { marks?.remove(); return; }
+  if (!marks) {
+    marks = doc.createElement('div');
+    marks.id = 'wakku-multi-selection';
+    marks.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+    const outlines = doc.createElement('div');
+    outlines.setAttribute('aria-hidden', 'true');
+    const handle = doc.createElement('button');
+    handle.type = 'button';
+    handle.title = '선택 영역 크기 조절';
+    handle.setAttribute('aria-label', handle.title);
+    handle.style.cssText = 'position:absolute;width:16px;height:16px;padding:0;border:2px solid white;border-radius:3px;background:#367eca;pointer-events:auto;touch-action:none;cursor:nwse-resize';
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      startSelectionDrag(e, S.sel, handle, w, true);
+    });
+    const rotate = doc.createElement('button');
+    rotate.type = 'button'; rotate.title = '끌어서 회전 (Shift: 15°)';
+    rotate.setAttribute('aria-label', rotate.title); rotate.textContent = '↻';
+    rotate.style.cssText = 'position:absolute;width:22px;height:22px;padding:0;border:2px solid white;border-radius:50%;background:#367eca;color:white;pointer-events:auto;touch-action:none;cursor:grab;font:14px/1 sans-serif';
+    rotate.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      startPresetRotation(e, S.sel, rotate, w);
+    });
+    marks.append(outlines, handle, rotate);
+    doc.documentElement.append(marks);
+  }
+  const rects = ids.map(id => previewLayerNode(doc, id)?.getBoundingClientRect()).filter(rect => rect?.width && rect.height);
+  const [outlines, handle, rotate] = marks.children;
+  outlines.replaceChildren(...rects.map(rect => {
+    const mark = doc.createElement('div');
+    mark.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border:1px dashed #68b0ff;box-shadow:inset 0 0 0 1px #0c244b8c`;
+    return mark;
+  }));
+  handle.hidden = rects.length < (single?.element ? 1 : 2);
+  if (!handle.hidden) {
+    handle.style.left = Math.max(0, Math.min(w.innerWidth - 16, Math.max(...rects.map(rect => rect.right)) - 5)) + 'px';
+    handle.style.top = Math.max(0, Math.min(w.innerHeight - 16, Math.max(...rects.map(rect => rect.bottom)) - 5)) + 'px';
+  }
+  rotate.hidden = !single || !rects.length;
+  if (!rotate.hidden) {
+    const rect = rects[0];
+    rotate.style.left = Math.max(0, Math.min(w.innerWidth - 22, rect.left + rect.width / 2 - 11)) + 'px';
+    rotate.style.top = Math.max(0, Math.min(w.innerHeight - 22, rect.top - 26)) + 'px';
+  }
+}
+function startPresetRotation(event, id, handle, w) {
+  const item = [...dashboardElementLayers(), ...dashboardCardLayers()].find(layer => layer.id === id);
+  const node = previewLayerNode(w.document, id), api = w.WakkuDashboard;
+  if (!item || !node || !api || isLayerLocked(item)) return;
+  const cards = S.draft.frame && !item.element ? api.layout() : null;
+  const view = S.view, start = cards?.[item.card] || dashboardItemPos(id, view);
+  const rect = node.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const angle = e => Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+  const initial = angle(event);
+  let next;
+  const move = e => {
+    if (e.pointerId !== event.pointerId) return;
+    const degrees = (start.r || 0) + angle(e) - initial;
+    const snap = e.shiftKey ? 15 : 1;
+    next = { ...start, r: ((Math.round(degrees / snap) * snap + 540) % 360) - 180 };
+    if (cards) api.previewLayout({ ...cards, [item.card]: next });
+    else api.previewPosition(id, next);
+    paintMultiSelection(w);
+  };
+  const end = e => {
+    if (e.pointerId !== event.pointerId) return;
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', end);
+    handle.removeEventListener('lostpointercapture', end);
+    if (!next) return;
+    if (e.type !== 'pointerup') { preview(); return; }
+    if (cards) setFrameLayout(view, { ...cards, [item.card]: next });
+    else { setDashboardItemPosition(id, view, next); push(); UI.props(); }
+  };
+  handle.setPointerCapture(event.pointerId);
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('lostpointercapture', end);
+}
+function startSelectionDrag(event, id, source, w, resize = false) {
+  const ids = selectedIds();
+  const singleResize = ids.length === 1 && resize && id.startsWith('dash-el-');
+  if ((ids.length < 2 && !singleResize) || !ids.includes(id)) return false;
+  const items = [...S.draft.layers, ...dashboardCardLayers(), ...dashboardElementLayers()];
+  const candidates = ids.flatMap(key => {
+    const item = items.find(layer => layer.id === key);
+    const node = previewLayerNode(w.document, key);
+    return item && node?.getBoundingClientRect().width && (singleResize || !item.fixed || dashboardItemData(key).detached) && !isLayerLocked(item) ? [{ item, node }] : [];
+  });
+  const roots = candidates.filter(({ node }) => !candidates.some(other => other.node !== node && other.node.contains(node)));
+  if (!roots.length) return true;
+  const view = S.view, api = w.WakkuDashboard, renderer = w.NHRender;
+  const grid = w.document.querySelector('.home-grid');
+  const cards = S.draft.frame && roots.some(({ item }) => item.card && !item.element) ? api?.layout() : null;
+  const targets = roots.flatMap(({ item, node }) => {
+    const cardPos = item.element ? null : cards?.[item.card];
+    const pos = cardPos || (item.card ? dashboardItemPos(item.id, view) : layerPos(item, view));
+    if (!pos) return [];
+    const bounds = cardPos ? grid : node.matches('[data-preset-loose]') ? node.closest('.preset-loose-stage')
+      : !item.card || node.matches('[data-shape-part]') ? node.parentElement : node;
+    if (!bounds) return [];
+    const rect = node.getBoundingClientRect();
+    const containingBlock = w.getComputedStyle(node).position === 'absolute' ? node.offsetParent : node.parentElement;
+    const sizeBasis = containingBlock?.clientWidth || rect.width;
+    const resizeWidth = node.hasAttribute('data-preset-loose') ? bounds.clientWidth || sizeBasis : sizeBasis;
+    return [{ item, pos, cardPos, rect, resizeWidth, layoutWidth: node.offsetWidth || rect.width, layoutHeight: node.offsetHeight || rect.height, width: Math.max(1, Number(node.dataset.imageMoveWidth) || bounds.offsetWidth || rect.width), height: Math.max(1, Number(node.dataset.imageMoveHeight) || bounds.offsetHeight || rect.height), next: null }];
+  });
+  if (!targets.length) return true;
+  const snap = resize ? null : w.WakkuStudioGridSnap?.(source, candidates.map(target => target.node));
+  const left = Math.min(...targets.map(t => t.rect.left)), top = Math.min(...targets.map(t => t.rect.top));
+  const width = Math.max(1, Math.max(...targets.map(t => t.rect.right)) - left);
+  const height = Math.max(1, Math.max(...targets.map(t => t.rect.bottom)) - top);
+  let moved = false;
+  const move = evt => {
+    if (evt.pointerId !== event.pointerId) return;
+    const delta = [evt.clientX - event.clientX, evt.clientY - event.clientY];
+    if (!moved && Math.hypot(...delta) < 3) return;
+    moved = true;
+    const [dx, dy] = snap ? snap(...delta) : delta;
+    let ratio = resize ? 1 + (dx * width + dy * height) / (width * width + height * height) : 1;
+    if (resize && w.WakkuStudioResizeSnap) ratio = snapResizeRatio(left + width, top + height, width, height, ratio);
+    ratio = Math.max(.01, ratio);
+    for (const target of targets) {
+      const { item, pos, cardPos, rect, width, height } = target;
+      const moveX = resize ? (rect.left - left) * (ratio - 1) : dx;
+      const moveY = resize ? (rect.top - top) * (ratio - 1) : dy;
+      target.next = { ...pos, x: pos.x + moveX / width * 100, y: pos.y + (cardPos ? moveY : moveY / height * 100) };
+      if (singleResize) {
+        const snapEdge = w.WakkuStudioResizeSnap;
+        const dw = snapEdge ? snapEdge(rect.right, dx) : dx;
+        const dh = snapEdge ? snapEdge(rect.bottom, dy) : dy;
+        target.next.w = Math.max(.01, (target.layoutWidth + dw) / target.resizeWidth * 100);
+        target.next.h = Math.max(1, Math.round(target.layoutHeight + dh));
+        target.next.sizedWidth = true;
+      } else if (resize) {
+        target.next.w = Math.max(.01, pos.w * ratio);
+        if (cardPos) target.next.h = Math.max(1, pos.h * ratio);
+        else if (item.card) target.next.sizedWidth = true;
+      }
+      if (!cardPos) {
+        if (item.card) api?.previewPosition?.(item.id, target.next);
+        else renderer?.previewPosition?.(item.id, target.next);
+      }
+    }
+    if (cards) api.previewLayout({ ...cards, ...Object.fromEntries(targets.filter(t => t.cardPos).map(t => [t.item.card, t.next])) });
+    paintMultiSelection(w);
+  };
+  const end = evt => {
+    if (evt.pointerId !== event.pointerId) return;
+    source.removeEventListener('pointermove', move);
+    source.removeEventListener('pointerup', end);
+    source.removeEventListener('lostpointercapture', end);
+    if (!moved) return;
+    if (evt.type !== 'pointerup') { preview(); return; }
+    for (const { item, cardPos, next } of targets) {
+      if (cardPos) cards[item.card] = next;
+      else if (item.card) setDashboardItemPosition(item.id, view, next);
+      else { item[view] = next; if (view === 'm') item.mobileIndependent = true; }
+    }
+    if (cards) setFrameLayout(view, cards);
+    else { push(); UI.props(); }
+  };
+  source.setPointerCapture(event.pointerId);
+  source.addEventListener('pointermove', move);
+  source.addEventListener('pointerup', end);
+  source.addEventListener('lostpointercapture', end);
+  return true;
+}
+function syncLayerSelection(w = fwin()) {
+  const ids = selectedIds();
+  w?.WakkuDashboard?.select(S.sel, ids);
+  w?.NHRender?.setSelection?.(ids, S.sel);
+  paintMultiSelection(w);
+}
+function selectLayer(id, fromPreview = false, extend = false, keep = false) {
+  if (extend && id) {
+    S.multi = new Set(selectedIds());
+    if (S.multi.has(id)) { S.multi.delete(id); id = [...S.multi].at(-1) || null; }
+    else S.multi.add(id);
+  } else if (!keep || !S.multi.has(id)) S.multi = new Set(id ? [id] : []);
+  S.sel = id;
+  if (fromPreview && id?.startsWith('dash-el-')) {
+    const elements = dashboardElementLayers(), layer = elements.find(item => item.id === id);
+    if (layer) {
+      folded.delete('dash-' + layer.card);
+      for (let parent = layer.parentElement; parent; parent = elements.find(item => item.element === parent)?.parentElement) {
+        folded.delete('dash-el-' + parent);
+      }
+    }
+  }
+  UI.list(); UI.props();
+  if (id) UI.show('layers');
+  syncLayerSelection();
 }
 // Ctrl(⌘)+클릭: 미리보기에서 누른 요소의 설정 화면으로 바로 이동 (요소 → '요소' 탭 설정, 그 밖 → '배경 · 색' 탭)
 function jumpToEditor(e) {
@@ -399,11 +896,18 @@ function gotoColor(node) {
 frame.onload = () => {
   const w = fwin(); if (!w) return;
   const token = frameLoad;
+  bindPreviewInput(w);
+  syncPreviewInput(w);
   for (const t of ['pointerdown', 'pointerup', 'click', 'auxclick']) w.addEventListener(t, jumpToEditor, true);
   clearInterval(frameReadyTimer);
   w.addEventListener('beforeunload', () => previewLoading(), { once: true });
   w.addEventListener('keydown', historyKey);
   w.addEventListener('keydown', layerClipboardKey);
+  w.addEventListener('keydown', e => {
+    if (S.builtin || !S.sel?.startsWith('dash-') || !['Delete', 'Backspace'].includes(e.key)) return;
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); deleteLayer(S.sel);
+  }, true);
   w.WakkuThemeLock = true;
   let rendered = false;
   frameReadyTimer = setInterval(() => {
@@ -414,6 +918,10 @@ frame.onload = () => {
     if (S.draft?.dashboard && doc.querySelector('#dashboard-container, .frame-home') && !w.WakkuDashboard) return;
     if (!rendered) {
       rendered = true;
+      syncEditorGrid(w);
+      w.WakkuStudioDragSelection = (event, id, source, resize) => startSelectionDrag(event, id, source, w, resize);
+      w.addEventListener('resize', () => paintMultiSelection(w));
+      w.addEventListener('scroll', () => paintMultiSelection(w), { passive: true });
       if (S.builtin && !S.draft) { if (S.builtin === 'c' && S.dirty && S.bg) w.WakkuBg?.apply(S.bg, true); }
       else preview();
     }
@@ -422,16 +930,22 @@ frame.onload = () => {
     requestAnimationFrame(() => requestAnimationFrame(() => previewLoaded(token)));
   }, 50);
 };
-function fit() {   // 미리보기는 실제 화면 크기(PC 1280×720 / 모바일 390×760)로 그리고 칸에 맞춰 축소해요
-  const wrap = $('tm-wrap'), [W, H] = S.view === 'm' ? [390, 760] : [1280, 720];
+let previewView = 'd';
+function fit() {
+  const [W, H] = previewView === 'm' ? [390, 760] : [innerWidth, innerHeight];
+  const framed = S.draft?.frame || S.draft?.dashboard || S.draft?.layout === 'dashboard' || BUILTIN[S.builtin]?.frame || S.builtin === 'd';
+  const nextView = (framed ? W <= 740 : W < 700) ? 'm' : 'd';
+  const changed = S.view !== nextView;
+  S.view = nextView;
+  const wrap = $('tm-wrap');
   const s = Math.min(1, wrap.clientWidth / W, wrap.clientHeight / H);
   Object.assign(frame.style, { width: W + 'px', height: H + 'px', transform: `scale(${s})`, left: (wrap.clientWidth - W * s) / 2 + 'px', top: (wrap.clientHeight - H * s) / 2 + 'px' });
+  if (changed) UI.props();
 }
 addEventListener('resize', fit);
 function setView(v) {
-  S.view = v; fit();
+  previewView = v; fit();
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
-  UI.props();
 }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
 $('tm-page').onchange = () => loadFrame();
@@ -449,7 +963,7 @@ let themeRequest = 0;
 function openDraft(id, name, data) {
   ++themeRequest;
   if (S.builtin && S.dirty) S.bg = { ...S.home.bg };
-  S.builtin = null; S.id = id; S.draft = clone(data); S.sel = null; S.dirty = false;
+  S.builtin = null; S.id = id; S.draft = clone(data); S.sel = null; S.multi.clear(); S.dirty = false;
   if (!S.draft.dashboard && !S.draft.layout) {
     // 이전 복제본은 기본 카드 이름으로 식별하고, 편집한 위치는 그대로 써요.
     const groups = LEGACY_DASHBOARD_GROUPS.map(name =>
@@ -470,7 +984,7 @@ function openBuiltin(key) {
   if (!leave()) return;
   ++themeRequest;
   if (S.dirty) S.bg = { ...S.home.bg };   // 저장 안 한 색감은 버려요
-  S.builtin = key; S.id = null; S.draft = key === 'd' ? dashboardPreset() : null; S.sel = null; S.dirty = false;
+  S.builtin = key; S.id = null; S.draft = key === 'd' ? dashboardPreset() : null; S.sel = null; S.multi.clear(); S.dirty = false;
   UI.all(); historyReset(); loadFrame();
   return true;
 }
@@ -601,6 +1115,10 @@ async function importTheme(file) {
 $('tm-import').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(() => importTheme(f)); };
 
 addEventListener('beforeunload', e => { if (S.dirty) e.preventDefault(); });
+const studioPages = () => (S.site?.pages?.length ? S.site.pages : [{ slug: 'intro', title: 'INTRO' }]).map(page => ({
+  title: page.title,
+  url: 'themes/mono/intro.html' + (page.slug === 'intro' ? '' : '?page=' + encodeURIComponent(page.slug)),
+}));
 run(async () => {
   const me = await api('me'); S.csrf = me.csrf;
   if (!me.admin) { $('tm-login').hidden = false; return; }
@@ -608,7 +1126,7 @@ run(async () => {
   [S.site, S.home] = await Promise.all([api('site'), api('home'), refreshLib()]);
   S.bg = { ...S.home.bg };
   $('tm-links').replaceChildren(
-    ...(S.site.pages?.length ? S.site.pages : [{ slug: 'intro', title: 'INTRO' }]).map(pg => el('option', { value: 'themes/mono/intro.html' + (pg.slug === 'intro' ? '' : '?page=' + encodeURIComponent(pg.slug)), label: '페이지: ' + pg.title })),
+    ...studioPages().map(page => el('option', { value: page.url, label: '페이지: ' + page.title })),
     ...S.site.boards.map(b => el('option', { value: `${b.type}/?${{ board: 'board', calendar: 'calendar', album: 'album' }[b.type] || 'book'}=${b.slug}`, label: b.title })));
   // 지금 사이트에 보이는 테마를 열어요: 내 테마면 편집 화면, 기본 테마면 실제 화면 미리보기.
   const act = S.lib.active && S.lib.themes.find(t => t.id === S.lib.active.id);

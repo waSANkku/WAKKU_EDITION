@@ -68,11 +68,19 @@ function t_link($x): string
     return '';
 }
 
+function t_coordinate($value, float $fallback): float
+{
+    $n = is_numeric($value) ? (float) $value : $fallback;
+    return is_finite($n) ? round($n, 2) : $fallback;
+}
+
 function t_pos($p): ?array
 {
     if (!is_array($p)) { return null; }
-    return ['x' => t_flt($p['x'] ?? null, -50, 150, 10), 'y' => t_flt($p['y'] ?? null, -50, 150, 10),
-        'w' => t_flt($p['w'] ?? null, 1, 200, 20), 'r' => t_flt($p['r'] ?? null, -180, 180, 0)];
+    $pos = ['x' => t_coordinate($p['x'] ?? null, 10), 'y' => t_coordinate($p['y'] ?? null, 10),
+        'w' => max(0.01, t_coordinate($p['w'] ?? null, 20)), 'r' => t_coordinate($p['r'] ?? null, 0)];
+    if (isset($p['h'])) $pos['h'] = t_num($p['h'], 1, 10000, 1);
+    return $pos;
 }
 
 function t_layer($l): ?array
@@ -80,11 +88,14 @@ function t_layer($l): ?array
     if (!is_array($l) || !in_array($l['type'] ?? '', ['text', 'image', 'widget', 'group'], true)) { return null; }
     $o = ['id' => is_string($l['id'] ?? null) && preg_match('/^[a-z0-9]{1,16}$/D', $l['id']) ? $l['id'] : bin2hex(random_bytes(4)),
         'parent' => is_string($l['parent'] ?? null) && preg_match('/^[a-z0-9]{1,16}$/D', $l['parent']) ? $l['parent'] : '',   // 소속 그룹 id (유효성은 theme_data_clean에서)
+        'cardSlot' => t_num($l['cardSlot'] ?? null, 0, 5, 0),
+        'locked' => ($l['locked'] ?? false) === true,
         'type' => $l['type'], 'name' => t_str($l['name'] ?? '', 40), 'hidden' => !empty($l['hidden']), 'bgc' => t_paint($l['bgc'] ?? ''), 'mobileIndependent' => !empty($l['mobileIndependent']),
         'd' => t_pos($l['d'] ?? null) ?? t_pos([]), 'm' => t_pos($l['m'] ?? null), 'opacity' => t_num($l['opacity'] ?? null, 0, 100, 100),
         'anim' => in_array($l['anim'] ?? '', THEME_ANIMS, true) ? $l['anim'] : 'none', 'amp' => t_num($l['amp'] ?? null, 0, 100, 30),
         'speed' => t_num($l['speed'] ?? null, 10, 300, 100), 'depth' => t_num($l['depth'] ?? null, -100, 100, 0), 'link' => t_link($l['link'] ?? '')];
     if ($o['type'] === 'group') {   // 그룹: 배경(색·그라데이션·이미지)과 모양(둥글기·테두리·그림자·유리). 자식은 parent로 이어져요.
+        $o['groupShape'] = in_array($l['groupShape'] ?? '', ['circle', 'square'], true) ? $l['groupShape'] : '';
         if ($o['m'] !== null && is_numeric($l['m']['ar'] ?? null)) $o['m']['ar'] = t_num($l['m']['ar'], 10, 300, 60);
         return $o + ['ar' => t_num($l['ar'] ?? null, 10, 300, 60), 'gc' => t_paint($l['gc'] ?? ''), 'gc2' => t_paint($l['gc2'] ?? ''), 'gang' => t_num($l['gang'] ?? null, 0, 360, 135),
             'ga' => t_num($l['ga'] ?? null, 0, 100, 100), 'gfit' => ($l['gfit'] ?? '') === 'contain' ? 'contain' : 'cover',
@@ -104,14 +115,22 @@ function t_layer($l): ?array
         'spacing' => t_num($l['spacing'] ?? null, -20, 60, 0), 'lh' => t_num($l['lh'] ?? null, 80, 300, 140), 'glow' => t_hex($l['glow'] ?? ''),
         'italic' => !empty($l['italic'])];
     if ($o['type'] === 'widget') {   // 위젯: 최근 글 목록 (줄 수, 게시판 이름·날짜 표시)
-        $o += ['kind' => in_array($l['kind'] ?? '', ['recent', 'clock', 'calendar', 'dday', 'ticker', 'shape', 'music', 'button', 'banner'], true) ? $l['kind'] : 'recent',
+        $o += ['kind' => in_array($l['kind'] ?? '', ['recent', 'clock', 'calendar', 'events', 'dday', 'ticker', 'shape', 'music', 'button', 'banner', 'banner-list'], true) ? $l['kind'] : 'recent',
             'due' => is_string($l['due'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $l['due']) ? $l['due'] : '',
             'mode' => ($l['mode'] ?? '') === 'fade' ? 'fade' : 'marquee',
             'shape' => in_array($l['shape'] ?? '', ['line', 'dashed', 'rect', 'circle', 'diamond'], true) ? $l['shape'] : 'line', 'sh' => t_num($l['sh'] ?? null, 1, 600, 2),
             'fmt' => in_array($l['fmt'] ?? '', ['24', '12', 'full', 'date'], true) ? $l['fmt'] : '24', 'look' => in_array($l['look'] ?? '', ['line', 'box', 'round', 'outline'], true) ? $l['look'] : '', 'sec' => !empty($l['sec']), 'rows' => t_num($l['rows'] ?? null, 1, 10, 3), 'board' => !array_key_exists('board', $l) || !empty($l['board']),
             'date' => !array_key_exists('date', $l) || !empty($l['date'])];
     }
-    if (($o['kind'] ?? '') === 'banner') $o['banner'] = array_filter(t_page($l['banner'] ?? []), function ($key) { return strpos($key, 'banner') === 0; }, ARRAY_FILTER_USE_KEY);
+    if (($o['kind'] ?? '') === 'events') $o += t_event_display($l);
+    if (($o['kind'] ?? '') === 'banner') {
+        $o['banner'] = array_filter(t_page($l['banner'] ?? []), function ($key) { return strpos($key, 'banner') === 0; }, ARRAY_FILTER_USE_KEY);
+        $o['bannerList'] = ($l['bannerList'] ?? false) === true;
+    }
+    if (in_array($o['kind'] ?? '', ['banner', 'banner-list'], true)) {
+        $o['bannerCount'] = t_num($l['bannerCount'] ?? null, 1, 6, 4);
+        $o['bannerLines'] = t_num($l['bannerLines'] ?? null, 1, 2, 1);
+    }
     if (($o['kind'] ?? '') === 'music') $o['musicLayout'] = in_array($l['musicLayout'] ?? '', ['dashboard', 'vertical'], true) ? $l['musicLayout'] : '';
     return $o;
 }
@@ -139,6 +158,16 @@ function t_bg_opts($o): object
 }
 
 // 게시판·방명록·캘린더·앨범 공통 꾸미기. 0·빈 값 = 건드리지 않음. 추가 CSS는 관리자 입력이지만 외부 주소·script성 구문은 걸러요.
+function t_event_display($value): array
+{
+    return [
+        'eventLimit' => t_num($value['eventLimit'] ?? null, 0, 10, 0),
+        'eventLayout' => in_array($value['eventLayout'] ?? '', ['list', 'inline'], true) ? $value['eventLayout'] : '',
+        'eventStyle' => in_array($value['eventStyle'] ?? '', ['plain', 'highlight'], true) ? $value['eventStyle'] : '',
+        'eventTime' => ($value['eventTime'] ?? true) !== false,
+    ];
+}
+
 function t_page($p): array
 {
     $p = is_array($p) ? $p : [];
@@ -152,7 +181,7 @@ function t_page($p): array
         'paperCorners' => !array_key_exists('paperCorners', $p) || !empty($p['paperCorners']), 'btnRadius' => t_num($p['btnRadius'] ?? null, 0, 60, 0),
         'bannerStyle' => in_array($p['bannerStyle'] ?? '', ['', 'minimal', 'glass', 'card', 'neon', 'retro'], true) ? ($p['bannerStyle'] ?? '') : '',
         'bannerWidth' => t_num($p['bannerWidth'] ?? null, 0, 1000, 0), 'bannerRadius' => t_num($p['bannerRadius'] ?? null, 0, 60, 0),
-        'bannerColumns' => t_num($p['bannerColumns'] ?? null, 1, 3, 1), 'bannerGap' => t_num($p['bannerGap'] ?? null, 0, 40, 12),
+        'bannerColumns' => t_num($p['bannerColumns'] ?? null, 0, 3, 0), 'bannerColumnsFixed' => !empty($p['bannerColumnsFixed']), 'bannerGap' => t_num($p['bannerGap'] ?? null, 0, 40, 12),
         'bannerImageHeight' => t_num($p['bannerImageHeight'] ?? null, 0, 300, 0), 'bannerFit' => ($p['bannerFit'] ?? '') === 'cover' ? 'cover' : 'contain',
         'bannerBg' => t_paint($p['bannerBg'] ?? ''), 'bannerInk' => t_hex($p['bannerInk'] ?? ''), 'bannerBorder' => t_hex($p['bannerBorder'] ?? ''),
         'scrollStyle' => in_array($p['scrollStyle'] ?? '', ['', 'grid', 'slim', 'round', 'square', 'neon', 'stripe'], true) ? ($p['scrollStyle'] ?? '') : '',
@@ -165,9 +194,20 @@ function t_dashboard_positions(array $settings): array
     foreach (['d', 'm'] as $view) {
         if (is_array($settings[$view] ?? null)) {
             $positions[$view] = t_pos($settings[$view] + ['x' => 0, 'y' => 0, 'w' => 100, 'r' => 0]);
+            if (($settings[$view]['sizedWidth'] ?? false) === true) $positions[$view]['sizedWidth'] = true;
         }
     }
     return $positions;
+}
+
+function t_preset_motion(array $settings): array
+{
+    $motion = [];
+    if (in_array($settings['anim'] ?? '', THEME_ANIMS, true)) $motion['anim'] = $settings['anim'];
+    if (isset($settings['amp'])) $motion['amp'] = t_num($settings['amp'], 0, 100, 30);
+    if (isset($settings['speed'])) $motion['speed'] = t_num($settings['speed'], 10, 300, 100);
+    if (isset($settings['depth'])) $motion['depth'] = t_num($settings['depth'], -100, 100, 0);
+    return $motion;
 }
 
 function t_dashboard($grid): object
@@ -177,31 +217,44 @@ function t_dashboard($grid): object
         if (!is_array($grid[$id] ?? null)) { continue; }
         $card = $grid[$id];
         $cards[$id] = [
+            'locked' => ($card['locked'] ?? false) === true,
+            'deleted' => ($card['deleted'] ?? false) === true,
             'hidden' => ($card['hidden'] ?? false) === true,
             'tone' => in_array($card['tone'] ?? '', ['white', 'gray', 'black'], true) ? $card['tone'] : '',
             'title' => trim(t_str($card['title'] ?? '', 80)),
             'background' => t_hex($card['background'] ?? ''),
             'ink' => t_hex($card['ink'] ?? ''),
             'accent' => t_hex($card['accent'] ?? ''),
-        ] + t_dashboard_positions($card);
+        ] + t_dashboard_positions($card) + t_preset_motion($card);
+        if ($id === 'music') {
+            $cards[$id]['musicLayout'] = in_array($card['musicLayout'] ?? '', ['vertical', 'cover-row'], true) ? $card['musicLayout'] : '';
+            $cards[$id]['musicCover'] = in_array($card['musicCover'] ?? '', ['square', 'wide', 'round'], true) ? $card['musicCover'] : 'square';
+            $cards[$id]['musicCoverSize'] = t_num($card['musicCoverSize'] ?? null, 0, 400, 0);
+        }
         // DESKTOP·NEWSPAPER 창 자유 배치: x·w는 %, y·h는 px, z는 겹침 순서
         $free = [];
         foreach (['d', 'm'] as $view) {
             $p = $card['free'][$view] ?? null;
             if (!is_array($p)) { continue; }
-            $free[$view] = ['x' => t_flt($p['x'] ?? null, -20, 100, 0), 'y' => t_flt($p['y'] ?? null, 0, 4000, 0),
-                'w' => t_flt($p['w'] ?? null, 10, 100, 40), 'h' => t_flt($p['h'] ?? null, 60, 2000, 220), 'z' => t_num($p['z'] ?? null, 1, 99, 1)];
+            $free[$view] = ['x' => t_coordinate($p['x'] ?? null, 0), 'y' => t_coordinate($p['y'] ?? null, 0),
+                'w' => max(0.01, t_coordinate($p['w'] ?? null, 40)), 'h' => max(1, t_coordinate($p['h'] ?? null, 220)), 'z' => t_num($p['z'] ?? null, 1, 99, 1), 'r' => t_coordinate($p['r'] ?? null, 0)];
+            $refHeight = t_coordinate($p['refH'] ?? null, 0);
+            if ($refHeight > 0) $free[$view]['refH'] = $refHeight;
         }
         if ($free) { $cards[$id]['free'] = $free; }
     }
     $side = t_num($grid['side'] ?? null, 0, 360, 0);
     $frameSub = ($grid['subLayout'] ?? '') === 'frame';   // 하위 화면 2안: 메인 틀 유지
     $elements = [];
-    foreach (array_slice((array) ($grid['elements'] ?? []), 0, 64, true) as $id => $element) {      // 틀 장식 요소가 늘어 넉넉히 받아요
+    foreach (array_slice((array) ($grid['elements'] ?? []), 0, 512, true) as $id => $element) {
         if (!is_string($id) || !preg_match('/^[a-z][a-z0-9-]{0,31}$/D', $id) || !is_array($element)) { continue; }
         $values = [
+            'locked' => ($element['locked'] ?? false) === true,
+            'deleted' => ($element['deleted'] ?? false) === true,
+            'bannerLines' => t_num($element['bannerLines'] ?? null, 0, 2, 0),
             'hidden' => ($element['hidden'] ?? false) === true,
             'link' => t_link($element['link'] ?? ''),
+            'openMode' => ($element['openMode'] ?? '') === 'popup' ? 'popup' : 'page',
             'fmt' => in_array($element['fmt'] ?? '', ['12', '24', 'short', 'ko', 'd', 'dd', 'md'], true) ? $element['fmt'] : '',   // d·dd·md: 틀 테마의 오늘 날짜 숫자
             'sec' => ($element['sec'] ?? false) === true,
             'rows' => t_num($element['rows'] ?? null, 0, $id === 'banners-list' ? 6 : 10, 0),
@@ -216,11 +269,43 @@ function t_dashboard($grid): object
             'spacing' => t_num($element['spacing'] ?? null, -20, 60, 0),
             'bgc' => t_paint($element['bgc'] ?? ''),
             'opacity' => t_num($element['opacity'] ?? null, 0, 100, 100),
-        ] + t_dashboard_positions($element);
+        ] + t_dashboard_positions($element) + t_preset_motion($element);
+        if ($id === 'date-events' || strpos($id, 'copy-') === 0) $values += t_event_display($element);
+        if ($id === 'kv-copy' || strpos($id, 'copy-') === 0) {
+            if (isset($element['lineGap'])) $values['lineGap'] = t_num($element['lineGap'], 0, 120, 14);
+            if (isset($element['lineWidth'])) $values['lineWidth'] = t_num($element['lineWidth'], 0, 20, 2);
+            if (isset($element['lineLength'])) $values['lineLength'] = t_num($element['lineLength'], 0, 1000, 0);
+        }
+        if (($element['detached'] ?? false) === true) {
+            $values['detached'] = true;
+            $values['floating'] = t_dashboard_positions(is_array($element['floating'] ?? null) ? $element['floating'] : []);
+        }
+        if (strpos($id, 'copy-') === 0) {
+            $values['tone'] = in_array($element['tone'] ?? '', ['white', 'gray', 'black'], true) ? $element['tone'] : '';
+            foreach (['background', 'ink', 'accent'] as $colorKey) $values[$colorKey] = t_hex($element[$colorKey] ?? '');
+            $values['musicLayout'] = in_array($element['musicLayout'] ?? '', ['vertical', 'cover-row'], true) ? $element['musicLayout'] : '';
+            $values['musicCover'] = in_array($element['musicCover'] ?? '', ['square', 'wide', 'round'], true) ? $element['musicCover'] : '';
+            $values['musicCoverSize'] = t_num($element['musicCoverSize'] ?? null, 0, 400, 0);
+        }
+        if (in_array($element['groupShape'] ?? '', ['circle', 'square'], true)) $values['groupShape'] = $element['groupShape'];
+        if (is_bool($element['italic'] ?? null)) $values['italic'] = $element['italic'];
         if (isset($element['text']) && is_string($element['text'])) $values['text'] = t_str($element['text'], 2000);
         $elements[$id] = $values;
     }
     if ($elements) $cards['elements'] = (object) $elements;
+    $copies = [];
+    foreach (array_slice((array) ($grid['copies'] ?? []), 0, 16, true) as $id => $copy) {
+        if (!is_string($id) || !preg_match('/^copy-[a-z0-9]{1,12}$/D', $id) || !is_array($copy)) continue;
+        $source = $copy['source'] ?? '';
+        if (!is_string($source) || !preg_match('/^dash-(?:el-)?[a-z0-9-]{1,30}$/D', $source) || strpos($source, 'dash-el-copy-') === 0) continue;
+        $parts = [];
+        foreach (array_slice((array) ($copy['parts'] ?? []), 0, 30, true) as $part => $original) {
+            if (is_string($part) && preg_match('/^' . $id . '-[0-9]{1,2}$/D', $part) && is_string($original)
+                && preg_match('/^[a-z][a-z0-9-]{0,30}$/D', $original)) $parts[$part] = $original;
+        }
+        $copies[$id] = ['source' => $source, 'parts' => (object) $parts];
+    }
+    if ($copies) $cards['copies'] = (object) $copies;
     // 카드 순서(복제본): 아는 카드 이름만, 한 번씩만 남겨요.
     $order = array_values(array_unique(array_filter(is_array($grid['order'] ?? null) ? array_slice($grid['order'], 0, 16) : [], function ($id) {
         return is_string($id) && in_array($id, ['clock', 'music', 'intro', 'date', 'recent', 'banners'], true);
@@ -255,6 +340,25 @@ function theme_data_clean($v): array
         $ids[$x['id']] = true;
         $layers[] = $x;
     }
+    foreach ($layers as $i => $x) {
+        if (($x['kind'] ?? '') !== 'banner') continue;
+        unset($layers[$i]['bannerList'], $layers[$i]['bannerCount'], $layers[$i]['bannerLines']);
+        if (empty($x['bannerList']) || count($layers) >= THEME_MAX_LAYERS) continue;
+        $list = $x;
+        $list['id'] = substr(hash('sha256', 'banner-list:' . $x['id']), 0, 16);
+        while (isset($ids[$list['id']])) $list['id'] = substr(hash('sha256', $list['id']), 0, 16);
+        $ids[$list['id']] = true;
+        $list['kind'] = 'banner-list';
+        $list['name'] = '배너 목록';
+        $list['text'] = $list['link'] = '';
+        unset($list['bannerList'], $list['banner']);
+        foreach (['d', 'm'] as $view) {
+            if (!isset($list[$view])) continue;
+            $list[$view]['y'] -= 8;
+            unset($list[$view]['h']);
+        }
+        $layers[] = $list;
+    }
     // 그룹 안의 그룹도 되지만: 부모는 실제 그룹이어야 하고, 자기 자신·순환·5단계 초과는 풀어요.
     $at = [];
     foreach ($layers as $i => $x) { $at[$x['id']] = $i; }
@@ -279,7 +383,8 @@ function theme_data_clean($v): array
         'colors' => ['paper' => t_hex($c['paper'] ?? ''), 'win' => t_hex($c['win'] ?? ''), 'winInk' => t_hex($c['winInk'] ?? ''), 'titleInk' => t_hex($c['titleInk'] ?? ''), 'dot1' => t_hex($c['dot1'] ?? ''), 'dot2' => t_hex($c['dot2'] ?? ''), 'dot3' => t_hex($c['dot3'] ?? ''),'ink' => t_hex($c['ink'] ?? ''),'pt' => t_hex($c['pt'] ?? ''), 'pt2' => t_hex($c['pt2'] ?? ''),
             'pa' => t_hex($c['pa'] ?? ''), 'pbg' => t_hex($c['pbg'] ?? ''), 'pnk' => t_hex($c['pnk'] ?? ''),
             'title' => t_hex($c['title'] ?? ''), 'navInk' => t_hex($c['navInk'] ?? ''), 'navAccent' => t_hex($c['navAccent'] ?? ''),
-            'navBg' => t_hex($c['navBg'] ?? ''), 'navBgOpacity' => t_num($c['navBgOpacity'] ?? null, 0, 100, 100), 'navLine' => t_hex($c['navLine'] ?? '')],
+            'navBg' => t_hex($c['navBg'] ?? ''), 'navBgOpacity' => t_num($c['navBgOpacity'] ?? null, 0, 100, 100), 'navLine' => t_hex($c['navLine'] ?? ''),
+            'logoHeight' => t_num($c['logoHeight'] ?? null, 0, 240, 0)],
         'font' => t_font($v['font'] ?? ''), 'nav' => !array_key_exists('nav', $v) || !empty($v['nav']), 'fx' => $fx, 'layers' => $layers, 'page' => t_page($v['page'] ?? null)];
 }
 

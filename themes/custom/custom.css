@@ -3,7 +3,7 @@ html:has(>body.ct),body.ct{height:100%;overflow:hidden}
 .ct-stage{position:fixed;inset:0;z-index:5;overflow:hidden}
 .ct-nonav .nav{display:none}
 html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:auto}
-.ct-dashboard .ct-stage{position:relative;inset:auto;width:min(calc(100% - 32px),1130px);aspect-ratio:16/9;margin:max(52px,calc((100dvh - min(calc(100vw - 32px),1130px) * .5625) / 2)) auto 16px}
+.ct-dashboard .ct-stage{position:relative;inset:auto;width:min(calc(100% - 32px),1130px);aspect-ratio:16/9;margin:max(52px,calc((100dvh - min(calc(100vw - 32px),1130px) * .5625) / 2)) auto 16px;overflow-x:visible;overflow-y:clip}
 .ct-dashboard .gs-accent{--ct-card-ink:var(--pbg,#fff)}
 .ct-dashboard .gs-surface{--ct-card-ink:var(--pnk,var(--ink))}
 .ct-dashboard .gs-muted{--ct-card-ink:var(--ink)}
@@ -12,9 +12,18 @@ html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:
 }
 .ly{position:absolute;transform-origin:50% 50%}
 .ly-p,.ly-a{width:100%}
+.ly[data-sized-height]>.ly-p,.ly[data-sized-height]>.ly-p>.ly-a,.ly[data-sized-height]>.ly-p>.ly-a>*{height:100%;box-sizing:border-box}
+.ly[data-sized-height]>.ly-p>.ly-a>a>:is(img,.ly-group){height:100%}
+.ly[data-sized-height]>.ly-p>.ly-a>img,.ly[data-sized-height]>.ly-p>.ly-a>a>img{object-fit:contain}
 .ly img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .ct.ct-banner-element #banner-open{display:none}
 .ly-banner{display:block;width:100%;padding:.5em .8em;border:1px solid currentColor;color:var(--ink);background:transparent;cursor:pointer;font:inherit;box-sizing:border-box}
+.ly-banner-inline{display:grid;grid-template-columns:repeat(var(--inline-banner-columns,1),minmax(0,1fr));gap:4px}
+.ly .ly-banner-inline a{display:grid;place-items:center;min-width:0;aspect-ratio:5/1;border:1px solid color-mix(in srgb,currentColor 40%,transparent);box-sizing:border-box;overflow:hidden}
+.ly-banner-inline img{width:100%;height:100%;object-fit:contain}
+.ly-banner-inline a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75em}
+.ly[data-sized-height] .ly-banner-inline{grid-auto-rows:minmax(0,1fr)}
+.ly[data-sized-height] .ly-banner-inline a{min-height:0;aspect-ratio:auto}
 .ly-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink,#e8ecff)}
 .ly a{color:inherit;text-decoration:none;display:block}
 .ly-recent{color:var(--ink,#e8ecff)}
@@ -52,7 +61,44 @@ html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:
 .ly-cal th{font-size:.75em;font-weight:500;opacity:.6;padding:.2em 0}.ly-cal td{padding:.28em 0}
 .ly-cal td.today{background:var(--pt,#33fff8);color:#05060f;font-weight:700}
 /* 그룹: 자식이 안쪽 기준으로 놓이는 상자. gs-* = 모양 프리셋 */
-.ly-group{position:relative;box-sizing:border-box;width:100%}
+.ly-group{position:relative;box-sizing:border-box;width:100%;overflow:clip}
+.shape-group[data-group-shape]{background-color:var(--fa,var(--pt,#111));overflow:clip;container-type:size}
+.shape-group[data-group-shape="circle"]{border-radius:50%;aspect-ratio:1!important}
+.shape-group[data-group-shape="square"]{border-radius:0}
+.preset-loose-stage{position:absolute;inset:0;z-index:5;pointer-events:none}
+.home-grid:has(>.ct-mixed-stack)>.preset-loose-stage{z-index:800}
+.preset-loose-box{position:absolute;pointer-events:auto}
+.preset-loose-box>[data-preset-loose]{position:relative!important;inset:auto!important;width:100%!important;margin:0!important;box-sizing:border-box}
+.frame-studio [data-preset-loose],.dash-studio-edit [data-preset-loose]{cursor:move}
+@media(prefers-reduced-motion:reduce){.preset-motion{animation:none!important}}
+.preset-track-art{display:none}
+[data-music-layout] .preset-track-art{display:grid;place-items:center;width:min(100%,var(--preset-cover-size,160px));aspect-ratio:1;overflow:clip;background:color-mix(in srgb,currentColor 12%,transparent)}
+[data-music-layout] .preset-track-art:has(img[hidden])::before{content:"♪";opacity:.55;font-size:28px}
+.preset-track-art img{width:100%;height:100%;object-fit:cover}
+[data-music-cover="round"] .preset-track-art{border-radius:50%}
+[data-music-cover="wide"] .preset-track-art{aspect-ratio:16/9}
+html body.frame-home .w-music[data-music-layout]>.w-body,
+html body.dash-home .dash-frame [data-card="music"][data-music-layout]{display:grid;gap:8px;align-items:center}
+html body.frame-home .w-music[data-music-layout]>.w-body>.ctl{grid-area:auto;margin:0}
+html body.frame-home .w-music[data-music-layout]>.w-body>.artist{grid-area:auto}
+html body.frame-home .w-music[data-music-layout="vertical"]>.w-body,
+html body.dash-home .dash-frame [data-card="music"][data-music-layout="vertical"]{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+html body.frame-home .w-music[data-music-layout="cover-row"]>.w-body,
+html body.dash-home .dash-frame [data-card="music"][data-music-layout="cover-row"]{grid-template-columns:min(var(--preset-cover-size,80px),35%) minmax(0,1fr)}
+[data-music-layout="cover-row"] .preset-track-art{grid-column:1;grid-row:span 3;align-self:start;width:100%}
+html body.dash-home .dash-frame [data-card="music"][data-music-layout="cover-row"]>.card-kicker{grid-column:1/-1}
+html body.dash-home .dash-frame [data-card="music"][data-music-layout]>.music-info{width:100%;min-width:0}
+.ly-events{margin:0;padding:0;list-style:none}
+.ly-events li>a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ly-events.events-inline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-events.events-inline :is(li,a){display:inline}
+.ly-events.events-inline li+li::before{content:" · "}
+:is(.ly-events,#today-events)[data-event-style="highlight"] li:first-child:not(.empty)>a,.event-first{
+  padding:.18em .45em;background:var(--fa,var(--pt,#3458a0));color:var(--fa-ink,var(--pbg,#fff));font-weight:750
+}
+:is(#home-banners,#dash-banner-quick)[data-banner-lines]{display:grid;grid-template-columns:repeat(var(--banner-line-columns),minmax(0,1fr))}
+:is(#home-banners,#dash-banner-quick)[data-banner-lines]>a{width:100%;min-width:0}
+:is(#home-banners,#dash-banner-quick)[data-banner-lines]>a>img{max-width:100%}
 .ct-edit .ly-group{min-height:12px}
 .gs-glass{border-color:rgba(255,255,255,.38)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 32px rgba(0,0,0,.28)}
 .gs-polaroid{padding:5% 5% 19%;box-shadow:0 10px 26px rgba(0,0,0,.45);border-radius:2px}

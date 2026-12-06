@@ -6,7 +6,7 @@
 <title>테마 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="admin.css">
-<link rel="stylesheet" href="theme.css?v=1.0.5-list">
+<link rel="stylesheet" href="theme.css?v=16f441e2">
 </head>
 <body class="tm">
 <section id="tm-login" class="login-panel" hidden>
@@ -24,7 +24,7 @@
       <div class="tm-history" role="group" aria-label="편집 기록"><button type="button" id="tm-undo" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button><button type="button" id="tm-redo" title="다시 실행 (Ctrl+Y)" disabled>↷ 다시 실행</button></div>
       <label class="tm-inline">보기 <select id="tm-page"><option value="home">메인</option><option value="board">게시판</option><option value="guestbook">방명록</option></select></label>
       <button type="button" id="tm-home-preview">메인으로 돌아가기</button>
-      <div class="tm-seg" role="group" aria-label="화면 크기"><button type="button" data-view="d" aria-pressed="true">PC</button><button type="button" data-view="m" aria-pressed="false">모바일</button></div>
+      <div class="tm-seg" role="group" aria-label="미리보기 옵션"><button type="button" id="tm-editor-grid" aria-label="격자 및 스냅" aria-pressed="false" title="격자 및 스냅"><span aria-hidden="true">▦</span></button><button type="button" id="tm-editor-click" aria-pressed="false" title="미리보기 링크를 눌러 다른 페이지로 이동하도록 허용합니다">클릭 이동</button><button type="button" data-view="d" aria-pressed="true">PC</button><button type="button" data-view="m" aria-pressed="false">모바일</button></div>
     </div>
     <div id="tm-wrap" class="tm-frame-wrap" aria-busy="false"><iframe id="tm-frame" title="테마 미리보기"></iframe><div id="tm-loading" class="tm-loading" role="status" aria-live="polite" hidden><span class="tm-spinner" aria-hidden="true"></span><span id="tm-loading-text">미리보기를 불러오는 중…</span><button id="tm-loading-retry" type="button" hidden>다시 불러오기</button></div></div>
   </div>
@@ -48,10 +48,10 @@
 <input id="tm-import" type="file" accept="application/json,.json" hidden>
 <datalist id="tm-links"></datalist>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<script src="../themes/dashboard/elements.js?v=1.0.4"></script>
-<script src="../themes/mono/frame-elements.js?v=1.0.6-box"></script>
-<script src="theme.js?v=1.0.6-pa"></script>
-<script src="theme-ui.js?v=1.0.6-box"></script>
-<script src="theme-menu.js?v=1.0.4"></script>
+<script src="../themes/dashboard/elements.js?v=5895eef6"></script>
+<script src="../themes/mono/frame-elements.js?v=2778093d"></script>
+<script src="theme.js?v=54cfab55"></script>
+<script src="theme-ui.js?v=ef4c7f48"></script>
+<script src="theme-menu.js?v=78699ee6"></script>
 </body>
 </html>

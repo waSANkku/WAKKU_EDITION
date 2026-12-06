@@ -9,13 +9,28 @@
   const overlay = stage.classList.contains('ct-dashboard-overlay');
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const nodes = new Map();
-  let data = null, opts = {}, module = '', sel = null, multi = new Set(), recent = null, dragging = false;
+  function isLocked(layer) {
+    const visited = new Set();
+    for (let item = layer; item && !visited.has(item.id); item = data.layers.find(candidate => candidate.id === item.parent)) {
+      if (item.locked) return true;
+      visited.add(item.id);
+    }
+    return false;
+  }
+  let data = null, opts = {}, module = '', sel = null, multi = new Set(), homeData = null, dragging = false;
   const timers = [];
   const dashboard = () => !overlay && data?.layout === 'dashboard';
   const mobile = () => overlay || dashboard() ? matchMedia('(max-width: 740px)').matches : innerWidth < 700;
   const view = () => mobile() ? 'm' : 'd';
   const posOf = L => mobile() && L.mobileIndependent && L.m ? L.m : L.d;
   const scale = () => dashboard() ? stage.clientWidth / (mobile() ? 390 : 1130) : innerWidth / (mobile() ? 390 : 1280);
+  const imageReferenceWidth = () => {
+    if (mobile()) return 390;
+    if (dashboard()) return 1130;
+    if (data?.frame === 'w') return 1120;
+    if (data?.frame === 'n') return 1240;
+    return overlay && !data?.frame ? 1040 : 1280;
+  };
   // 모바일 글자 크기: 따로 정했으면 그 값, 아니면 큰 글자만 40%로 줄여요(24px 아래로는 안 줄임).
   const sizeOf = L => !mobile() ? L.size : L.ms || (L.size <= 24 ? L.size : Math.max(24, Math.round(L.size * .4)));
   const r2 = v => Math.round(v * 100) / 100;
@@ -40,10 +55,12 @@
       l.href = L.font === 'Y이드스트릿' ? new URL('assets/fonts/yde-street.css', root).href : 'https://fonts.googleapis.com/css2?family=' + L.font.replace(/ /g, '+') + '&display=swap'; document.head.append(l);
     }
   }
+  function loadHomeData() {
+    return homeData ??= fetch(new URL('api/index.php?r=home', root), { credentials: 'same-origin' })
+      .then(response => response.json()).then(out => out.data || {}).catch(() => ({}));
+  }
   async function fillRecent(box, L) {
-    try {
-      if (!recent) { const out = await (await fetch(new URL('api/index.php?r=home', root), { credentials: 'same-origin' })).json(); recent = out.data?.recent || []; }
-    } catch { recent = []; }
+    const recent = (await loadHomeData()).recent || [];
     box.replaceChildren();
     if (!recent.length) { box.append(Object.assign(mk('p'), { textContent: '아직 도착한 소식이 없어요.' })); return; }
     for (const row of recent.slice(0, L.rows || 3)) {
@@ -55,6 +72,26 @@
       if (L.date !== false) a.append(t);
       a.style.gridTemplateColumns = (L.board !== false ? 'minmax(0,auto) ' : '') + 'minmax(0,1fr)' + (L.date !== false ? ' auto' : '');
       box.append(a);
+    }
+  }
+  async function fillInlineBanners(box, L) {
+    const rows = ((await loadHomeData()).banners || []).slice(0, L.bannerCount || 4);
+    if (!rows.length) {
+      box.append(Object.assign(mk('span'), { textContent: '아직 연결된 배너가 없어요.' }));
+      return;
+    }
+    box.style.setProperty('--inline-banner-columns', Math.ceil(rows.length / (L.bannerLines || 1)));
+    for (const row of rows) {
+      const link = mk('a');
+      link.href = row.site_url;
+      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.title = row.name;
+      const image = mk('img');
+      image.alt = row.name; image.referrerPolicy = 'no-referrer';
+      const fallback = () => link.replaceChildren(Object.assign(mk('span'), { textContent: row.name }));
+      image.onerror = fallback;
+      if (row.image_url) { link.append(image); image.src = row.image_url; }
+      else fallback();
+      box.append(link);
     }
   }
   // 현재 시간: 1초마다 갱신. fmt 24/12 = 시계만, full = 날짜 + 시계
@@ -156,6 +193,11 @@
   // 그룹: 배경(색·그라데이션·이미지) + 모양. 자식은 이 상자(.ly-group) 안에 absolute로 들어가요. 높이는 너비×ar%.
   function styleGroup(g, L) {
     const k = scale(), s = g.style, mix = (c, a) => `color-mix(in srgb,${c} ${a}%,transparent)`, a = L.ga ?? 100;
+    s.overflow = 'clip';
+    if (L.groupShape) {
+      g.classList.add('shape-group');
+      g.dataset.groupShape = L.groupShape;
+    }
     s.aspectRatio = `100 / ${posOf(L).ar || L.ar || 60}`;
     if (L.gs) g.classList.add('gs-' + L.gs);
     const paint = [];
@@ -183,16 +225,30 @@
     let inner;
     if (L.type === 'image') {
       inner = mk('img'); inner.src = new URL(L.src, root); inner.alt = L.name || ''; inner.draggable = false;
+      const image = inner;
+      const rememberAspect = () => {
+        if (!image.naturalWidth) return;
+        o.dataset.imageAspect = image.naturalHeight / image.naturalWidth;
+        if (o.isConnected && !dragging) place(o, posOf(L));
+      };
+      if (inner.complete) rememberAspect();
+      else inner.addEventListener('load', rememberAspect, { once: true });
       if (L.flip) inner.style.transform = 'scaleX(-1)';
     } else if (L.type === 'group') {
       inner = mk('div', 'ly-group'); styleGroup(inner, L);
     } else {
-      inner = mk('div', L.type !== 'widget' ? 'ly-text' : 'ly-' + ({ clock: 'clock', calendar: 'cal', dday: 'dday', ticker: 'ticker', shape: 'shape', music: 'music', button: 'btn' }[L.kind] || 'recent'));
+      inner = L.kind === 'events' ? mk('ul', 'ly-events') : mk('div', L.type !== 'widget' ? 'ly-text' : 'ly-' + ({ clock: 'clock', calendar: 'cal', dday: 'dday', ticker: 'ticker', shape: 'shape', music: 'music', button: 'btn' }[L.kind] || 'recent'));
       if (L.type !== 'widget') inner.textContent = L.text;
       else if (L.kind === 'button') inner.textContent = L.text || '버튼';
       else if (L.kind === 'banner') {
-        inner = mk('button', 'ly-banner'); inner.type = 'button'; inner.textContent = L.text || 'BANNER ↑';
-        inner.addEventListener('click', () => { if (!opts.edit) window.WakkuBannerOpen?.(inner, L.banner); });
+        const button = mk('button', 'ly-banner'); button.type = 'button'; button.textContent = L.text || 'BANNER ↑';
+        button.addEventListener('click', () => { if (!opts.edit) window.WakkuBannerOpen?.(button, L.banner); });
+        inner = button;
+      }
+      else if (L.kind === 'banner-list') {
+        inner = mk('div', 'ly-banner-inline');
+        inner.setAttribute('aria-label', '배너 목록');
+        fillInlineBanners(inner, L);
       }
       else if (L.kind === 'dday') fillDday(inner, L);
       else if (L.kind === 'ticker') fillTicker(inner, L);
@@ -200,13 +256,16 @@
       else if (L.kind === 'clock') fillClock(inner, L);
       else if (L.kind === 'calendar') fillCalendar(inner);
       else if (L.kind === 'recent' || !L.kind) fillRecent(inner, L);
+      else if (L.kind === 'events') window.WakkuTodayEvents.load().then(data => {
+        if (inner.isConnected) window.WakkuTodayEvents.render(inner, data, L);
+      }).catch(() => { if (inner.isConnected) inner.textContent = '일정을 불러올 수 없어요.'; });
       textStyle(inner, L);
       if (L.kind === 'button') inner.style.padding = '';   // textStyle이 바탕색이 있으면 좁은 여백을 줘서, 버튼은 CSS 여백을 써요
       if (L.look) inner.classList.add('lk-' + L.look);
       if (L.kind === 'shape') fillShape(inner, L);   // textStyle이 background를 비우므로 그 뒤에 칠해요
       if (L.kind === 'shape') a.style.background = L.bgc || '';
     }
-    if (L.link && !opts.edit) {
+    if (L.link && !opts.edit && L.kind !== 'banner-list') {
       const link = mk('a'); link.href = new URL(L.link, root);
       if (/^https?:/i.test(L.link)) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
       link.append(inner); inner = link;
@@ -226,7 +285,33 @@
     return o;
   }
   function place(o, q) {
-    Object.assign(o.style, { left: q.x + '%', top: q.y + '%', width: q.w + '%', transform: q.r ? `rotate(${q.r}deg)` : '' });
+    const basis = Number(o.dataset.imageWidthBasis);
+    const imageWidth = q.w * basis / 100;
+    const width = basis ? `${imageWidth}px` : q.w + '%';
+    let left = q.x + '%', top = q.y + '%';
+    if (o.hasAttribute('data-viewport-image')) {
+      const referenceViewport = mobile() ? 390 : 1280;
+      const referenceHeight = mobile() ? 760 : 720;
+      const referenceSceneHeight = dashboard() ? (mobile() ? 1050 : 1130 * 9 / 16) : referenceHeight;
+      const stageRect = stage.getBoundingClientRect();
+      const stageLeft = stageRect.left + stage.clientLeft, stageTop = stageRect.top + scrollY + stage.clientTop;
+      // Below the desktop reference width, draw the anchors closer together as the window narrows.
+      const extra = mobile() ? 0 : Math.max(0, referenceViewport - innerWidth);
+      const moveWidth = (innerWidth - extra) * basis / referenceViewport;
+      o.dataset.imageMoveWidth = moveWidth;
+      const center = q.x / 100 + q.w / 200;
+      const screenLeft = innerWidth / 2 + (center - .5) * moveWidth - imageWidth / 2;
+      left = `${screenLeft - stageLeft}px`;
+      const halfHeight = imageWidth * (Number(o.dataset.imageAspect) || 0) / 2;
+      const moveHeight = innerHeight * referenceSceneHeight / referenceHeight;
+      o.dataset.imageMoveHeight = moveHeight;
+      const screenTop = ((dashboard() ? 52 : 0) + halfHeight) * innerHeight / referenceHeight + q.y * moveHeight / 100 - halfHeight;
+      top = `${screenTop - stageTop}px`;
+    } else if (basis) {
+      left = `calc(${q.x + q.w / 2}% - ${imageWidth / 2}px)`;
+    }
+    o.toggleAttribute('data-sized-height', !!q.h);
+    Object.assign(o.style, { left, top, width, height: q.h ? q.h + 'px' : '', transform: q.r ? `rotate(${q.r}deg)` : '' });
   }
 
   // ---- 패럴랙스: 깊이 값만큼 마우스 반대/같은 방향으로 살짝 움직여요 ----
@@ -262,7 +347,7 @@
     nodes.forEach((n, k) => n.classList.toggle('ly-sel', multi.has(k)));
     controls?.remove(); controls = null;
     const o = nodes.get(sel), L = data?.layers.find(x => x.id === sel);
-    if (!opts.edit || !o || !L || multi.size > 1) return;
+    if (!opts.edit || !o || !L || isLocked(L) || multi.size > 1) return;
     // 선택한 요소의 손잡이만 맨 앞에 놓고 실제 레이어 겹침 순서는 유지해요.
     controls = mk('div', 'ct-edit-controls');
     for (const [cls, title] of [['ly-hs', '크기'], ['ly-hr', '회전 (Shift: 15°)']]) {
@@ -280,19 +365,33 @@
   function edit(e, L, o) {
     e.preventDefault(); e.stopPropagation();
     const mode = e.target.classList.contains('ly-hs') ? 'size' : e.target.classList.contains('ly-hr') ? 'rot' : 'move';
-    if (e.shiftKey && mode === 'move') { select(L.id, true); opts.onSelect?.(sel); return; }   // Shift+클릭: 선택에 넣기/빼기
-    if (multi.size > 1 && multi.has(L.id) && mode === 'move') sel = L.id; else select(L.id);
-    opts.onSelect?.(L.id);
-    const group = mode === 'move' && multi.size > 1 ? picked() : [L];
+    if (e.shiftKey && mode === 'move') { opts.onSelect?.(L.id, true); return; }
+    if (mode === 'move' && !isLocked(L) && window.WakkuStudioDragSelection?.(e, L.id, o)) return;
+    const keep = multi.size > 1 && multi.has(L.id) && mode !== 'rot';
+    if (keep) sel = L.id; else select(L.id);
+    opts.onSelect?.(L.id, false, keep);
+    if (isLocked(L)) return;
+    const group = keep ? picked().filter(item => !isLocked(item)) : [L];
     const items = group.map(x => { const n = nodes.get(x.id); return { L: x, o: n, q: { ...posOf(x) }, W: n.parentElement.clientWidth || innerWidth, H: n.parentElement.clientHeight || innerHeight, cur: null }; });   // 그룹 안 요소는 그룹 크기 기준 %
     const sx = e.clientX, sy = e.clientY, b = o.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const snap = mode === 'move' ? window.WakkuStudioGridSnap?.(o, items.map(item => item.o)) : null;
+    const snapEdge = mode === 'size' && window.WakkuStudioResizeSnap;
     dragging = true;
     o.setPointerCapture(e.pointerId);
     const move = ev => {
+      const delta = [ev.clientX - sx, ev.clientY - sy];
+      if (mode === 'move' && !items.some(item => item.cur) && Math.hypot(...delta) < 2) return;
+      const [dx, dy] = snap ? snap(...delta) : delta;
       for (const t of items) {
         const cur = t.cur = { ...t.q };
-        if (mode === 'move') { cur.x = r2(t.q.x + (ev.clientX - sx) / t.W * 100); cur.y = r2(t.q.y + (ev.clientY - sy) / t.H * 100); }
-        else if (mode === 'size') cur.w = r2(Math.max(1, t.q.w + (ev.clientX - sx) / t.W * 100));
+        if (mode === 'move') { cur.x = r2(t.q.x + dx / (Number(t.o.dataset.imageMoveWidth) || t.W) * 100); cur.y = r2(t.q.y + dy / (Number(t.o.dataset.imageMoveHeight) || t.H) * 100); }
+        else if (mode === 'size') {
+          const width = Number(t.o.dataset.imageWidthBasis) || t.W;
+          const factor = keep ? 1 + (ev.clientX - sx) / Math.max(1, b.width) : 1;
+          const imageEdgeScale = t.o.dataset.imageWidthBasis ? (1 + (Number(t.o.dataset.imageMoveWidth) || t.W) / width) / 2 : 1;
+          const sizeDelta = snapEdge ? snapEdge(b.right, dx * imageEdgeScale) / imageEdgeScale : dx;
+          cur.w = r2(Math.max(.01, keep ? t.q.w * factor : t.q.w + sizeDelta / width * 100));
+        }
         else {
           let ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
           if (ev.shiftKey) ang = Math.round(ang / 15) * 15;
@@ -317,6 +416,7 @@
     e.preventDefault();
     const s = e.shiftKey ? 2 : .5;
     for (const L of list) {
+      if (isLocked(L)) continue;
       const q = { ...posOf(L) };
       if (e.key === 'ArrowLeft') q.x = r2(q.x - s); if (e.key === 'ArrowRight') q.x = r2(q.x + s);
       if (e.key === 'ArrowUp') q.y = r2(q.y - s); if (e.key === 'ArrowDown') q.y = r2(q.y + s);
@@ -335,13 +435,37 @@
     if (!overlay && d.bannerElement && !d.layers.some(L => L.kind === 'banner' && !L.hidden)) document.getElementById('banner-panel')?.close();
     // 그룹은 안쪽에 자식을 재귀로 붙여요. 부모가 없거나 그룹이 아니면 맨 위(무대)에 둬요. 숨긴 그룹은 자식까지 숨겨요.
     const gids = new Set(d.layers.filter(x => x.type === 'group').map(x => x.id));
-    const mount = (L, i, host) => {
+    const roots = d.layers.filter(L => !L.parent || !gids.has(L.parent));
+    const frameCards = overlay && d.frame && window.WakkuFrameCards || [];
+    const mixed = frameCards.length > 0 && roots.some(L => L.cardSlot > 0);
+    const stride = d.layers.length + 1;
+    stage.classList.toggle('ct-mixed-stack', mixed);
+    if (mixed) {
+      const ids = frameCards.map(([id]) => id);
+      const order = (d.dashboard?.order || []).filter(id => ids.includes(id));
+      const stack = [...order, ...ids.filter(id => !order.includes(id))];
+      stack.forEach((id, i) => {
+        stage.parentElement.querySelector(`[data-card="${id}"]`)?.style.setProperty('--layer-stack-z', (stack.length - i) * stride);
+      });
+    }
+    const mount = (L, i, host, referenceWidth) => {
       if (L.hidden) return;
-      const n = build(L); n.style.zIndex = i + 1; place(n, posOf(L));
-      nodes.set(L.id, n); host.append(n);
-      if (L.type === 'group') { const box = n.querySelector('.ly-group'); d.layers.forEach((c, j) => { if (c.parent === L.id) mount(c, j, box); }); }
+      const pos = posOf(L);
+      const n = build(L); n.style.zIndex = i + 1;
+      if (L.type === 'image') {
+        n.dataset.imageWidthBasis = referenceWidth;
+        if (host === stage) n.dataset.viewportImage = '';
+      }
+      nodes.set(L.id, n); host.append(n); place(n, pos);
+      if (L.type === 'group') {
+        const box = n.querySelector('.ly-group'), groupReference = referenceWidth * pos.w / 100;
+        d.layers.forEach((c, j) => { if (c.parent === L.id) mount(c, j, box, groupReference); });
+      }
     };
-    d.layers.forEach((L, i) => { if (!L.parent || !gids.has(L.parent)) mount(L, i, stage); });
+    roots.forEach((L, i) => {
+      const slot = Math.min(frameCards.length, L.cardSlot || 0);
+      mount(L, mixed ? (frameCards.length - slot) * stride + i : i, stage, imageReferenceWidth());
+    });
     loadModule(d.bg?.module);
     if (o.edit) window.WakkuTheme?.apply(d);
     multi = new Set([...multi].filter(k => nodes.has(k))); if (!nodes.has(sel)) sel = [...multi].pop() ?? null;
@@ -350,9 +474,22 @@
     if (!still && d.layers.some(L => L.depth)) praf = requestAnimationFrame(parallax);
   }
   let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (data) render(data, opts); }, 150); });
+  addEventListener('resize', () => {
+    for (const L of data?.layers || []) {
+      const node = nodes.get(L.id);
+      if (node?.hasAttribute('data-viewport-image')) place(node, posOf(L));
+    }
+    clearTimeout(rt); rt = setTimeout(() => { if (data) render(data, opts); }, 150);
+  });
 
-  window.NHRender = { render, select, module: () => module, openBanner: id => { const L = data?.layers.find(x => x.id === id); if (L) window.WakkuBannerOpen?.(nodes.get(id)?.querySelector('.ly-banner'), L.banner); }, refreshRecent: () => { recent = null; if (data) render(data, opts); } };
+  window.NHRender = { render, select, previewPosition: (id, pos) => {
+    const node = nodes.get(id);
+    if (node) { place(node, pos); positionControls(nodes.get(sel)); }
+  }, setSelection: (ids, primary) => {
+    multi = new Set(ids.filter(id => nodes.has(id)));
+    sel = multi.has(primary) ? primary : [...multi].at(-1) || null;
+    paint();
+  }, module: () => module, openBanner: id => { const L = data?.layers.find(x => x.id === id); if (L) window.WakkuBannerOpen?.(nodes.get(id)?.querySelector('.ly-banner'), L.banner); }, refreshRecent: () => { homeData = null; if (data) render(data, opts); } };
   const params = new URLSearchParams(location.search);
   if (window.WakkuStudioDraft || params.has('edit') || (overlay && params.has('studio'))) return;   // 스튜디오가 직접 그려요
   const boot = window.WakkuBoot?.theme;

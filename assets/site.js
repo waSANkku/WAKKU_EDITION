@@ -1,7 +1,8 @@
 'use strict';
 // 공통 메뉴와 로그인 상태는 하위 폴더 설치 경로를 기준으로 연결해요.
 (() => {
-  const root = new URL('../', document.currentScript.src);
+  const src = new URL(document.currentScript.src);
+  const root = new URL('../', src);
   // DESKTOP(w)·NEWSPAPER(n)·KEY VISUAL(k)·MAG COVER(j)·OBI(o)·HUD(s)·GRID(g)는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
   const FRAMES = { w: ['desk', 'frame-desktop.css'], n: ['news', 'frame-news.css'], k: ['f-kv', 'frame-kv.css'], j: ['f-mag', 'frame-mag.css'],
     o: ['f-obi', 'frame-obi.css'], s: ['f-hud', 'frame-hud.css'], g: ['f-grid', 'frame-grid.css'] };
@@ -80,7 +81,11 @@
   const frameApply = key => {
     for (const [k, [cls, file]] of Object.entries(FRAMES)) {
       document.documentElement.classList.toggle(cls, k === key);
-      if (k === key && !document.querySelector(`link[href*="${file}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('assets/' + file, root).href }));
+      if (k === key && !document.querySelector(`link[href*="${file}"]`)) {
+        const css = new URL('assets/' + file, root);
+        css.search = src.search;
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css.href }));
+      }
     }
   };
   try {

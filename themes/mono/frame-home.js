@@ -23,24 +23,39 @@
   // 날짜 숫자: 기본은 시안처럼 두 자리(05). 테마 스튜디오 “날짜 형식”을 고르면 그 형식이에요.
   const DATE_FMT = { d: () => String(now.getDate()), dd: () => pad(now.getDate()), md: () => `${pad(now.getMonth() + 1)}.${pad(now.getDate())}`,
     ko: () => `${now.getMonth() + 1}월 ${now.getDate()}일`, short: () => `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}` };
-  const renderDate = () => { const fmt = window.WakkuFrame?.element('date-today').fmt; $('today-day').textContent = (DATE_FMT[fmt] || DATE_FMT.dd)(); };
+  const renderDate = () => {
+    const fmt = window.WakkuFrame?.element('date-today').fmt;
+    $('today-day').classList.toggle('fmt-custom', !!fmt);
+    $('today-day-number').textContent = (DATE_FMT[fmt] || DATE_FMT.dd)();
+  };
   renderDate();
   // 틀 CSS가 쓰는 보조 표기: 월(두 자리)·영문 요일 (예: KEY VISUAL의 “12.05 FRI”)
   Object.assign($('today-day').dataset, { m: pad(now.getMonth() + 1), mon: 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[now.getMonth()], w: 'SUN MON TUE WED THU FRI SAT'.split(' ')[now.getDay()] });
+  window.WakkuFrame.setText($('today-day-month'), $('today-day').dataset.mon);
+  window.WakkuFrame.setText($('today-day-weekday'), $('today-day').dataset.w);
   $('today-week').textContent = '일월화수목금토'[now.getDay()] + '요일';
 
   // 음악: 껍데기(index.php)의 플레이어를 조종해요.
   const player = () => { try { return parent.WakkuMusic || null; } catch { return null; } };
   function syncMusic() {
-    const state = player()?.now(), has = !!state?.has;
+    const music = player(), state = music?.now() || window.WakkuPresetMusic.preview(root), has = !!state?.has;
+    const editing = document.body.classList.contains('frame-studio');
     window.WakkuFrame.setText($('m-title'), has ? state.title : '재생할 곡이 없어요');
-    $('m-artist').textContent = has ? state.artist : '';
+    window.WakkuFrame.setText($('m-artist'), (has && state.artist) || (editing ? '가수명' : ''));
+    window.WakkuPresetMusic.cover($('m-cover'), state?.art);
     $('m-play').textContent = state?.playing ? '❚❚' : '▶';
     $('m-play').setAttribute('aria-label', state?.playing ? '일시정지' : '재생');
-    for (const id of ['m-prev', 'm-play', 'm-next']) $(id).disabled = !has;
+    for (const id of ['m-prev', 'm-play', 'm-next']) {
+      const button = $(id), unavailable = !music || !has;
+      button.disabled = unavailable && !editing;
+      button.toggleAttribute('data-music-unavailable', unavailable);
+    }
   }
   for (const [id, action] of [['m-prev', 'prev'], ['m-play', 'toggle'], ['m-next', 'next']]) {
-    $(id).onclick = () => { player()?.[action](); setTimeout(syncMusic, 120); };
+    $(id).onclick = () => {
+      if ($(id).hasAttribute('data-music-unavailable')) return;
+      player()?.[action](); setTimeout(syncMusic, 120);
+    };
   }
   syncMusic();
   setInterval(syncMusic, 1000);
@@ -48,8 +63,11 @@
   let content;   // 받아 둔 홈 데이터: 목록 설정이 바뀌면 다시 그려요
   function renderLists() {
     if (!content) return;
-    const feed = window.WakkuFrame.element('recent-feed');
-    const box = $('home-recent'); box.replaceChildren();
+    renderRecent($('home-recent'), window.WakkuFrame.element('recent-feed'));
+    renderQuickBanners($('home-banners'), window.WakkuFrame.element('banners-list'));
+  }
+  function renderRecent(box, feed) {
+    box.replaceChildren();
     const recent = content.recent || [];
     if (!recent.length) box.append(el('p', '아직 도착한 소식이 없어요.', 'empty'));
     for (const row of recent.slice(0, feed.rows || 5)) {
@@ -62,39 +80,43 @@
       if (feed.board === false || feed.date === false) a.style.gridTemplateColumns = (feed.board === false ? '' : 'max-content ') + 'minmax(0,1fr)' + (feed.date === false ? '' : ' auto');
       box.append(a);
     }
-    const quick = $('home-banners'); quick.replaceChildren();
+  }
+  function renderQuickBanners(quick, bannerList) {
+    quick.replaceChildren();
     if (!content.banners.length) quick.append(el('p', '아직 연결된 배너가 없어요.', 'empty'));
-    for (const row of content.banners.slice(0, window.WakkuFrame.element('banners-list').rows || 4)) {
+    const visibleBanners = content.banners.slice(0, bannerList.rows || 4);
+    quick.toggleAttribute('data-banner-lines', !!bannerList.bannerLines);
+    quick.style.setProperty('--banner-line-columns', Math.max(1, Math.ceil(visibleBanners.length / (bannerList.bannerLines || 1))));
+    for (const row of visibleBanners) {
       const a = el('a'); a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       const img = el('img'); img.src = row.image_url; img.alt = row.name + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.onerror = () => img.replaceWith(el('span', row.name));
+      const fallback = () => {
+        a.title = row.name;
+        a.replaceChildren(el('span', row.name, 'banner-fallback'));
+      };
+      img.onerror = fallback;
       a.append(img); quick.append(a);
+      if (!row.image_url) fallback();
     }
   }
-  window.WakkuFrame.onApply = () => { renderDate(); renderLists(); };
+  window.WakkuFrame.onApply = () => { renderDate(); renderLists(); paintEvents(); };
 
-  function renderBannerBox(data, user) {
-    const notice = $('banner-notice'), body = data.banner_notice?.body || '';
-    notice.hidden = !body;
-    // HTML 공지는 스크립트가 실행되지 않도록 격리한 틀에서 보여줘요.
-    if (body && data.banner_notice.kind === 'html') { const f = el('iframe'); f.sandbox = ''; f.srcdoc = body; f.title = '배너 공지'; notice.replaceChildren(f); }
-    else notice.textContent = body;
-    window.NHBanners.render(data, user, (route, payload) => api(route, payload, user.csrf));
-  }
 
   // 오늘 일정: 첫 번째 캘린더에서 오늘에 해당하는 일정만 보여줘요. 없거나 못 불러오면 아무것도 적지 않아요.
+  let todayEvents = null;
+  function paintEvents() {
+    if (!todayEvents) return;
+    window.WakkuTodayEvents.render($('today-events'), todayEvents, window.WakkuFrame.element('date-events'));
+  }
+  window.WakkuFrame.renderCopy = (key, node, settings) => {
+    if (key === 'date-events' && todayEvents) window.WakkuTodayEvents.render(node, todayEvents, settings);
+    if (!content) return;
+    if (key === 'recent-feed') renderRecent(node, settings);
+    if (key === 'banners-list') renderQuickBanners(node, settings);
+  };
   async function renderEvents(boards) {
-    const board = boards.find(b => b.type === 'calendar');
-    if (!board) return;
-    const data = await api('calendar', undefined, '', `&calendar=${encodeURIComponent(board.slug)}&month=${today.slice(0, 7)}`);
-    const rows = data.occurrences.filter(o => o.date === today && !o.cancelled).map(o => data.events.find(e => e.id === o.id)).filter(Boolean);
-    const list = $('today-events'); list.replaceChildren();
-    if (!rows.length) list.append(el('li', '오늘 일정 없음', 'empty'));
-    for (const event of rows.slice(0, 3)) {
-      const a = el('a', (event.all_day ? '' : event.start_time.slice(0, 5) + ' ') + event.title);
-      a.href = new URL(`calendar/?calendar=${encodeURIComponent(board.slug)}`, root).href;
-      const li = el('li'); li.append(a); list.append(li);
-    }
+    todayEvents = await window.WakkuTodayEvents.load(boards);
+    paintEvents();
   }
 
   const dialog = $('banner-panel');
@@ -103,6 +125,7 @@
   // 요소 탭에서 추가한 배너 요소도 같은 창을 열어요.
   window.WakkuBannerOpen = (_trigger, config) => { if (config) window.WakkuTheme?.bannerStyle(config); dialog.showModal(); };
   dialog.addEventListener('close', () => window.WakkuTheme?.bannerStyle({}));
+  window.WakkuBindIntroPopup(root, $('frame-intro-open'), () => window.WakkuFrame.element('intro-link'));
 
   const site = window.WakkuBoot ? Promise.resolve(window.WakkuBoot) : api('site');
   site.then(data => {
@@ -113,6 +136,6 @@
     return renderEvents(data.boards);
   }).catch(() => { /* 날짜만 보여줘요 */ });
   Promise.all([api('home'), api('me').catch(() => ({}))])
-    .then(([data, user]) => { content = data; renderLists(); renderBannerBox(data, user); })
+    .then(([data, user]) => { content = data; renderLists(); window.NHBanners.render(data, user, (route, payload) => api(route, payload, user.csrf)); })
     .catch(error => { $('home-recent').replaceChildren(el('p', error.message, 'empty')); });
 })();

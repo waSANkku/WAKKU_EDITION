@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const site = fs.readFileSync('assets/site.js', 'utf8');
-const prefix = site.slice(site.indexOf('  const root ='), site.indexOf('  // 배경 색감'));
+const prefix = site.slice(site.indexOf('  const src ='), site.indexOf('  // 배경 색감'));
 function previewPage(url, draft) {
   let click, destination;
   const location = new URL(url); location.assign = value => { destination = value; };
@@ -26,7 +26,7 @@ assert.equal(page.click('https://site.test/sub/admin/').prevented, true);
 // Render CSS with the real theme runtime, including a stale saved theme arriving later.
 let styles;
 const element = () => ({style:{}, append(){}, remove(){}});
-const document = {currentScript:{src:'https://site.test/sub/assets/theme.js'}, head:{appendChild(e){styles=e;return e;}}, body:{prepend(){}}, createElement:element, querySelector:()=>null};
+const document = {currentScript:{src:'https://site.test/sub/assets/theme.js'}, documentElement:{classList:{toggle(){}},style:{setProperty(){}}}, head:{appendChild(e){styles=e;return e;}}, body:{prepend(){}}, createElement:element, querySelector:()=>null};
 const window = { WakkuRoot:new URL('https://site.test/sub/') };
 const context = vm.createContext({document,window,parent:{WakkuStudioPreview:()=>({draft})},URL,location:new URL('https://site.test/sub/board/'),addEventListener(){},cancelAnimationFrame(){},matchMedia:()=>({matches:false})});
 vm.runInContext(fs.readFileSync('assets/theme.js','utf8'),context);

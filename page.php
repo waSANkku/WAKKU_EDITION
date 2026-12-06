@@ -63,11 +63,14 @@ $html = preg_replace_callback('~(<script src|<link rel="stylesheet" href)="((?!h
     $p = realpath(dirname($file) . '/' . $m[2]);
     if (!$p || strpos($p, __DIR__) !== 0) { return $m[0]; }
     $version = filemtime($p);
-    // site.js가 같은 버전으로 동적 로드하는 테마·배경 효과도 캐시에 반영해요.
+    // site.js가 같은 버전으로 동적 로드하는 틀 CSS와 테마·배경 효과도 캐시에 반영해요.
     if ($p === realpath(__DIR__ . '/assets/site.js')) {
         foreach (['theme.js', 'bg-deep.js'] as $dependency) {
             $asset = __DIR__ . '/assets/' . $dependency;
             if (is_file($asset)) { $version = max($version, filemtime($asset)); }
+        }
+        foreach (glob(__DIR__ . '/assets/frame-*.css') ?: [] as $asset) {
+            $version = max($version, filemtime($asset));
         }
     }
     return $m[1] . '="' . $m[2] . '?v=' . $version . '"';

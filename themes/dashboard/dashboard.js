@@ -116,7 +116,8 @@
     catch { return null; }
   };
   function syncMusic() {
-    const state = getMusic()?.now?.(), has = state?.has;
+    const state = getMusic()?.now?.() || window.WakkuPresetMusic.preview(root), has = state?.has;
+    window.WakkuPresetMusic.cover($('dash-m-cover'), state?.art);
     setText($('dash-m-title'), has ? state.title || 'UNTITLED' : 'NO TRACKS');
     setText($('dash-m-artist'), has ? state.artist || 'MUSIC' : 'MUSIC PLAYER');
     setText($('dash-m-cur'), state?.elapsedLabel || '0:00');
@@ -138,10 +139,14 @@
     const feed = gridCfg.elements?.['recent-feed'] || {};
     const rows = feed.rows || 5, showBoard = feed.board !== false, showDate = feed.date !== false;
     const bannerRows = gridCfg.elements?.['banners-list']?.rows || 6;
-    const display = [rows, showBoard, showDate, bannerRows].join(',');
+    const bannerLines = gridCfg.elements?.['banners-list']?.bannerLines || 0;
+    const display = [rows, showBoard, showDate, bannerRows, bannerLines].join(',');
     if (display === listDisplay) return;
     listDisplay = display;
-    const rList = $('dash-recent-list');
+    renderRecent($('dash-recent-list'), rows, showBoard, showDate);
+    renderQuickBanners($('dash-banner-quick'), bannerRows, bannerLines);
+  }
+  function renderRecent(rList, rows, showBoard, showDate) {
     rList.replaceChildren();
     const recent = homeContent.recent || [];
     if (!recent.length) {
@@ -160,10 +165,12 @@
       }
     }
 
-    // Quick banners in Card 6 — render registered banner images as-is
-    const qList = $('dash-banner-quick');
+  }
+  function renderQuickBanners(qList, bannerRows, bannerLines) {
     qList.replaceChildren();
     const banners = homeContent.banners || [];
+    qList.toggleAttribute('data-banner-lines', !!bannerLines);
+    qList.style.setProperty('--banner-line-columns', Math.max(1, Math.ceil(Math.min(banners.length, bannerRows) / (bannerLines || 1))));
     if (!banners.length) {
       qList.append(el('p', '아직 연결된 배너가 없어요.', 'dash-muted-light'));
     } else {
@@ -190,6 +197,7 @@
     listDisplay = '';
     renderDashboardLists();
     // Full banner modal
+    window.NHBanners.notice(homeData.banner_notice);
     const banners = homeData.banners || [];
     const bList = $('banner-list');
     bList.replaceChildren();
@@ -248,23 +256,28 @@
     return [{ key, id, node, kind: spec.kind, href: node.getAttribute('href') }];
   });
   const gridView = () => matchMedia('(max-width: 740px)').matches ? 'm' : 'd';
+  const loose = window.WakkuPresetPlacement($('dashboard-container'));
+  const floatingPos = (value, at) => value.floating?.[at] || value.floating?.d || value.floating?.m;
   const defaultPos = { x: 0, y: 0, w: 100, r: 0 };
   function placeCard(card, pos = defaultPos) {
     card.style.translate = pos.x || pos.y ? `${pos.x}% ${pos.y}%` : '';
-    card.style.width = pos.w === 100 ? '' : pos.w + '%';
+    card.style.width = pos.w === 100 && !pos.sizedWidth ? '' : pos.w + '%';
+    card.style.height = pos.h ? pos.h + 'px' : '';
     card.style.rotate = pos.r ? pos.r + 'deg' : '';
   }
   function placeElement(node, pos = defaultPos) {
     placeCard(node, pos);
-    node.classList.toggle('dash-positioned', !!(pos.x || pos.y || pos.r || pos.w !== 100));
+    node.classList.toggle('dash-positioned', !!(pos.x || pos.y || pos.r || pos.w !== 100 || pos.h || pos.sizedWidth));
   }
   function applyElement({ node, kind, href }, value, view) {
+    window.WakkuPresetMotion(node, value);
     const size = view === 'm' ? value.ms || value.size : value.size;
-    node.classList.toggle('dash-element-hidden', value.hidden === true);
+    node.classList.toggle('dash-element-hidden', value.hidden === true || value.deleted === true);
     node.style.fontSize = size ? size + 'px' : '';
     // 요소마다 고른 글꼴은 사이트 “기본 글꼴”보다 앞서요.
     if (value.font) node.style.setProperty('font-family', `"${value.font}", "Pretendard Variable", sans-serif`, 'important'); else node.style.removeProperty('font-family');
     node.style.fontWeight = value.weight || '';
+    node.style.fontStyle = typeof value.italic === 'boolean' ? (value.italic ? 'italic' : 'normal') : '';
     node.style.letterSpacing = value.spacing ? value.spacing / 100 + 'em' : '';
     node.style.textAlign = value.align || '';
     node.style.backgroundColor = value.bgc || '';
@@ -281,6 +294,13 @@
       let link;
       try { if (value.link) link = new URL(value.link, root); } catch { /* Keep the original link while typing. */ }
       node.setAttribute('href', link && /^https?:$/.test(link.protocol) ? link.href : href);
+      if (value.openMode === 'popup') {
+        node.setAttribute('aria-haspopup', 'dialog');
+        node.setAttribute('aria-controls', 'intro-panel');
+      } else {
+        node.removeAttribute('aria-haspopup');
+        node.removeAttribute('aria-controls');
+      }
     }
     if (kind === 'clock' || kind === 'date') {
       node.dataset.dashFormat = value.fmt || '';
@@ -302,12 +322,27 @@
     const seq = [...order.filter(id => ids.includes(id)), ...ids.filter(id => !order.includes(id))];
     seq.forEach((id, i) => { movable.find(item => item.id === id).node.style.gridArea = slots[i]; });
   }
+  let todayEvents = null;
+  function paintToday(settings) {
+    const node = $('dash-events');
+    node.classList.toggle('events-list', settings.eventLayout === 'list');
+    node.classList.toggle('events-inline', settings.eventLayout === 'inline');
+    if (!todayEvents.length) return;
+    const labels = todayEvents.slice(0, settings.eventLimit || 1).map(event => window.WakkuTodayEvents.label(event, settings));
+    const remaining = todayEvents.length - labels.length;
+    const summary = remaining && !settings.eventLimit && !settings.eventLayout ? ` 외 ${remaining}건` : '';
+    node.dataset.defaultTitle = labels.join(settings.eventLayout === 'list' ? '\n' : ' · ') + summary;
+  }
   function applyGridCfg(cfg, edit = editor) {
+    loose.restore();
     gridCfg = cfg;
     editor = edit;
+    if (todayEvents !== null) paintToday(cfg.elements?.['date-events'] || {});
     for (const { id, card, heading, title } of GRID_ITEMS) {
       const v = cfg[id] || {};
-      card.classList.toggle('dash-card-hidden', v.hidden === true);
+      window.WakkuPresetMotion(card, v);
+      if (id === 'music') window.WakkuPresetMusic.layout(card, v);
+      card.classList.toggle('dash-card-hidden', v.hidden === true || v.deleted === true);
       if (v.tone) card.dataset.tone = v.tone; else delete card.dataset.tone;
       for (const key of ['background', 'ink', 'accent']) {
         const color = /^#[a-f0-9]{6}$/i.test(v[key] || '') ? v[key] : '';
@@ -325,56 +360,128 @@
       tick();
       renderDashboardLists();
     }
+    const events = $('dash-events'), settings = cfg.elements?.['date-events'] || {};
+    if (settings.eventStyle === 'highlight' && todayEvents?.length && typeof settings.text !== 'string' && !cfg.date?.title?.trim()) {
+      const first = window.WakkuTodayEvents.label(todayEvents[0], settings);
+      events.replaceChildren(el('span', first, 'event-first'), events.dataset.defaultTitle.slice(first.length));
+    } else if (events.querySelector('.event-first')) {
+      events.textContent = events.textContent;
+    }
+    for (const { key, node } of elements) {
+      const values = cfg.elements?.[key];
+      if (values?.detached) loose.detach(node, floatingPos(values, gridView()) || loose.measure(node));
+    }
+    copies.apply(cfg, editor);
   }
+  const copies = window.WakkuPresetCopies = window.WakkuCreatePresetCopies($('dashboard-container'), gridView, (source, node, value) => {
+    const spec = elements.find(item => item.node === source);
+    if (!spec) return;
+    defaultText.set(node, source.textContent);
+    applyElement({ ...spec, node }, value, gridView());
+    if (homeContent && spec.key === 'recent-feed') renderRecent(node, value.rows || 5, value.board !== false, value.date !== false);
+    if (homeContent && spec.key === 'banners-list') renderQuickBanners(node, value.rows || 6, value.bannerLines || 0);
+    if (spec.key === 'date-events' && todayEvents) {
+      const labels = todayEvents.slice(0, value.eventLimit || 1).map(event => window.WakkuTodayEvents.label(event, value));
+      if (typeof value.text !== 'string') node.textContent = labels.join(value.eventLayout === 'list' ? '\n' : ' · ');
+    }
+  }, (_, card, value) => {
+    window.WakkuPresetMotion(card, value);
+    if (card.dataset.card === 'music') window.WakkuPresetMusic.layout(card, value);
+    if (value.tone) card.dataset.tone = value.tone;
+    for (const key of ['background', 'ink', 'accent']) {
+      const color = value[key] || '';
+      card.classList.toggle('dash-palette-' + key, !!color);
+      card.style.setProperty('--dash-palette-' + key, color);
+    }
+  });
   applyGridCfg(studioGrid || activeGrid || savedGrid || loadGridCfg());
+  window.WakkuBindIntroPopup(root, $('dash-intro-link'), () => gridCfg.elements?.['intro-link'] || {});
   addEventListener('resize', () => { if (studioGrid || activeGrid || savedGrid) applyGridCfg(gridCfg); });
   if (studioGrid) {
     document.body.classList.add('dash-studio-edit');
     const editable = [
       ...GRID_ITEMS.map(({ id, card }) => ({ id: 'dash-' + id, node: card, position: view => gridCfg[id]?.[view], place: placeCard })),
-      ...elements.map(({ id, key, node }) => ({ id, node, position: view => gridCfg.elements?.[key]?.[view], place: placeElement })),
+      ...elements.map(({ id, key, node }) => ({ id, node, position: view => {
+        const values = gridCfg.elements?.[key] || {};
+        return values.detached ? floatingPos(values, view) || loose.measure(node) : values[view];
+      }, place: (node, pos) => loose.has(node) ? loose.place(node, pos) : placeElement(node, pos) })),
     ];
     let selected;
-    const select = selection => {
+    const select = (selection, ids = [selection]) => {
       selected = editable.find(({ id }) => selection === id);
-      editable.forEach(item => item.node.classList.toggle('dash-card-selected', item === selected));
+      copies.select(ids);
+      editable.forEach(item => item.node.classList.toggle('dash-card-selected', ids.includes(item.id)));
     };
-    window.WakkuDashboard = { apply: applyGridCfg, select, defaultText: id => defaultText.get(elements.find(el => el.id === id)?.node) };
-    const clamp = value => Math.max(-50, Math.min(150, Math.round(value * 100) / 100));
+    window.WakkuDashboard = { apply: applyGridCfg, select,
+      previewPosition: (id, pos) => {
+        if (copies.position(id, pos)) return;
+        const target = editable.find(item => item.id === id);
+        if (target) target.place(target.node, pos);
+      },
+      measureElement: id => {
+        const node = elements.find(item => item.id === id)?.node;
+        return node ? loose.measure(node) : copies.measure(id);
+      },
+      defaultText: id => copies.defaultText(id) ?? defaultText.get(elements.find(el => el.id === id)?.node) };
+    const round = value => Math.round(value * 100) / 100;
+    const isLocked = id => {
+      if (!id.startsWith('dash-el-')) return gridCfg[id.slice(5)]?.locked;
+      const key = id.slice(8), specs = window.WakkuDashboardElements;
+      for (let parent = key; parent; parent = specs[parent]?.parentElement) {
+        if (gridCfg.elements?.[parent]?.locked) return true;
+        if (gridCfg.elements?.[parent]?.detached) return false;
+      }
+      return gridCfg[specs[key]?.card]?.locked;
+    };
     addEventListener('keydown', e => {
       if (!selected || !editor || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
       const shift = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }[e.key];
       if (!shift) return;
+      if (isLocked(selected.id)) return;
       e.preventDefault();
       const [axis, sign] = shift, view = gridView(), id = selected.id;
       const position = selected.position(view) || defaultPos;
-      editor.onMove(id, view, { ...position, [axis]: clamp(position[axis] + sign * (e.shiftKey ? 2 : .5)) });
+      editor.onMove(id, view, { ...position, [axis]: round(position[axis] + sign * (e.shiftKey ? 2 : .5)) });
     });
     for (const { card } of GRID_ITEMS) {
-      card.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); }, true);
+      card.addEventListener('click', e => {
+        if (window.WakkuStudioClickAllowed && e.target.closest('a[href]')) return;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
     }
     for (const { id, node, position, place } of editable) {
       node.addEventListener('pointerdown', e => {
         if (!editor || e.button !== 0) return;
         e.stopPropagation();
-        editor.onSelect(id);
+        if (!e.shiftKey && !isLocked(id) && window.WakkuStudioDragSelection?.(e, id, node)) {
+          e.preventDefault();
+          return;
+        }
+        editor.onSelect(id, e.shiftKey);
         // 메뉴 링크는 끌기용 포인터 고정을 하지 않아야 클릭이 링크에 닿아 그 화면으로 이동해요.
-        if (e.pointerType === 'touch' || e.target.closest('#dash-nav-list a')) return;
+        if (e.shiftKey || isLocked(id) || e.pointerType === 'touch' || e.target.closest('#dash-nav-list a')) return;
         e.preventDefault();
         const view = gridView(), start = position(view) || defaultPos;
-        const width = Math.max(1, node.offsetWidth), height = Math.max(1, node.offsetHeight);
+        const bounds = loose.has(node) ? loose.bounds() : node;
+        const width = Math.max(1, bounds.offsetWidth), height = Math.max(1, bounds.offsetHeight);
+        const snap = window.WakkuStudioGridSnap?.(node);
         let next = start;
         const move = evt => {
-          if (Math.hypot(evt.clientX - e.clientX, evt.clientY - e.clientY) < 2 && next === start) return;
-          next = { ...start, x: clamp(start.x + (evt.clientX - e.clientX) / width * 100), y: clamp(start.y + (evt.clientY - e.clientY) / height * 100) };
+          const delta = [evt.clientX - e.clientX, evt.clientY - e.clientY];
+          if (Math.hypot(...delta) < 2 && next === start) return;
+          const [dx, dy] = snap ? snap(...delta) : delta;
+          next = { ...start, x: round(start.x + dx / width * 100), y: round(start.y + dy / height * 100) };
           place(node, next);
         };
         const end = evt => {
           node.removeEventListener('pointermove', move);
           node.removeEventListener('lostpointercapture', end);
           node.removeEventListener('pointerup', end);
-          if (evt.type === 'pointerup' && next !== start) editor.onMove(id, view, next);
-          else place(node, start);
+          if (evt.type === 'pointerup' && next !== start) {
+            if (id.startsWith('dash-el-') && editor.onDetach && loose.outsideCard(node, evt.clientX, evt.clientY)) {
+              editor.onDetach(id, view, loose.measure(node));
+            } else editor.onMove(id, view, next);
+          } else place(node, start);
         };
         node.setPointerCapture(e.pointerId);
         node.addEventListener('pointermove', move);
@@ -385,18 +492,8 @@
   }
   // 오늘 일정: 첫 번째 캘린더에서 읽어 날짜 카드에 보여줘요. 관리자가 문구를 직접 정했으면 그 문구가 우선이에요.
   async function renderToday(boards) {
-    const board = boards.find(b => b.type === 'calendar');
-    if (!board) return;
-    const now = new Date(), pad = n => String(n).padStart(2, '0');
-    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    const data = await api(`calendar&calendar=${encodeURIComponent(board.slug)}&month=${today.slice(0, 7)}`);
-    const rows = data.occurrences.filter(o => o.date === today && !o.cancelled).map(o => data.events.find(e => e.id === o.id)).filter(Boolean);
-    if (!rows.length) return;
-    const [first] = rows;
-    $('dash-events').dataset.defaultTitle = (first.all_day ? '' : first.start_time.slice(0, 5) + ' ') + first.title
-      + (rows.length > 1 ? ` 외 ${rows.length - 1}건` : '');
+    todayEvents = (await window.WakkuTodayEvents.load(boards)).rows;
     applyGridCfg(gridCfg);
-    if (!gridCfg.date?.title) setText($('dash-events'), $('dash-events').dataset.defaultTitle);   // 그리드 설정이 없는 기본 화면
   }
 
   // Banner dialog open/close

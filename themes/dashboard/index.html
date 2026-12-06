@@ -11,8 +11,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/dashboard.css">
-<link rel="stylesheet" href="dashboard.css?v=1.0.4">
-<link rel="stylesheet" href="../custom/custom.css?v=1.0.4">
+<link rel="stylesheet" href="dashboard.css?v=c2f958cd">
+<link rel="stylesheet" href="../custom/custom.css?v=e373777c">
+<link rel="stylesheet" href="../../assets/board-components.css">
+<link rel="stylesheet" href="../../assets/banner-panel.css">
 <link rel="stylesheet" href="../../skins/content.css">
 </head>
 <body class="dash-home">
@@ -48,6 +50,7 @@
       <!-- 2: Now Playing -->
       <div class="item two" data-card="music">
         <p class="card-kicker" data-title-for="music">NOW PLAYING</p>
+        <div class="preset-track-art"><img id="dash-m-cover" alt="" hidden></div>
         <div class="music-info">
           <div class="progress-row">
             <span class="time--current" id="dash-m-cur">0:00</span>
@@ -108,10 +111,10 @@
   <p><span id="dash-footer-title">WAKKU HOME</span> · DASHBOARD THEME</p>
 </footer>
 
-<dialog id="banner-panel" class="home-dialog dash-dialog" aria-labelledby="banner-title">
+<dialog id="banner-panel" class="home-dialog dash-dialog banner-modal paper" aria-labelledby="banner-title">
   <div class="dialog-head">
     <h2 id="banner-title">BANNER <span>파도타기</span></h2>
-    <button type="button" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button>
+    <button type="button" class="btn sm" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button>
   </div>
   <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
   <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
@@ -125,10 +128,17 @@
   </form>
   <p id="banner-status" role="status"></p>
 </dialog>
+<dialog id="intro-panel" class="home-dialog dash-dialog intro-popup paper" aria-labelledby="dash-popup-intro-title">
+  <div class="dialog-head"><h2 id="dash-popup-intro-title">소개</h2><button type="button" class="btn sm" data-intro-close>닫기 <span aria-hidden="true">×</span></button></div>
+  <iframe title="소개글"></iframe>
+</dialog>
 
 <script src="../../assets/site.js"></script>
-<script src="elements.js?v=1.0.4"></script>
-<script src="dashboard.js?v=1.0.4"></script>
-<script src="../custom/render.js?v=1.0.4"></script>
+<script src="elements.js?v=5895eef6"></script>
+<script src="../../assets/banners.js"></script>
+<script src="../../assets/today-events.js?v=1"></script>
+<script src="../../assets/preset-placement.js?v=6"></script>
+<script src="dashboard.js?v=fa8b3f40"></script>
+<script src="../custom/render.js?v=51c7b5e6"></script>
 </body>
 </html>

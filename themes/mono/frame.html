@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../board/board.css">
 <link rel="stylesheet" href="../custom/custom.css">
 <link rel="stylesheet" href="frame-home.css">
+<link rel="stylesheet" href="../../assets/banner-panel.css">
 </head>
 <body class="frame-home">
 <header class="nav"><a class="logo" href="../../">WAKKU</a><nav><a href="../../">HOME</a></nav></header>
@@ -30,13 +31,14 @@
       <h1 class="home-name" id="home-name">WAKKU HOME</h1>
       <p class="fd fd-k fd-en" id="kv-en">Lorem ipsum dolor sit amet</p>
       <p class="lead">나만의 홈페이지에 오신 것을 환영해요.</p>
-      <a class="go" href="intro.html">소개 읽기</a>
+      <a class="go" id="frame-intro-open" href="intro.html">소개 읽기</a>
     </div>
   </section>
 
   <section class="w w-music" data-card="music">
     <h2 class="w-title">음악</h2>
     <div class="w-body">
+      <div class="preset-track-art"><img id="m-cover" alt="" hidden></div>
       <p class="song" id="m-title">재생할 곡이 없어요</p>
       <p class="artist" id="m-artist"></p>
       <div class="ctl" role="group" aria-label="음악 제어">
@@ -56,7 +58,7 @@
     <h2 class="w-title">오늘</h2>
     <div class="w-body">
       <p id="today-month"></p>
-      <p class="today-day" id="today-day"></p>
+      <p class="today-day" id="today-day"><span id="today-day-month"></span><span id="today-day-number"></span><span id="today-day-weekday"></span></p>
       <p id="today-week"></p>
       <ul class="today-events" id="today-events"></ul>
     </div>
@@ -77,25 +79,31 @@
     <p class="fd fd-k fd-presents" id="kv-presents">PRESENTS — 머리말을 적어 주세요</p>
     <div class="fd fd-k fd-copywrap"><p class="fd-copy" id="kv-copy">여기에 캐치프레이즈를 적어 주세요</p><p class="fd-copysub" id="kv-sub">세로 부제를 적어 주세요</p></div>
     <p class="fd fd-j fd-issue" id="mag-issue">NO.00 · 호수와 계절을 적어 주세요</p>
-    <div class="fd fd-o fd-plaque"><p id="obi-title">WAKKU HOME</p><p id="obi-author">지은이 이름을 적어 주세요</p><p class="fd-vol" id="obi-vol">1</p></div>
+    <div class="fd fd-o fd-plaque"><p id="obi-title">WAKKU HOME</p><p id="obi-author">지은이 이름을 적어 주세요</p><div class="fd-vol shape-group" id="obi-vol-group" data-group-shape="circle"><span id="obi-vol">1</span><span id="obi-vol-unit">권</span></div></div>
     <p class="fd fd-s fd-badge" id="hud-badge">ARCHIVE // 2026</p>
     <div class="fd fd-s fd-ticker" aria-hidden="true"><p id="hud-ticker">흐르는 소식 문구를 적어 주세요 ✦ Lorem ipsum dolor sit amet ✦</p></div>
   </div>
   <div id="ct-stage" class="ct-stage ct-dashboard-overlay"></div>
 </main>
 
-<dialog id="banner-panel" class="home-dialog" aria-labelledby="banner-title">
-  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="go" id="banner-close">닫기</button></div>
+<dialog id="banner-panel" class="home-dialog banner-modal paper" aria-labelledby="banner-title">
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn sm" id="banner-close">닫기</button></div>
   <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
   <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
   <div id="banner-list" class="banner-list"></div>
-  <form id="banner-form" hidden><a class="go" href="../../admin/#home">배너 관리</a></form>
+  <form id="banner-form" hidden><a class="btn sm" href="../../admin/#home">배너 관리</a></form>
   <p id="banner-status" role="status"></p>
+</dialog>
+<dialog id="intro-panel" class="home-dialog frame-intro-dialog paper" aria-labelledby="frame-intro-title">
+  <div class="dialog-head"><h2 id="frame-intro-title">소개</h2><button type="button" class="btn" id="frame-intro-close">닫기 <span aria-hidden="true">×</span></button></div>
+  <iframe id="frame-intro-content" title="소개글"></iframe>
 </dialog>
 
 <script src="../../assets/banners.js"></script>
+<script src="../../assets/today-events.js"></script>
 <script src="../../assets/site.js"></script>
 <script src="frame-elements.js"></script>
+<script src="../../assets/preset-placement.js"></script>
 <script src="frame-edit.js"></script>
 <script src="frame-home.js"></script>
 <script src="../custom/render.js"></script>

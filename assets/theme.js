@@ -3,7 +3,7 @@
 // 행성·별 같은 C 테마 요소(bg.module)가 없는 테마면 우주 캔버스(#sky)를 숨겨요. 레이어 배치는 themes/custom/render.js가 맡아요.
 (() => {
   const SRC = document.currentScript?.src || '';   // 이 파일 주소(+?v=버전): 배경 효과 스크립트를 같은 위치·버전으로 불러와요
-  let styleEl, bgEl, light = false, fxMod = '';
+  let styleEl, bgEl, gridEl, light = false, fxMod = '';
   // 심해 배경 효과: 모든 페이지에서 불러오고, 값이 바뀌면 교체해요. (우주는 각 페이지의 #sky + bg.js가 그려요)
   let activeScript;
   function bgModule(m) {
@@ -69,15 +69,15 @@
     rule('.ly-banner', trigger);
     rule('#banner-open.banner-trigger', presets[p.bannerStyle] ? [...trigger, 'padding:10px 16px', 'font-size:18px'] : trigger);
     if (p.bannerStyle === 'card' && !p.bannerInk) rule('#banner-panel', ['--ink:var(--pnk,#111)', '--home-muted:var(--pnk,#111)']);
-    const defaultBannerGrid = (p.bannerColumns || 1) === 1 && (p.bannerGap ?? 12) === 12;
-    if ((!dashboardDefaults || !defaultBannerGrid) && (p.bannerColumns || p.bannerGap !== undefined)) {
-      rule('#banner-panel .banner-list', [`grid-template-columns:repeat(${p.bannerColumns || 1},minmax(0,1fr))`, `gap:${p.bannerGap ?? 12}px`]);
-    }
+    // 옛 저장본의 1열은 당시 기본값이므로 자동 배치를 쓰고, 새로 지정한 1열만 유지해요.
+    const columns = p.bannerColumns > 1 || p.bannerColumnsFixed ? p.bannerColumns : 0;
+    if (columns) rule('#banner-panel .banner-list', [`grid-template-columns:repeat(${columns},minmax(0,1fr))`]);
+    if (p.bannerGap !== undefined) rule('#banner-panel .banner-list', [`gap:${p.bannerGap}px`]);
     const images = [];
     if (p.bannerRadius) images.push(`border-radius:${p.bannerRadius}px`);
     if (p.bannerImageHeight) images.push(`height:${p.bannerImageHeight}px`, `object-fit:${p.bannerFit || 'contain'}`);
     rule('#banner-panel .banner-entry img,#banner-panel .own-banner img', images);
-    if (p.bannerColumns > 1) r.push('@media(max-width:480px){#banner-panel .banner-list{grid-template-columns:1fr}}');
+    if (columns === 3) r.push('@media(max-width:480px){#banner-panel .banner-list{grid-template-columns:repeat(2,minmax(0,1fr))}}');
     if (bannerOnly) return r.join(' ');
     if (dashboardDefaults && !p.scrollStyle) return r.join(' ') + (p.css ? ' ' + p.css : '');
     rule(':root', [`--ruler-space:${p.scrollStyle === 'grid' ? 34 : 0}px`]);
@@ -120,6 +120,7 @@
   function menuCss(c) {
     const valid = value => /^#[0-9a-f]{6}$/i.test(value || '');
     let css = '';
+    if (c.logoHeight > 0) css += `html.mono.f-mag[data-nav] .nav>.logo{height:${c.logoHeight}px;display:flex;align-items:center;justify-content:center}@media(max-width:740px){html.mono.f-mag[data-nav] .nav>.logo{justify-content:flex-start}}`;
     if (valid(c.navInk)) {
       css += `.nav,.cmd-panel{--ink:${c.navInk};--dim:${c.navInk}}`;
       css += `.nav :is(.logo,nav a,.nav-group-btn,.nav-fab,.site-account>a,.site-account>button),.cmd-panel :is(a,input){color:${c.navInk}!important;-webkit-text-fill-color:currentColor;text-shadow:none!important}`;
@@ -151,7 +152,7 @@
     document.documentElement.classList?.toggle('custom-scroll', !!t?.page?.scrollStyle);
     document.documentElement.classList?.toggle('dash-framed', dashboard?.subLayout === 'frame');
     document.documentElement.style.setProperty('--dash-side-w', dashboard?.side ? dashboard.side + 'px' : '');
-    if (!t) { styleEl.textContent = ''; light = false; bgModule(''); return; }
+    if (!t) { styleEl.textContent = ''; gridEl?.remove(); gridEl = null; light = false; bgModule(''); return; }
     const b = t.bg || {}, c = t.colors || {};
     light = lum(b.color) > .6 && !b.image && !b.module;   // 밝은 배경이면 빛을 더하는(lighter) 효과 대신 색을 입히는(multiply) 방식으로 그려요
     // 색 토큰(진한·연한 변형 포함)은 site.js의 계산을 그대로 써요.
@@ -169,7 +170,19 @@
     css += 'body,html.dashboard.dashboard body{background:transparent}';
     // 격자(.grid)는 배경 설정의 "격자" 옵션이에요. 우주 효과가 아니면 켠 테마에서만 보여요.
     const gridOn = b.grid ?? ['c-sky', 'c-orbit'].includes(b.module);
-    css += gridOn ? `.grid{opacity:${(b.gridOp ?? 100) / 100}}html.mono .grid,html.dashboard .grid{display:block!important}` : '.grid{display:none!important}';
+    if (!gridOn) {
+      gridEl?.remove(); gridEl = null;
+      css += '.grid{display:none!important}';
+    } else {
+      if (!document.querySelector('.grid')) {
+        // 틀·대시보드 홈에는 기본 격자 요소가 없어요.
+        gridEl = Object.assign(document.createElement('div'), { className: 'grid', ariaHidden: 'true' });
+        document.body.prepend(gridEl);
+      }
+      // 틀의 --line은 카드 구분선에 맞춰져 있으므로 격자는 바깥 배경색을 기준으로 그려요.
+      const line = t.frame ? `;--line:${lum(b.color) > .35 ? '#0000002e' : '#ffffff2e'}` : '';
+      css += `.grid{opacity:${(b.gridOp ?? 100) / 100}${line}}html.mono .grid,html.dashboard .grid{display:block!important}`;
+    }
     // 보조 글자(--dim)·구분선(--line)은 어두운 배경용 고정값이라, 글자색을 정했으면 그 색과 배경색에서 계산해요 (밝은 테마에서도 같은 느낌).
     if (c.ink) css += `:root${t.frame ? ':root:root' : ''}{--dim:color-mix(in srgb,${c.ink} 58%,${paper || '#05060f'});--line:color-mix(in srgb,${c.ink} 14%,transparent)}`;
     if (t.frame) {
