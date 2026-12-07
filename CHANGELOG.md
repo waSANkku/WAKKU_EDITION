@@ -13,6 +13,20 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.1.0 — 2026-12-07
+
+1.0.8 위에 올리는 업데이트예요. DB 구조·`.htaccess` 변경 없음.
+
+- **프리셋 8종**(MAG COVER·OBI·HUD·KEY VISUAL·GRID·DESKTOP·NEWSPAPER·DASHBOARD)을 1안(기본 화면 그대로)과 2안(모던 재구성) 두 가지로 불러와 요소 단위로 편집해요.
+- **모듈형 홈**: 요소를 그룹으로 묶고 가로·세로·격자로 자동 배치해요. 앵커, 모바일 따로 배치, 데스크톱 창 그룹 제목을 쓸 수 있어요.
+- **위젯 확장**: 날짜 위젯, 사이트 메뉴 위젯, 음악 위젯(가로 바·가로 앨범·커버 비율), 장식 도형, 최근 글 스타일을 더했어요. 인트로 팝업도 모듈형 홈에서 똑같이 동작해요.
+- **요소 편집 패널**을 기본·스타일·배치 탭으로 정리하고, 그룹 안 요소는 그룹 크기 기준 %로 배치해요.
+- 모듈형 홈에서 틀(KV·MAG·OBI)의 장식이 겹쳐 보이던 문제를 고쳤어요.
+- 테마 저장 때 비어 있는 값을 읽다가 서버 로그에 경고가 남던 문제를 고쳤어요.
+- 영화 티켓 스킨은 버그 수정판(1.0.1)을 [스킨 저장소](https://github.com/waSANkku/WAKKU_EDITION-skins/releases)에서 따로 받아요.
+
+바뀐 파일: `admin/theme-ui.js`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `api/theme.php`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/site.js`, `index.php`, `page.php`, `themes/custom/custom.css`, `themes/custom/index.html`, `themes/custom/render.js`, 새 파일 `admin/theme-presets.js`
+
 ## 1.0.8 — 2026-12-06
 
 - PC 미리보기가 브라우저 창 크기를 따라가도록 조정했어요. 모바일 미리보기는 별도로 선택할 수 있어요.

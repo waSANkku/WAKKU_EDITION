@@ -2,7 +2,7 @@
   "label": "영화 티켓",
   "type": "board",
   "global": "NHMovie",
-  "version": "6",
+  "version": "7",
   "write_label": "+ 영화 등록",
   "manage_on_board": true,
   "api_keys": {

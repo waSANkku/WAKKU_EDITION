@@ -253,7 +253,7 @@ function bgFocus(b) {
   };
   return box;
 }
-// ---- 그룹: 모양 프리셋 · 설정 · 소속 · 정렬 ----
+// ---- 그룹: 모양 프리셋 · 박스 모델 · 레이아웃 · 소속 · 정렬 ----
 const GP = {   // rot = 그룹 회전°. 나머지는 그룹 필드를 그대로 덮어써요 (크기·위치는 그대로)
   '유리': { gs: 'glass', gc: '#ffffff', gc2: '', ga: 14, rad: 24, bw: 1, bc: '#ffffff', shd: 0, blur: 16, rot: 0 },
   '폴라로이드': { gs: 'polaroid', gc: '#fafafa', gc2: '', ga: 100, rad: 2, bw: 0, shd: 0, blur: 0, ar: 120, rot: -3 },
@@ -263,14 +263,177 @@ const GP = {   // rot = 그룹 회전°. 나머지는 그룹 필드를 그대로
   '레트로 창': { gs: 'window', gc: '#101428', gc2: '', ga: 90, rad: 0, bw: 0, shd: 0, blur: 0, rot: 0 },
   '라운드 카드': { gs: '', gc: '#ffffff', gc2: '', ga: 92, rad: 40, bw: 0, shd: 50, shc: '#000000', blur: 0, rot: 0 },
   '그라데이션 알약': { gs: '', gc: '#ff5d8f', gc2: '#5aa9ff', gang: 100, ga: 100, rad: 300, bw: 0, shd: 30, shc: '#000000', blur: 0, ar: 22, rot: 0 },
-  '초기화': { gs: '', gc: '', gc2: '', ga: 100, rad: 0, bw: 0, shd: 0, blur: 0, gimg: '', rot: 0 },
+  '하단 띠지': { gs: '', layout: 'grid', cols: 2, colTemplate: '1fr 1fr', hMode: 'auto', anchor: 'bottom-full', gc: 'token:paper', gc2: '', ga: 100, bsides: [3, 0, 0, 0], bc: 'token:fa', pad: [14, 24, 16, 24], rad: 0, bw: 0, shd: 0, blur: 0, mStack: true, rot: 0 },
+  '초기화': { gs: '', gc: '', gc2: '', ga: 100, rad: 0, bw: 0, bsides: null, pad: [0, 0, 0, 0], shd: 0, shx: 0, shy: 0, blur: 0, gimg: '', clip: '', rot: 0 },
 };
+const COLOR_TOKEN_LABELS = { 'token:pt': '포인트', 'token:pt2': '보조', 'token:fa': '강조', 'token:paper': '지면', 'token:pbg': '카드배경', 'token:pnk': '카드글자', 'token:ink': '글자', 'token:line': '구분선' };
+function tokenChips(get, set, includeEmpty = true, after) {
+  const chips = [['token:pt', '포인트'], ['token:pt2', '보조'], ['token:fa', '강조'], ['token:paper', '지면'], ['token:ink', '글자']];
+  if (includeEmpty) chips.push(['', '없음']);
+  const box = el('div', { className: 'tm-token-chips' });
+  const sync = () => {
+    const cur = get() || '';
+    [...box.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tok === cur)));
+  };
+  for (const [tok, label] of chips) {
+    const b = btn(label, () => { set(tok); sync(); push(); after?.(); });
+    b.dataset.tok = tok;
+    box.append(b);
+  }
+  sync();
+  return box;
+}
+function quadInputs(values, onChange, max = 200) {
+  const cur = [0, 1, 2, 3].map(i => Number(values[i]) || 0);
+  const box = el('div', { className: 'tm-quad' });
+  ['위', '오른쪽', '아래', '왼쪽'].forEach((label, i) => {
+    const inp = el('input', { type: 'number', min: 0, max, step: 1, value: cur[i], ariaLabel: label });
+    const apply = commit => {
+      if (inp.value === '') {
+        if (!commit) return;
+        cur[i] = 0; inp.value = 0;
+      } else if (Number.isFinite(inp.valueAsNumber)) {
+        cur[i] = Math.max(0, Math.min(max, Math.round(inp.valueAsNumber)));
+        if (commit) inp.value = cur[i];
+      } else {
+        if (commit) inp.value = cur[i];
+        return;
+      }
+      onChange([...cur]);
+    };
+    inp.oninput = () => apply(false);
+    inp.onchange = () => apply(true);
+    inp.onblur = () => apply(true);
+    box.append(el('label', {}, label, inp));
+  });
+  return box;
+}
+function styleFolds(L) {
+  const isGroup = L.type === 'group';
+  const pad = Array.isArray(L.pad) && L.pad.length === 4 ? L.pad : [0, 0, 0, 0];
+  const padDiff = new Set(pad).size > 1;
+  const padWrap = el('div', { style: 'display:grid;gap:6px' });
+  const renderPad = perSide => {
+    const curPad = Array.isArray(L.pad) && L.pad.length === 4 ? [...L.pad] : [0, 0, 0, 0];
+    padWrap.replaceChildren();
+    padWrap.append(check('방향별 여백 조절', () => perSide, v => renderPad(v)));
+    if (perSide) {
+      padWrap.append(quadInputs(curPad, next => { L.pad = next; push(); }, 200));
+    } else {
+      padWrap.append(row('안쪽 여백', ...sizeRange(() => curPad[0], v => { L.pad = [v, v, v, v]; }, 0, 200, '안쪽 여백')));
+    }
+  };
+  renderPad(padDiff);
+
+  const gradExtra = el('div', { style: 'display:grid;gap:8px', hidden: !L.gc2 },
+    row('그라데이션 각도', ...range(() => L.gang ?? 135, v => { L.gang = v; }, 0, 360, 5, x => x + '°')));
+  const fitExtra = el('div', { style: 'display:grid;gap:8px', hidden: !L.gimg },
+    row('이미지 맞춤', pick([['cover', '꽉 채우기'], ['contain', '전체 보이기']], () => L.gfit || 'cover', v => { L.gfit = v; })));
+
+  const bgControls = isGroup ? [
+    row('배경색', ...alphaColor(() => withAlpha(L.gc, L.ga ?? 100), x => { L.gc2 = withAlpha(L.gc2, L.ga ?? 100); L.gc = x; L.ga = 100; }, '#ffffff')),
+    tokenChips(() => L.gc || '', v => { L.gc = v; L.ga = 100; }, true, () => UI.props()),
+    row('그라데이션 끝', ...alphaColor(() => withAlpha(L.gc2, L.ga ?? 100), x => {
+      L.gc = withAlpha(L.gc, L.ga ?? 100); L.gc2 = x; L.ga = 100; gradExtra.hidden = !x;
+    }, '#5aa9ff')),
+    gradExtra,
+    row('배경 이미지', el('div', { className: 'tm-row2' }, btn(L.gimg ? '이미지 바꾸기' : '이미지 올리기', () => chooseStudioImage({ group: L.id })),
+      ...(L.gimg ? [btn('이미지 빼기', () => { L.gimg = ''; push(); UI.props(); }, 'danger')] : []))),
+    fitExtra,
+  ] : [
+    row('배경색', ...alphaColor(() => L.bgc || '', v => { L.bgc = v; L.bga = 100; }, '#ffffff')),
+    tokenChips(() => L.bgc || '', v => { L.bgc = v; L.bga = 100; }, true, () => UI.props()),
+  ];
+
+  const hasSides = Array.isArray(L.bsides) && L.bsides.length === 4;
+  const hasBorder = () => (L.bw || 0) > 0 || (Array.isArray(L.bsides) && L.bsides.some(n => n > 0));
+  const borderExtra = el('div', { style: 'display:grid;gap:8px', hidden: !hasBorder() },
+    row('테두리 선', pick([['solid', '실선'], ['dashed', '점선'], ['dotted', '도트'], ['double', '이중선']], () => L.bstyle || 'solid', v => { L.bstyle = v; })),
+    row('테두리 색', ...color(() => L.bc || '', v => { L.bc = v; }, '#ffffff', '없음')),
+    tokenChips(() => L.bc || '', v => { L.bc = v; }, true, () => UI.props()));
+  const borderWrap = el('div', { style: 'display:grid;gap:6px' });
+  const renderBorder = perSide => {
+    borderWrap.replaceChildren();
+    borderWrap.append(check('방향별 테두리 조절', () => perSide, v => {
+      if (v && !Array.isArray(L.bsides)) { const w = L.bw || 0; L.bsides = [w, w, w, w]; }
+      else if (!v && Array.isArray(L.bsides)) { L.bw = Math.max(...L.bsides); L.bsides = null; }
+      borderExtra.hidden = !hasBorder();
+      push(); renderBorder(v);
+    }));
+    if (perSide) {
+      const sides = Array.isArray(L.bsides) ? L.bsides : [L.bw || 0, L.bw || 0, L.bw || 0, L.bw || 0];
+      borderWrap.append(quadInputs(sides, next => { L.bsides = next; L.bw = Math.max(...next); borderExtra.hidden = !hasBorder(); push(); }, 30));
+    } else {
+      borderWrap.append(row('테두리 굵기', ...range(() => L.bw || 0, v => { L.bw = v; L.bsides = null; borderExtra.hidden = !hasBorder(); }, 0, 30, 1, x => x + 'px')));
+    }
+  };
+  renderBorder(hasSides);
+
+  const hasShadow = () => !!(L.shd || L.shx || L.shy);
+  const shadowExtra = el('div', { style: 'display:grid;gap:8px', hidden: !hasShadow() },
+    row('그림자 가로', ...range(() => L.shx || 0, v => { L.shx = v; shadowExtra.hidden = !hasShadow(); }, -40, 40, 1, x => x + 'px')),
+    row('그림자 세로', ...range(() => L.shy || 0, v => { L.shy = v; shadowExtra.hidden = !hasShadow(); }, -40, 40, 1, x => x + 'px')),
+    row('그림자 색', ...color(() => L.shc || '', v => { L.shc = v; }, '#000000', '검정')),
+    tokenChips(() => L.shc || '', v => { L.shc = v; }, true, () => UI.props()));
+
+  const clips = [['', '기본 (사각형)'], ['cut-tr', '우상단 사선 컷'], ['cut-tl', '좌상단 사선 컷'], ['cut-br', '우하단 사선 컷'], ['cut-bl', '좌하단 사선 컷'], ['chamfer', '팔각 모서리 컷'], ['skew-r', '사선 리본 (우)'], ['skew-l', '사선 리본 (좌)']];
+  const hasAnim = (L.anim && L.anim !== 'none');
+
+  return [
+    fold('배경 · 여백', true,
+      padWrap,
+      ...bgControls,
+      row('유리 흐림', ...range(() => L.blur || 0, v => { L.blur = v; }, 0, 40, 1, x => x ? x + 'px' : '없음'))),
+    fold('테두리 · 모서리', hasBorder() || (L.rad || 0) > 0,
+      borderWrap,
+      borderExtra,
+      row('모서리 둥글기', ...range(() => L.rad || 0, v => { L.rad = v; }, 0, 300, 1, x => x + 'px'))),
+    fold('그림자 · 모양 · 움직임', hasShadow() || !!L.clip || hasAnim || !!L.depth,
+      row('그림자 번짐', ...range(() => L.shd || 0, v => { L.shd = v; shadowExtra.hidden = !hasShadow(); }, 0, 100, 1)),
+      shadowExtra,
+      row('모양 컷 · 기울기', pick(clips, () => L.clip || '', v => { L.clip = v; }, () => UI.props())),
+      ...(['cut-tr', 'cut-tl', 'cut-br', 'cut-bl', 'chamfer'].includes(L.clip)
+        ? [row('컷 크기', ...range(() => L.clipSize ?? 18, v => { L.clipSize = v; }, 4, 80, 1, x => x + 'px'))] : []),
+      ...(isGroup ? [groupPresetRow(L)] : []),
+      row('움직임', pick(ANIMS, () => L.anim, v => { L.anim = v; }, () => UI.props())),
+      ...(hasAnim ? [
+        row('세기', ...range(() => L.amp, v => { L.amp = v; }, 0, 100)),
+        row('속도', ...range(() => L.speed, v => { L.speed = v; }, 10, 300, 5, x => x + '%')),
+      ] : []),
+      row('깊이감', ...range(() => L.depth, v => { L.depth = v; }, -100, 100, 5)),
+      row('투명도', ...range(() => L.opacity, v => { L.opacity = v; }, 0, 100, 1, x => x + '%'))),
+  ];
+}
 const descendants = id => { const out = new Set(); for (let n = -1; n !== out.size;) { n = out.size; S.draft.layers.forEach(x => { if (x.parent === id || out.has(x.parent)) out.add(x.id); }); } return out; };
-function setLayerParent(layer, parent) {
+function setLayerParent(layer, parent, offsetIdx = 0) {
   layer.parent = parent;
-  const pos = parent ? { x: 10, y: 10 } : { x: 20, y: 20 };
+  if (parent) layer.anchor = '';
+  const pos = parent ? { x: 8 + (offsetIdx % 6) * 4, y: 8 + (offsetIdx % 6) * 10 } : { x: 18 + (offsetIdx % 6) * 3, y: 18 + (offsetIdx % 6) * 6 };
   layer.d = { ...layer.d, ...pos };
   if (layer.m) layer.m = { ...layer.m, ...pos };
+}
+function canReparentLayers(sources, targetParentId) {
+  if (!sources?.length || !S.draft?.layers) return false;
+  const layers = S.draft.layers;
+  const blocked = new Set();
+  for (const s of sources) {
+    if (!s || isLayerLocked(s)) return false;
+    blocked.add(s.id);
+    descendants(s.id).forEach(id => blocked.add(id));
+  }
+  if (targetParentId && blocked.has(targetParentId)) return false;
+  let parentDepth = 0;
+  for (let p = targetParentId; p && parentDepth < 10;) {
+    const par = layers.find(x => x.id === p);
+    if (!par) return false;
+    parentDepth++; p = par.parent || '';
+  }
+  const subtreeDepth = id => {
+    const kids = layers.filter(x => x.parent === id);
+    return kids.length ? Math.max(...kids.map(k => 1 + subtreeDepth(k.id))) : 0;
+  };
+  const maxSub = Math.max(...sources.map(s => subtreeDepth(s.id)));
+  return parentDepth + maxSub <= 4;
 }
 function parentRow(L) {   // 소속 그룹 바꾸기 (자기 자신·자기 안의 그룹은 못 고르게)
   const bad = descendants(L.id), groups = S.draft.layers.filter(g => g.type === 'group' && g.id !== L.id && !bad.has(g.id));
@@ -299,7 +462,9 @@ function alignRow(L, v) {   // 부모(그룹 또는 화면) 안에서 가로·�
     L[v] = q; if (v === 'm') L.mobileIndependent = true; push(); UI.props();
   };
   const b = (t, title, axis, mode) => { const x = btn(t, () => go(axis, mode)); x.title = title; return x; };
-  return el('div', {}, row('정렬', el('span', { className: 'tm-row2' }, b('⇤', '왼쪽', 'x', 's'), b('↔', '가로 가운데', 'x', 'c'), b('⇥', '오른쪽', 'x', 'e'),
+  return el('div', {}, row('정렬', el('div', { className: 'tm-align-bar' },
+    b('⇤', '왼쪽', 'x', 's'), b('↔', '가로 가운데', 'x', 'c'), b('⇥', '오른쪽', 'x', 'e'),
+    el('i', { className: 'tm-align-sep', ariaHidden: 'true' }),
     b('⤒', '위쪽', 'y', 's'), b('↕', '세로 가운데', 'y', 'c'), b('⤓', '아래쪽', 'y', 'e'))),
     hint(L.parent ? '소속 그룹 안에서 정렬해요.' : '화면 안에서 정렬해요.'));
 }
@@ -313,13 +478,10 @@ function distribute(G, axis, v) {   // 그룹 안 요소를 같은 간격으로 
   push(); UI.props();
 }
 const groupShapeRow = (get, set) => row('도형', pick([['', '기본'], ['circle', '원형'], ['square', '사각형']], get, set));
-function groupProps(G) {
-  const v = S.view, set = k => val => { G[k] = val; };
-  const locked = isLayerLocked(G);
-  const mobileRatio = v === 'm' && S.draft.layout === 'dashboard';
-  const setRatio = mobileRatio ? ar => {
-    G.m = { ...layerPos(G, 'm'), ar }; G.mobileIndependent = true;
-  } : set('ar');
+function groupPresetRow(G) {
+  const v = S.view, locked = isLayerLocked(G);
+  const mobileRatio = v === 'm' && S.draft.layout === 'dashboard' && S.draft.homeMode !== 'layers';
+  const setRatio = mobileRatio ? ar => { G.m = { ...layerPos(G, 'm'), ar }; G.mobileIndependent = true; } : val => { G.ar = val; };
   const chips = el('div', { className: 'tm-row2' }, ...Object.entries(GP).map(([n, P]) => btn(n, () => {
     const { ar, rot, ...f } = P; Object.assign(G, f);
     if (ar !== undefined && !locked) setRatio(ar);
@@ -329,31 +491,50 @@ function groupProps(G) {
     }
     push(); UI.props();
   })));
-  const img = el('div', { className: 'tm-row2' }, btn(G.gimg ? '이미지 바꾸기' : '이미지 올리기', () => chooseStudioImage({ group: G.id })),
-    ...(G.gimg ? [btn('이미지 빼기', () => { G.gimg = ''; push(); UI.props(); }, 'danger')] : []));
+  return el('div', { style: 'display:grid;gap:6px' }, row('빠른 스타일', chips), hint('유리·폴라로이드·하단 띠지처럼 한 번에 입혀요.'));
+}
+function groupLayoutControls(G) {
+  const v = S.view, set = k => val => { G[k] = val; };
+  const rawG = S.draft?.layers.find(x => x.id === G.id) || G;
+  const locked = isLayerLocked(rawG);
+  const mobileRatio = v === 'm' && S.draft.layout === 'dashboard' && S.draft.homeMode !== 'layers';
+  const setRatio = mobileRatio ? ar => { G.m = { ...layerPos(G, 'm'), ar }; G.mobileIndependent = true; } : set('ar');
+  const setFixedH = h => {
+    const cur = { ...layerPos(rawG, v) };
+    if (h > 0) cur.h = h; else delete cur.h;
+    rawG[v] = cur;
+    if (v === 'm') rawG.mobileIndependent = true;
+  };
+  const layout = G.layout || 'free';
+  const hMode = G.hMode || (layout !== 'free' ? 'auto' : 'ratio');
+  const defaultClip = layout === 'free' || G.rad > 0 || !!G.clip || !!G.groupShape || G.gs === 'polaroid' || G.gs === 'window';
   return [
-    fold('모양 프리셋', true, chips, hint('유리·폴라로이드·네온처럼 한 번에 입혀요. 누른 뒤 아래에서 더 고칠 수 있고, 폴라로이드는 배경 이미지가 사진 자리에 들어가요.')),
-    fold('그룹 배경 · 모양', true,
-      groupShapeRow(() => G.groupShape || '', value => { G.groupShape = value; }),
-      ...(locked ? [] : [row(mobileRatio ? '모바일 높이 비율' : '높이 비율', ...range(() => (mobileRatio ? layerPos(G, 'm').ar : null) ?? G.ar, setRatio, 10, 300, 1, x => x + '%'))]),
-      row('배경색', ...alphaColor(() => withAlpha(G.gc, G.ga ?? 100), x => { G.gc2 = withAlpha(G.gc2, G.ga ?? 100); G.gc = x; G.ga = 100; }, '#ffffff')),
-      row('그라데이션 끝색', ...alphaColor(() => withAlpha(G.gc2, G.ga ?? 100), x => { G.gc = withAlpha(G.gc, G.ga ?? 100); G.gc2 = x; G.ga = 100; }, '#5aa9ff')),
-      row('그라데이션 각도', ...range(() => G.gang, set('gang'), 0, 360, 5, x => x + '°')),
-      row('배경 이미지', img),
-      row('이미지 맞춤', pick([['cover', '꽉 채우기'], ['contain', '전체 보이기']], () => G.gfit || 'cover', set('gfit'))),
-      row('모서리 둥글기', ...range(() => G.rad, set('rad'), 0, 300, 1, x => x + 'px')),
-      row('테두리 굵기', ...range(() => G.bw, set('bw'), 0, 30, 1, x => x + 'px')),
-      row('테두리 색', ...color(() => G.bc, set('bc'), '#ffffff', '없음')),
-      row('그림자', ...range(() => G.shd, set('shd'), 0, 100, 1)),
-      row('그림자 색', ...color(() => G.shc, set('shc'), '#000000', '검정')),
-      row('유리 흐림', ...range(() => G.blur, set('blur'), 0, 40, 1, x => x ? x + 'px' : '없음')),
-      hint('유리 흐림은 그룹 뒤의 배경·요소를 흐리게 보여줘요. 배경 투명도를 낮추면 더 잘 보여요.')),
-    fold('그룹 안 요소 정렬', false, el('div', { className: 'tm-row2' }, btn('가로 균등 분배', () => distribute(G, 'x', v)), btn('세로 균등 분배', () => distribute(G, 'y', v))),
-      hint('그룹 안 요소가 3개 이상일 때, 처음과 끝 사이를 같은 간격으로 나눠요. 요소 하나는 아래 “위치 · 크기”의 정렬 버튼으로 가운데·끝에 맞춰요.')),
+    row('그룹 배치', pick([['free', '자유 좌표'], ['row', '가로 나열 (Row)'], ['col', '세로 쌓기 (Col)'], ['grid', '격자 (Grid)']], () => layout, x => {
+      G.layout = x;
+      if (x !== 'free' && (!G.hMode || G.hMode === 'ratio')) G.hMode = 'auto';
+    }, () => UI.props())),
+    ...(layout !== 'free' ? [
+      row('요소 간격', ...range(() => G.gap ?? 12, set('gap'), 0, 80, 1, x => x + 'px')),
+      row('교차 정렬', pick([['stretch', '늘리기 (꽉 채움)'], ['start', '시작'], ['center', '가운데'], ['end', '끝']], () => G.gAlign || 'stretch', set('gAlign'))),
+      ...(layout === 'grid' ? [
+        row('열 개수', ...range(() => G.cols || 2, set('cols'), 1, 6, 1, x => x + '열')),
+        row('열 비율', textIn(() => G.colTemplate || '', set('colTemplate'), { maxLength: 60, placeholder: '예: 2fr 1fr (비우면 균등)' })),
+      ] : [
+        row('줄 맞춤', pick([['start', '시작'], ['center', '가운데'], ['end', '끝'], ['between', '양끝 벌리기']], () => G.gJustify || 'start', set('gJustify'))),
+        ...(layout === 'row' ? [check('공간 부족 시 줄바꿈', () => G.gWrap, set('gWrap'))] : []),
+      ]),
+      check('모바일에서 1열 세로 쌓기', () => G.mStack !== false, set('mStack')),
+    ] : []),
+    groupShapeRow(() => G.groupShape || '', value => { G.groupShape = value; }),
+    row('높이 방식', pick([['auto', '내용에 맞춤 (자동)'], ['ratio', '비율 고정'], ['fixed', '직접 지정 (px)']], () => hMode, set('hMode'), () => UI.props())),
+    ...(!locked && hMode === 'ratio' ? [row(mobileRatio ? '모바일 비율' : '높이 비율', ...range(() => (mobileRatio ? layerPos(G, 'm').ar : null) ?? G.ar, setRatio, 10, 300, 1, x => x + '%'))] : []),
+    ...(!locked && hMode === 'fixed' ? [row('높이 (px)', ...sizeRange(() => layerPos(rawG, v).h || 0, setFixedH, 0, 2000, '그룹 높이', '자동'))] : []),
+    check('높이를 넘치는 내용 자르기', () => typeof G.gClip === 'boolean' ? G.gClip : defaultClip, set('gClip')),
+    ...(G.gs === 'window' ? [row('창 제목 바', textIn(() => G.winTitle || '', set('winTitle'), { maxLength: 40, placeholder: '비우면 기본 dots 바' }))] : []),
   ];
 }
-const KIND = { text: ['T', '글자'], image: ['▣', '이미지'], recent: ['≡', '최근 글'], clock: ['◷', '현재 시간'], calendar: ['▦', '캘린더'], events: ['≡', '오늘 일정'],
-  group: ['▢', '그룹'], dashboard: ['▢', '대시보드 카드'], button: ['▭', '버튼'], dday: ['⏳', 'D-day'], ticker: ['⇆', '전광판'], shape: ['◇', '구분선·도형'], banner: ['↗', '배너 전체 보기'], 'banner-list': ['≡', '배너 목록'], music: ['♪', '음악 미니'] };
+const KIND = { text: ['T', '글자'], image: ['▣', '이미지'], recent: ['≡', '최근 글'], clock: ['◷', '현재 시간'], date: ['◫', '날짜'], calendar: ['▦', '캘린더'], events: ['≡', '오늘 일정'],
+  menu: ['☰', '사이트 메뉴'], group: ['▢', '그룹'], dashboard: ['▢', '대시보드 카드'], button: ['▭', '버튼'], dday: ['⏳', 'D-day'], ticker: ['⇆', '전광판'], shape: ['◇', '구분선·도형'], banner: ['↗', '배너 전체 보기'], 'banner-list': ['≡', '배너 목록'], music: ['♪', '음악 미니'] };
 const kindOf = L => L.element ? KIND[L.kind === 'link' ? 'button' : L.kind] || KIND.group : KIND[L.type === 'widget' ? L.kind || 'recent' : L.type];
 
 // ---- 입력 부품 (값이 바뀌면 push) ----
@@ -379,8 +560,8 @@ function sizeRange(get, set, min, max, label, emptyLabel = '', fallback = () => 
   slider.oninput = () => { number.value = slider.value; apply(+slider.value); };
   number.oninput = () => {
     if (number.value === '') return;
-    const value = number.valueAsNumber;
-    if (Number.isInteger(value) && value >= min && value <= max) apply(value);
+    const value = Math.round(number.valueAsNumber);
+    if (Number.isFinite(value) && value >= min && value <= max) apply(value);
   };
   const commit = () => {
     const value = number.value === '' || !Number.isFinite(number.valueAsNumber) ? initial() : Math.max(min, Math.min(max, Math.round(number.valueAsNumber)));
@@ -391,14 +572,21 @@ function sizeRange(get, set, min, max, label, emptyLabel = '', fallback = () => 
   return [slider, el('span', { className: 'tm-size-entry' }, number, unit)];
 }
 function color(get, set, def, emptyLabel = '기본') {
-  const i = el('input', { type: 'color', value: get() || def }), x = el('button', { type: 'button', className: 'tm-x', textContent: emptyLabel, hidden: !get() });
-  const mark = () => { i.classList.toggle('unset', !get()); i.title = get() ? '' : '지정 안 함 (누르면 고를 수 있어요)'; }; mark();
+  const isTok = () => String(get() || '').startsWith('token:');
+  const hexVal = () => isTok() ? def : (get() || def);
+  const i = el('input', { type: 'color', value: hexVal() }), x = el('button', { type: 'button', className: 'tm-x', textContent: emptyLabel, hidden: !get() });
+  const mark = () => {
+    const v = get();
+    i.classList.toggle('unset', !v || isTok());
+    i.title = isTok() ? `테마 색 연동: ${COLOR_TOKEN_LABELS[v] || v}` : v ? '' : '지정 안 함 (누르면 고를 수 있어요)';
+  };
+  mark();
   i.oninput = () => { set(i.value); x.hidden = false; mark(); push(); };
   x.onclick = () => { set(''); i.value = def; x.hidden = true; mark(); push(); };
   return [i, x];
 }
 function withAlpha(value, percent = 100) {
-  if (!value) return '';
+  if (!value || String(value).startsWith('token:')) return value || '';
   const alpha = value.length === 9 ? parseInt(value.slice(7), 16) / 255 : 1;
   return value.slice(0, 7) + Math.round(alpha * percent / 100 * 255).toString(16).padStart(2, '0');
 }
@@ -406,12 +594,20 @@ function alphaColor(get, set, def = '#ffffff') {
   const picker = el('details', { className: 'tm-alpha-picker' });
   const swatch = el('span', { className: 'tm-color-swatch' }), label = el('span');
   const trigger = el('summary', {}, swatch, label);
-  const hue = el('input', { type: 'color', value: (get() || def).slice(0, 7) }); hue.setAttribute('aria-label', '배경 색상');
-  const hex = el('input', { type: 'text', maxLength: 9, value: get() || def, spellcheck: false }); hex.setAttribute('aria-label', 'HEX 색상 (#RRGGBB 또는 #RRGGBBAA)');
+  const isTok = v => String(v || '').startsWith('token:');
+  const hue = el('input', { type: 'color', value: isTok(get()) ? def : (get() || def).slice(0, 7) }); hue.setAttribute('aria-label', '배경 색상');
+  const hex = el('input', { type: 'text', maxLength: 16, value: get() || '', spellcheck: false }); hex.setAttribute('aria-label', 'HEX 색상 (#RRGGBB 또는 #RRGGBBAA)');
   const alpha = el('input', { type: 'range', min: 0, max: 100, step: 1 }); alpha.setAttribute('aria-label', '배경 불투명도');
   const output = el('output');
   const sync = () => {
-    const value = get(); swatch.style.backgroundColor = value || 'transparent';
+    const value = get();
+    if (isTok(value)) {
+      swatch.style.backgroundColor = def;
+      label.textContent = '테마: ' + (COLOR_TOKEN_LABELS[value] || value);
+      hue.value = def; hex.value = value; alpha.value = 100; output.textContent = '연동';
+      return;
+    }
+    swatch.style.backgroundColor = value || 'transparent';
     label.textContent = value || '없음'; hue.value = (value || def).slice(0, 7); hex.value = value || '';
     alpha.value = value?.length === 9 ? Math.round(parseInt(value.slice(7), 16) / 255 * 100) : 100;
     output.textContent = alpha.value + '%';
@@ -475,6 +671,7 @@ function dashboardProps(layer) {
   const set = key => value => setDashboardItem(id, key, value);
   const reset = key => { set(key)(null); push(); UI.props(); };
   const fields = [el('div', { className: 'tm-props-head' }, el('strong', { textContent: name + ' 설정' }))];
+  fields.push(hint('구버전 프리셋 구조예요. 상단의 “사본으로 신버전 변환” 버튼을 누르면 그룹·여백·테두리를 자유롭게 편집할 수 있어요.'));
   if (!element || layer.copyOfCard) {
     if (layer.card === 'banners') {
       const list = layer.copyOfCard
@@ -564,13 +761,21 @@ function dashboardProps(layer) {
   const pos = el('div', { className: 'tm-pos' });
   for (const [key, label, min] of [['x', detached ? '화면 가로 위치 %' : '가로 이동 %'], ['y', detached ? '화면 세로 위치 %' : '세로 이동 %'], ['w', '너비 %', .01], ['r', '회전°']]) {
     const input = el('input', { type: 'number', step: 'any', min: min ?? '', value: dashboardItemPos(id, view)[key] });
-    input.onchange = () => {
+    const apply = commit => {
       const current = dashboardItemPos(id, view);
-      const next = Number.isFinite(input.valueAsNumber) ? Math.max(min ?? -Infinity, input.valueAsNumber) : current[key];
-      input.value = next;
+      if (input.value === '') {
+        if (!commit) return;
+        input.value = current[key]; return;
+      }
+      if (!Number.isFinite(input.valueAsNumber)) { if (commit) input.value = current[key]; return; }
+      const next = Math.max(min ?? -Infinity, input.valueAsNumber);
+      if (commit) input.value = next;
       setDashboardItemPosition(id, view, { ...current, [key]: next, ...(key === 'w' ? { sizedWidth: true } : {}) });
       push();
     };
+    input.oninput = () => apply(false);
+    input.onchange = () => apply(true);
+    input.onblur = () => apply(true);
     pos.append(el('label', {}, label, input));
   }
   fields.push(fold(view === 'm' ? '위치 · 크기 (모바일)' : '위치 · 크기 (PC)', !element || detached, pos,
@@ -599,12 +804,15 @@ function frameCardProps(layer, view) {
   const pos = el('div', { className: 'tm-pos' }), shown = now()[card] || saved() || {};
   for (const [key, label, min] of [['x', '가로 위치 %'], ['y', '세로 위치 px'], ['w', '너비 %', .01], ['h', '높이 px', 1]]) {
     const input = el('input', { type: 'number', step: 'any', min: min ?? '', value: shown[key] ?? '' });
-    input.onchange = () => {
-      if (!Number.isFinite(input.valueAsNumber)) return;
+    const apply = commit => {
+      if (input.value === '' || !Number.isFinite(input.valueAsNumber)) return;
       const value = Math.max(min ?? -Infinity, input.valueAsNumber);
-      input.value = value;
+      if (commit) input.value = value;
       change(key, value);
     };
+    input.oninput = () => apply(false);
+    input.onchange = () => apply(true);
+    input.onblur = () => apply(true);
     pos.append(el('label', {}, label, input));
   }
   return [
@@ -641,8 +849,19 @@ function bulkLayerProps(chosen) {
     if (!width.reportValidity() || !height.reportValidity()) return;
     if (width.value || height.value) applyBulkLayerSize(chosen, width.valueAsNumber, height.valueAsNumber);
   });
+  const movable = groupableSelection(chosen.map(c => c.id));
+  const validGroups = movable.length >= 2 && S.draft?.layers ? S.draft.layers.filter(g => g.type === 'group' && canReparentLayers(movable, g.id)) : [];
+  const moveRow = movable.length >= 2 && (validGroups.length > 0 || movable.some(item => item.parent))
+    ? [row('소속 그룹', pick([['__keep__', '그룹으로 일괄 이동…'], ['', '없음 (화면)'], ...validGroups.map(g => [g.id, g.name || '그룹'])], () => '__keep__', target => {
+      if (target === '__keep__') return;
+      movable.forEach((item, idx) => { if ((item.parent || '') !== target) setLayerParent(item, target, idx); });
+      if (target) folded.delete(target);
+    }, () => { UI.list(); UI.props(); syncLayerSelection(); notice(`${movable.length}개 요소를 이동했어요.`); }))] : [];
+  const canGroup = movable.length >= 2;
   return fold(chosen.length + '개 요소 일괄 편집', true,
-    row('너비 (px)', width), row('높이 (px)', height), applySize,
+    row('너비 (px)', width), row('높이 (px)', height),
+    el('div', { className: 'tm-row2' }, applySize, ...(canGroup ? [btn('그룹으로 묶기', () => groupSelectedLayers(chosen.map(c => c.id)))] : [])),
+    ...moveRow,
     ...motionControls(get, set, true));
 }
 function fontPicker(get, set) {
@@ -692,19 +911,48 @@ function fontPicker(get, set) {
 const fonts = () => [['', '기본'], ...S.lib.fonts.map(f => [f, f])];
 const badge = (t, cls = '') => el('span', { className: 'tm-badge ' + cls, textContent: t });
 
+function variantToggle(key, compact = true) {
+  if (!hasVariants(key)) return null;
+  const cur = variantOf(key);
+  const seg = el('span', { className: 'tm-vseg', role: 'group', ariaLabel: '프리셋 안 선택' });
+  for (const [v, label] of compact ? [['v1', '1안'], ['v2', '2안']] : [['v1', '1안 · 원본'], ['v2', '2안 · 모던']]) {
+    const b = btn(label, () => setBuiltinVariant(key, v));
+    b.setAttribute('aria-pressed', String(cur === v));
+    seg.append(b);
+  }
+  return seg;
+}
+
+function legacyWarningBanner() {
+  if (S.builtin || !legacyThemeKind(S.draft)) return null;
+  return el('div', { className: 'tm-warn' },
+    el('strong', { textContent: '구버전 방식으로 제작된 테마예요' }),
+    el('p', { textContent: '예전 카드·프리셋 구조로 저장되어 있어 일부 새 그룹 편집이나 정렬 기능이 제한됩니다. 신버전 구조로 변환하면 모든 요소를 자유롭게 수정할 수 있어요.' }),
+    el('div', { className: 'tm-row2' },
+      btn('사본으로 신버전 변환', () => convertCurrentTheme(true), 'primary'),
+      btn('이 테마 바로 변환', () => convertCurrentTheme(false))));
+}
+
 // 기본 테마를 열었을 때 요소·배경 탭에 보이는 안내
 function builtinCallout() {
   const k = S.builtin, b = BUILTIN[k];
-  if (b.frame) return el('div', { className: 'tm-callout' }, el('strong', { textContent: `${b.name}은(는) 기본 테마예요` }),
-    el('p', { textContent: '바깥 틀을 바꾸는 테마예요. 복제하면 카드·요소·배경·색·글꼴을 고칠 수 있어요. 게시판·방명록·캘린더 안쪽은 MONO 스킨이고, 메뉴 위치는 테마가 정해요.' }),
-    btn('복제해서 내 테마로 편집', () => newTheme(k), 'primary'));
+  const v = variantOf(k), toggle = variantToggle(k, false);
+  const actions = el('div', { className: 'tm-row2' },
+    ...(toggle ? [toggle] : []),
+    btn(hasVariants(k) ? `${v === 'v2' ? '2안' : '1안'} 복제해서 편집` : '복제해서 내 테마로 편집', () => newTheme(k, null, v), 'primary'));
+  if (b.frame || v === 'v2') return el('div', { className: 'tm-callout' },
+    el('strong', { textContent: `${b.name}${hasVariants(k) ? ` (${v === 'v2' ? '2안' : '1안'})` : ''}은(는) 미리보기 중이에요` }),
+    el('p', { textContent: v === 'v2'
+      ? '2안(모던 재구성) 시안을 미리 보고 있어요. 복제 버튼을 누르면 바로 수정 가능한 내 테마로 열려요.'
+      : '바깥 틀을 바꾸는 테마예요. 1안(원본 구성) 또는 2안(모던 구성)을 골라 미리 본 뒤 복제하면 자유롭게 편집할 수 있어요.' }),
+    actions);
   return el('div', { className: 'tm-callout' },
     el('strong', { textContent: `${b.name}은(는) 기본 테마예요` }),
     el('ul', {},
       el('li', { textContent: '코드로 된 원본이라 글자·위치·배경을 이 화면에서 바로 고칠 수는 없어요.' }),
       ...(k === 'c' ? [el('li', { textContent: '스티커와 배경 색감(성운·별·행성)은 미리보기 오른쪽 위 “메인 꾸미기”에서 고치면 사이트에 바로 저장돼요.' })] : []),
       el('li', { textContent: '자유롭게 바꾸고 싶으면 아래 버튼으로 내 테마를 만들어요. ' + (k === 'c' ? '지금 붙어 있는 스티커까지 그대로 옮겨 와요.' : '') })),
-    btn('복제해서 내 테마로 편집', () => newTheme(k), 'primary'));
+    actions);
 }
 
 // 최근 글에 보일 게시판 선택: 예전 관리자 > 자기소개·메인 꾸미기에 있던 설정이에요. 체크하면 바로 저장돼요.
@@ -727,21 +975,23 @@ function recentBoards() {
 }
 
 function bannerProps(L) {
-  const pg = L.banner = L.banner || {}, ps = k => x => { pg[k] = x; };
-  const auto = (k, max, step = 1) => row('', ...range(() => pg[k] || 0, ps(k), 0, max, step, x => x ? x + 'px' : '기본'));
+  const getB = () => L.banner || {}, ps = k => x => { L.banner = { ...getB(), [k]: x }; };
+  const auto = (k, max, step = 1) => row('', ...range(() => getB()[k] || 0, ps(k), 0, max, step, x => x ? x + 'px' : '기본'));
   const lbl = (text, r) => { r.firstChild.textContent = text; return r; };
   return fold('배너 디자인', true,
       hint('BANNER 버튼과 파도타기 패널을 꾸며요. 버튼은 바로 바뀌고, 패널은 아래 ‘배너 패널 미리보기’를 눌러 확인하세요.'),
-      row('프리셋', pick([['', '기본'], ['minimal', '미니멀'], ['glass', '유리'], ['card', '라운드 카드'], ['neon', '네온'], ['retro', '레트로 창']], () => pg.bannerStyle || '', ps('bannerStyle'))),
+      row('프리셋', pick([['', '기본'], ['minimal', '미니멀'], ['glass', '유리'], ['card', '라운드 카드'], ['neon', '네온'], ['retro', '레트로 창']], () => getB().bannerStyle || '', ps('bannerStyle'))),
       lbl('패널 너비', auto('bannerWidth', 1000, 10)),
       lbl('이미지 모서리', auto('bannerRadius', 60)),
-      row('배너 열 수', pick([[0, '자동'], [1, '1열'], [2, '2열'], [3, '3열']], () => pg.bannerColumns > 1 || pg.bannerColumnsFixed ? pg.bannerColumns : 0, x => { pg.bannerColumns = +x; pg.bannerColumnsFixed = +x > 0; })),
-      row('배너 간격', ...range(() => pg.bannerGap ?? 12, ps('bannerGap'), 0, 40, 1, x => x + 'px')),
+      row('배너 열 수', pick([[0, '자동'], [1, '1열'], [2, '2열'], [3, '3열']], () => getB().bannerColumns > 1 || getB().bannerColumnsFixed ? getB().bannerColumns : 0, x => {
+        L.banner = { ...getB(), bannerColumns: +x, bannerColumnsFixed: +x > 0 };
+      })),
+      row('배너 간격', ...range(() => getB().bannerGap ?? 12, ps('bannerGap'), 0, 40, 1, x => x + 'px')),
       lbl('이미지 높이', auto('bannerImageHeight', 300)),
-      row('이미지 맞춤', pick([['contain', '전체 보이기'], ['cover', '칸 채우기']], () => pg.bannerFit || 'contain', ps('bannerFit'))),
-      row('패널 배경', ...alphaColor(() => pg.bannerBg || '', ps('bannerBg'), '#f2f1ed')),
-      row('패널 글자', ...color(() => pg.bannerInk || '', ps('bannerInk'), '#111111')),
-      row('테두리', ...color(() => pg.bannerBorder || '', ps('bannerBorder'), '#111111')));
+      row('이미지 맞춤', pick([['contain', '전체 보이기'], ['cover', '칸 채우기']], () => getB().bannerFit || 'contain', ps('bannerFit'))),
+      row('패널 배경', ...alphaColor(() => getB().bannerBg || '', ps('bannerBg'), '#f2f1ed')),
+      row('패널 글자', ...color(() => getB().bannerInk || '', ps('bannerInk'), '#111111')),
+      row('테두리', ...color(() => getB().bannerBorder || '', ps('bannerBorder'), '#111111')));
 }
 
 const UI = {
@@ -753,7 +1003,9 @@ const UI = {
     const b = S.builtin;
     $('tm-name').hidden = !!b; $('tm-name-fixed').hidden = !b;
     if (b) $('tm-name-fixed').textContent = BUILTIN[b].name;
-    $('tm-kind').textContent = b ? '기본 테마 · 미리보기' : S.id ? '내 테마' : '내 테마 · 새로 만드는 중';
+    $('tm-kind').textContent = b
+      ? `기본 테마 · ${hasVariants(b) ? (variantOf(b) === 'v2' ? '2안 미리보기' : '1안 미리보기') : '미리보기'}`
+      : S.id ? '내 테마' : '내 테마 · 새로 만드는 중';
   },
 
   // ---- 아래 막대: 상태 + 저장 · 적용 ----
@@ -761,6 +1013,13 @@ const UI = {
     if (!S.lib) return;
     const st = $('tm-state'), save = $('tm-save'), apply = $('tm-apply');
     st.classList.remove('dirty');
+    if (isBuiltinV2()) {
+      save.hidden = true;
+      apply.disabled = false;
+      apply.textContent = '2안 복제해서 편집';
+      st.textContent = '2안 미리보기 중 · 복제하면 내 테마로 편집할 수 있어요';
+      return;
+    }
     if (S.builtin) {
       const live = isLive(S.builtin);
       save.hidden = !['c', 'd'].includes(S.builtin);
@@ -788,11 +1047,7 @@ const UI = {
     p.append(el('div', { className: 'tm-now' }, el('small', { textContent: '● 지금 사이트에 보이는 테마' }), el('strong', { textContent: liveName }),
       el('p', { textContent: act ? '내 테마' + (liveStale() ? ' · 저장한 뒤 다시 적용하지 않은 변경이 있어요' : '') : '기본 테마 · ' + BUILTIN[home].desc })));
 
-    p.append(h3('테마 목록', el('span', { className: 'tm-row2' }, btn('+ 새 테마', () => newTheme('blank')), btn('파일 가져오기', () => $('tm-import').click()))));
-    p.append(h3('MONO 시안으로 바로 시작'), hint('배치 시안을 고르면 그 구성의 새 테마가 열려요. 아래 타이포 프리셋에서 글꼴을 이어서 바꿔요.'),
-      el('div', { className: 'tm-row2' }, ...Object.entries(LAYOUTS).map(([n, P]) => { const b = btn(n, () => newTheme('m', n)); b.title = P.desc; return b; })));
-    if (S.draft && !S.builtin) p.append(fold('타이포 프리셋', true, typoChips(), hint('현재 편집 중인 테마의 글꼴·굵기·자간·줄간격을 한 번에 바꿔요.')));
-    const cards = el('div', { className: 'tm-cards' });
+    p.append(h3('내 테마', el('span', { className: 'tm-row2' }, btn('+ 새 테마', () => newTheme('blank')), btn('파일 가져오기', () => $('tm-import').click()))));
     const card = ({ on, thumb, name, sub, badges, acts, open }) => {
       const c = el('div', { className: 'tm-card' + (on ? ' on' : ''), tabIndex: 0, role: 'button' },
         thumb, el('div', { className: 'tm-card-body' }, el('div', { className: 'tm-card-top' }, el('strong', { textContent: name }), ...badges),
@@ -801,36 +1056,56 @@ const UI = {
       c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) c.click(); };
       return c;
     };
-    for (const k of ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g']) {
-      if (k === 'c' && !S.lib.space) continue;   // SPACE ODDITY 폴더(themes/space-oddity)가 없는 배포본에서는 MONO만 보여요
-      const live = isLive(k), on = S.builtin === k;
-      const a = btn(live ? '적용 중' : '적용', () => applyBuiltin(k)); a.disabled = live;
-      cards.append(card({ on, thumb: el('i', { className: 'tm-thumb ' + k }), name: BUILTIN[k].name, sub: '기본 테마 · ' + BUILTIN[k].desc,
-        badges: [...(live ? [badge('적용 중')] : []), ...(on ? [badge('보는 중', 'edit')] : [])],
-        acts: [a, ...(k === 'd' ?[btn('요소 편집', () => { if (S.builtin === 'd' || openBuiltin(k)) UI.show('layers'); })] : []),
-          btn(k === 'c' ? '요소 편집' : '복제해서 편집', () => newTheme(k))], open: () => openBuiltin(k) }));
-    }
+
+    const myCards = el('div', { className: 'tm-cards' });
     for (const t of S.lib.themes) {
       const live = isLive(null, t.id), on = S.id === t.id && !S.builtin, lk = t.look || {};
       const thumb = el('i', { className: 'tm-thumb' + (lk.module ? ' c' : '') });
       if (!lk.module) thumb.style.background = lk.grad ? `linear-gradient(160deg,${lk.color},${lk.grad})` : lk.color;
       const a = btn(live && !liveStale() ? '적용 중' : '적용', () => applyTheme(t)); a.disabled = live && !liveStale();
       const kind = lk.frame ? `${BUILTIN[lk.frame].name} 틀` : lk.dashboard ? '대시보드 카드' : `요소 ${lk.layers ?? 0}개`;
-      cards.append(card({ on, thumb, name: t.name, sub: `내 테마 · ${kind} · ${t.updated.slice(0, 16)} 저장`,
-        badges: [...(live ? [badge('적용 중')] : []), ...(on ? [badge('편집 중', 'edit')] : [])],
+      const isLegacy = lk.homeMode !== 'layers';
+      myCards.append(card({ on, thumb, name: t.name, sub: `${kind} · ${t.updated.slice(0, 16)} 저장`,
+        badges: [...(live ? [badge('적용 중')] : []), ...(on ? [badge('편집 중', 'edit')] : []), ...(isLegacy ? [badge('구버전', 'legacy')] : [])],
         acts: [a, btn('복제', () => duplicateTheme(t)), btn('내보내기', () => exportById(t)), btn('삭제', () => removeTheme(t), 'danger')],
         open: () => openTheme(t.id) }));
     }
-    if (S.id === null && S.draft && !S.builtin) cards.append(card({ on: true, thumb: el('i', { className: 'tm-thumb' }), name: $('tm-name').value || '새 테마', sub: '아직 저장 안 한 새 테마',
-      badges: [badge('편집 중', 'edit')], acts: [] }));
-    p.append(cards, hint('카드를 누르면 왼쪽에 미리보기가 떠요. 내 테마는 “요소”·“배경 · 색” 탭에서 고치고, 아래 “적용”을 눌러야 사이트가 바뀌어요.'));
+    if (S.id === null && S.draft && !S.builtin) myCards.append(card({ on: true, thumb: el('i', { className: 'tm-thumb' }), name: $('tm-name').value || '새 테마', sub: '아직 저장 안 한 새 테마',
+      badges: [badge('편집 중', 'edit'), ...(legacyThemeKind(S.draft) ? [badge('구버전', 'legacy')] : [])], acts: [] }));
+    if (myCards.children.length) p.append(myCards);
+    else p.append(el('p', { className: 'tm-empty', textContent: '아직 저장한 내 테마가 없어요. 아래 기본 프리셋을 복제해 시작해 보세요.' }));
+
+    p.append(h3('기본 프리셋'));
+    const builtinCards = el('div', { className: 'tm-cards' });
+    for (const k of ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g']) {
+      if (k === 'c' && !S.lib.space) continue;   // SPACE ODDITY 폴더(themes/space-oddity)가 없는 배포본에서는 MONO만 보여요
+      const live = isLive(k), on = S.builtin === k;
+      const a = btn(live ? '적용 중' : '적용', () => applyBuiltin(k)); a.disabled = live;
+      const toggle = variantToggle(k, true), curVar = variantOf(k);
+      builtinCards.append(card({ on, thumb: el('i', { className: 'tm-thumb ' + k }), name: BUILTIN[k].name, sub: BUILTIN[k].desc,
+        badges: [...(live ? [badge('적용 중')] : []), ...(on ? [badge(hasVariants(k) && curVar === 'v2' ? '2안 미리보기' : '보는 중', 'edit')] : [])],
+        acts: [...(toggle ? [toggle] : []),
+          btn(k === 'c' ? '요소 편집' : '복제해서 편집', () => newTheme(k, null, curVar)),
+          ...(k === 'd' && curVar !== 'v2' ? [btn('요소 편집', () => { if (S.builtin === 'd' || openBuiltin(k)) UI.show('layers'); })] : []),
+          a],
+        open: () => openBuiltin(k) }));
+    }
+    p.append(builtinCards);
+
+    p.append(fold('빠른 시안 · 타이포 프리셋', false,
+      hint('배치 시안을 누르면 새 테마로 열려요.'),
+      el('div', { className: 'tm-row2' }, ...Object.entries(LAYOUTS).map(([n, P]) => { const b = btn(n, () => newTheme('m', n)); b.title = P.desc; return b; })),
+      ...(S.draft && !S.builtin ? [hint('현재 테마의 글꼴 세트를 한 번에 바꿔요.'), typoChips()] : [])));
+    p.append(hint('카드를 누르면 왼쪽에 미리보기가 떠요. 1안·2안 버튼으로 디자인을 비교한 뒤 복제해서 편집해 보세요.'));
   },
 
   // ---- 요소: 추가 + 목록(위가 앞) + 선택한 요소 설정 ----
   layers() {
     const p = $('pane-layers'); p.replaceChildren();
-    if (S.builtin && S.builtin !== 'd') { p.append(builtinCallout()); return; }
+    if (S.builtin && (S.builtin !== 'd' || isBuiltinV2())) { p.append(builtinCallout()); return; }
     if (!S.draft) return;
+    const warn = legacyWarningBanner();
+    if (warn) p.append(warn);
     const add = (ic, t, fn) => { const b = btn('', fn); b.append(el('b', { textContent: ic }), t); return b; };
     // 그룹(또는 그룹 안 요소)을 선택한 채 추가하면 그 그룹 안에 들어가요. 선택이 없으면 화면에 바로 놓여요.
     const put = n => {
@@ -838,23 +1113,27 @@ const UI = {
       if (host) { n.parent = host.id; n.d = { x: 10, y: 10, w: Math.min(n.d.w, 60), r: 0 }; n.m = null; }
       S.draft.layers.push(n); push(); selectLayer(n.id, true);
     };
-    if (!S.builtin) p.append(fold('요소 추가', true, hint('그룹을 선택한 채 추가하면 그 그룹 안에 들어가요. (선택을 풀면 화면에 바로)'), hint('기본 요소'), el('div', { className: 'tm-add' },
-      add('▢', '그룹', () => put(groupLayer({ gc: inkNow(), bc: inkNow() }))),
-      add('▭', '버튼', () => put(buttonLayer({}))),
-      add('T', '글자', () => put(textLayer('새 글자', { d: { x: 30, y: 40, w: 40, r: 0 } }))),
-      add('▣', '이미지', () => chooseStudioImage())),
-      hint('위젯 (자동으로 내용이 채워지는 요소)'), el('div', { className: 'tm-add' },
-      add('≡', '최근 글', () => put(recentLayer({}))),
-      add('◷', '현재 시간', () => put(clockLayer({}))),
-      add('▦', '캘린더', () => put(calendarLayer({}))),
-      add('≡', '오늘 일정', () => put(textLayer('', { type: 'widget', kind: 'events', name: '오늘 일정', size: 14 }))),
-      add('◫', '날짜', () => put(clockLayer({ name: '날짜', fmt: 'date', sec: false, size: 32, weight: 500 }))),
-      add('⏳', 'D-day', () => put(ddayLayer({}))),
-      add('⇆', '전광판', () => put(tickerLayer({}))),
-      add('◇', '구분선·도형', () => put(shapeLayer({}))),
-      add('♪', '음악 미니', () => put(musicLayer({}))),
-      add('↗', '배너 전체 보기', () => put(bannerLayer({}))),
-      add('≡', '배너 목록', () => put(bannerListLayer())))));
+    if (!S.builtin) p.append(
+      el('div', { className: 'tm-quick-add' },
+        add('T', '글자', () => put(textLayer('새 글자', { d: { x: 30, y: 40, w: 40, r: 0 } }))),
+        add('▣', '이미지', () => chooseStudioImage()),
+        add('▢', '그룹', () => put(groupLayer({ gc: inkNow(), bc: inkNow() }))),
+        add('▭', '버튼', () => put(buttonLayer({})))),
+      fold('위젯 추가 (최근 글 · 시계 · 음악 등)', false,
+        hint('그룹을 선택한 채 누르면 그 그룹 안에 들어가요.'),
+        el('div', { className: 'tm-add' },
+          add('≡', '최근 글', () => put(recentLayer({}))),
+          add('◷', '현재 시간', () => put(clockLayer({}))),
+          add('◫', '날짜', () => put(dateLayer({}))),
+          add('▦', '캘린더', () => put(calendarLayer({}))),
+          add('≡', '오늘 일정', () => put(textLayer('', { type: 'widget', kind: 'events', name: '오늘 일정', size: 14 }))),
+          add('☰', '사이트 메뉴', () => put(menuLayer({}))),
+          add('⏳', 'D-day', () => put(ddayLayer({}))),
+          add('⇆', '전광판', () => put(tickerLayer({}))),
+          add('◇', '구분선·도형', () => put(shapeLayer({}))),
+          add('♪', '음악 미니', () => put(musicLayer({}))),
+          add('↗', '배너 전체 보기', () => put(bannerLayer({}))),
+          add('≡', '배너 목록', () => put(bannerListLayer())))));
     // 요소 목록: 카드·그룹마다 접을 수 있고, 머리의 버튼으로 한꺼번에 접고 펼쳐요.
     const foldAll = btn('모두 접기', () => {
       const parents = [...dashboardCardLayers().map(c => c.id), ...S.draft.layers.filter(x => x.type === 'group').map(x => x.id)];
@@ -869,6 +1148,12 @@ const UI = {
   },
   list() {
     const box = $('tm-list'); if (!box || !S.draft) return; box.replaceChildren();
+    box.oncontextmenu = e => {
+      const row = e.target.closest?.('.tm-item[data-layer-id]');
+      if (row) { openLayerActions(e, row.dataset.layerId); return; }
+      const ids = selectedIds();
+      if (ids.length) openLayerActions(e, S.sel || ids[0]);
+    };
     const toggle = (id, has) => {
       if (!has) return el('span', { className: 'tm-fold-gap' });
       const b = btn(folded.has(id) ? '▸' : '▾', () => { folded.has(id) ? folded.delete(id) : folded.add(id); UI.list(); }, 'tm-fold-btn');
@@ -878,7 +1163,7 @@ const UI = {
     const top = x => !x.parent || !gids.has(x.parent), key = x => top(x) ? '' : x.parent;   // 같은 부모끼리가 형제
     const grid = S.draft.dashboard || {}, rank = id => id === 'sidebar' ? -1 : (grid.order || []).includes(id) ? grid.order.indexOf(id) : 99;
     const cards = dashboardCardLayers().map((c, i) => ({ c, i })).sort((a, b) => (rank(a.c.card) - rank(b.c.card)) || a.i - b.i).map(x => x.c);
-    const stackCards = !!S.draft.frame;
+    const stackCards = !!S.draft.frame && S.draft.homeMode !== 'layers';
     const elements = dashboardElementLayers();
     const slot = layer => Math.min(cards.length, layer.cardSlot || 0);
     const move = (layer, step, edge = false) => {
@@ -891,10 +1176,18 @@ const UI = {
       slots.forEach((slot, i) => { L[slot] = siblings[i]; });
       S.sel = layer.id; push(); UI.list(); UI.props();
     };
-    let dragged = null;
+    let dragged = null, draggedList = [];
     const dropClasses = ['drop-before', 'drop-after', 'drop-inside'];
     const clearDrop = () => box.querySelectorAll('.drop-before,.drop-after,.drop-inside').forEach(n => n.classList.remove(...dropClasses));
-    const commitDrop = source => { dragged = null; clearDrop(); S.sel = source.id; push(); UI.list(); UI.props(); };
+    const commitDrop = sources => {
+      const list = Array.isArray(sources) ? sources : [sources];
+      dragged = null; draggedList = []; clearDrop();
+      box.querySelectorAll('.tm-item.dragging').forEach(n => n.classList.remove('dragging'));
+      S.multi = new Set(list.map(x => x.id));
+      S.sel = list[0]?.id || null;
+      push(); UI.list(); UI.props(); syncLayerSelection();
+      if (list.length > 1) notice(`${list.length}개 요소를 이동했어요.`);
+    };
     const dropTarget = (row, target, drop) => {
       row.ondragover = e => {
         const zone = dragged && target(e);
@@ -914,8 +1207,15 @@ const UI = {
     };
     const item = (layer, depth) => {
       const [ic, kind] = kindOf(layer);
-      const name = el('button', { type: 'button', className: 'tm-item-name' }, el('span', { className: 'tm-ic', textContent: ic }), layer.name || kind);
-      name.onclick = e => selectLayer(!e.shiftKey && S.sel === layer.id && selectedIds().length === 1 ? null : layer.id, false, e.shiftKey);
+      const layoutTag = !layer.card && layer.type === 'group' ? { row: '가로', col: '세로', grid: '격자', free: '자유' }[layer.layout || 'free'] : '';
+      const hasMo = !layer.card && mobileOverrideCount(layer) > 0;
+      const name = el('button', { type: 'button', className: 'tm-item-name' }, el('span', { className: 'tm-ic', textContent: ic }), layer.name || kind,
+        ...(hasMo ? [el('span', { className: 'tm-tree-m', textContent: 'M', title: '모바일 전용 설정 있음' })] : []),
+        ...(layoutTag ? [el('span', { className: 'tm-tree-tag', textContent: layoutTag })] : []));
+      name.onclick = e => {
+        const extend = e.shiftKey || e.ctrlKey || e.metaKey;
+        selectLayer(!extend && S.sel === layer.id && selectedIds().length === 1 ? null : layer.id, false, extend);
+      };
       const eye = btn(layer.hidden ? '○' : '●', () => {
         if (layer.card) setDashboardItem(layer.id, 'hidden', !layer.hidden);
         else layer.hidden = !layer.hidden;
@@ -946,18 +1246,21 @@ const UI = {
         del.setAttribute('aria-label', layer.name + ' 삭제');
         const row = el('div', { className: 'tm-item' + (selectedIds().includes(layer.id) ? ' on' : '') + (layer.hidden ? ' off' : '') }, ...kids, name, ...order, eye, lock, del);
         row.dataset.layerId = layer.id;
-        row.oncontextmenu = e => openLayerActions(e, layer.id);
         if (stackCards && !depth && !layer.element) dropTarget(row, e => {
-          if (isLayerLocked(dragged) && key(dragged)) return '';
+          if (draggedList.some(d => isLayerLocked(d) && key(d))) return '';
           const bounds = row.getBoundingClientRect();
           return e.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
         }, (source, zone) => {
-          if (key(source)) setLayerParent(source, '');
-          source.cardSlot = cards.indexOf(layer) + (zone === 'after' ? 1 : 0);
-          L.splice(L.indexOf(source), 1);
-          if (zone === 'before') L.unshift(source);
-          else L.push(source);
-          commitDrop(source);
+          const sources = draggedList.length ? [...draggedList] : [source];
+          sources.forEach((s, idx) => {
+            if (key(s)) setLayerParent(s, '', idx);
+            s.cardSlot = cards.indexOf(layer) + (zone === 'after' ? 1 : 0);
+            const pos = L.indexOf(s);
+            if (pos >= 0) L.splice(pos, 1);
+          });
+          if (zone === 'before') L.unshift(...sources);
+          else L.push(...sources);
+          commitDrop(sources);
         });
         if (depth) row.style.marginLeft = depth * 14 + 'px';
         box.append(row);
@@ -971,64 +1274,83 @@ const UI = {
       name.title = '항목 위·아래에 놓아 순서 바꾸기 · 그룹 가운데에 놓아 넣기 · Alt+↑/↓로 한 칸 이동';
       name.onkeydown = e => {
         if (e.altKey && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
-          e.preventDefault(); move(layer, e.key === 'ArrowUp' ? 1 : -1);
+          e.preventDefault();
+          const dir = isFlowParent(key(layer)) ? (e.key === 'ArrowUp' ? -1 : 1) : (e.key === 'ArrowUp' ? 1 : -1);
+          move(layer, dir);
           box.querySelector(`[data-layer-id="${layer.id}"] .tm-item-name`)?.focus();
         }
       };
       row.dataset.layerId = layer.id;
-      row.oncontextmenu = e => openLayerActions(e, layer.id);
       const startDrag = e => {
-        dragged = layer; e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', layer.id);
-        row.classList.add('dragging');
+        const curIds = selectedIds();
+        draggedList = curIds.length >= 2 && curIds.includes(layer.id) ? groupableSelection(curIds) : [layer];
+        if (!draggedList.length) draggedList = [layer];
+        dragged = layer;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggedList.map(x => x.id).join(','));
+        const dragIds = new Set(draggedList.map(x => x.id));
+        box.querySelectorAll('.tm-item[data-layer-id]').forEach(n => { if (dragIds.has(n.dataset.layerId)) n.classList.add('dragging'); });
       };
       handle.draggable = true; handle.ondragstart = name.ondragstart = startDrag;
-      const endDrag = () => { dragged = null; clearDrop(); row.classList.remove('dragging'); };
+      const endDrag = () => {
+        dragged = null; draggedList = []; clearDrop();
+        box.querySelectorAll('.tm-item.dragging').forEach(n => n.classList.remove('dragging'));
+      };
       handle.ondragend = name.ondragend = endDrag;
       dropTarget(row, e => {
-        if (dragged === layer) return;
+        if (!draggedList.length || draggedList.some(d => d.id === layer.id || descendants(d.id).has(layer.id))) return '';
         const bounds = row.getBoundingClientRect();
         const y = (e.clientY - bounds.top) / bounds.height;
         if (layer.type === 'group' && y >= .25 && y <= .75) {
-          return !isLayerLocked(dragged) && dragged.parent !== layer.id && !descendants(dragged.id).has(layer.id) ? 'inside' : '';
+          return draggedList.some(d => d.parent !== layer.id) && canReparentLayers(draggedList, layer.id) ? 'inside' : '';
         }
-        if (isLayerLocked(dragged) && key(dragged) !== key(layer)) return '';
-        if (!descendants(dragged.id).has(layer.id)) return y < .5 ? 'before' : 'after';
+        const targetParent = key(layer);
+        if (draggedList.some(d => key(d) !== targetParent) && !canReparentLayers(draggedList, targetParent)) return '';
+        return y < .5 ? 'before' : 'after';
       }, (source, zone) => {
+        const sources = draggedList.length ? [...draggedList] : [source];
         if (zone === 'inside') {
-          setLayerParent(source, layer.id);
+          sources.forEach((s, idx) => { if (s.parent !== layer.id) setLayerParent(s, layer.id, idx); });
+          for (const s of sources) { const i = L.indexOf(s); if (i >= 0) L.splice(i, 1); }
+          L.push(...sources);
           folded.delete(layer.id);
-          commitDrop(source);
+          commitDrop(sources);
           return;
         }
-        if (stackCards && top(layer) && (!top(source) || slot(source) !== slot(layer))) {
-          if (key(source)) setLayerParent(source, '');
-          source.cardSlot = slot(layer);
-          L.splice(L.indexOf(source), 1);
-          L.splice(L.indexOf(layer) + (zone === 'before' ? 1 : 0), 0, source);
-          commitDrop(source);
-          return;
-        }
-        if (key(source) !== key(layer)) {
-          setLayerParent(source, key(layer));
-          L.splice(L.indexOf(source), 1);
-          // 화면 목록은 데이터의 역순이에요.
-          L.splice(L.indexOf(layer) + (zone === 'before' ? 1 : 0), 0, source);
-          commitDrop(source);
+        const targetParent = key(layer);
+        const crossParent = sources.some(s => key(s) !== targetParent);
+        const sameSlotChange = stackCards && top(layer) && sources.some(s => !top(s) || slot(s) !== slot(layer));
+        if (crossParent || sameSlotChange || sources.length > 1) {
+          sources.forEach((s, idx) => {
+            if (stackCards && top(layer)) s.cardSlot = slot(layer);
+            if (key(s) !== targetParent) setLayerParent(s, targetParent, idx);
+          });
+          for (const s of sources) { const i = L.indexOf(s); if (i >= 0) L.splice(i, 1); }
+          const flow = isFlowParent(targetParent);
+          const at = L.indexOf(layer) + (flow ? (zone === 'after' ? 1 : 0) : (zone === 'before' ? 1 : 0));
+          L.splice(Math.max(0, at), 0, ...sources);
+          commitDrop(sources);
           return;
         }
         endDrag();
         const siblings = L.filter(x => key(x) === key(source) && (!stackCards || !top(source) || slot(x) === slot(source)));
         const remaining = siblings.filter(x => x !== source);
-        // 데이터는 뒤→앞, 화면 목록은 앞→뒤 순서예요.
-        const destination = remaining.indexOf(layer) + (zone === 'before' ? 1 : 0);
+        const flow = isFlowParent(key(source));
+        const destination = remaining.indexOf(layer) + (flow ? (zone === 'after' ? 1 : 0) : (zone === 'before' ? 1 : 0));
         const step = destination - siblings.indexOf(source);
         if (step) move(source, step);
       });
       if (depth) row.style.marginLeft = depth * 14 + 'px';
       box.append(row);
     };
-    const walk = (sibs, depth) => [...sibs].reverse().forEach(layer => { item(layer, depth); if (layer.type === 'group' && !folded.has(layer.id)) walk(L.filter(c => c.parent === layer.id), depth + 1); });
+    const isFlowParent = id => {
+      const p = L.find(x => x.id === id);
+      return p?.type === 'group' && p.layout && p.layout !== 'free';
+    };
+    const walk = (sibs, depth, flow = false) => (flow ? sibs : [...sibs].reverse()).forEach(layer => {
+      item(layer, depth);
+      if (layer.type === 'group' && !folded.has(layer.id)) walk(L.filter(c => c.parent === layer.id), depth + 1, isFlowParent(layer.id));
+    });
     const roots = L.filter(top);
     if (!stackCards) walk(roots, 0);
     const walkPreset = (card, parentElement, depth) => {
@@ -1063,108 +1385,217 @@ const UI = {
     if (!L) { p.append(el('p', { className: 'tm-empty', textContent: '미리보기에서 요소를 클릭하거나 목록에서 고르면 여기서 설정할 수 있어요.' })); return; }
     p.className = 'tm-props';
     if (L.card) { p.append(...dashboardProps(L)); return; }
-    const v = S.view, q = layerPos(L, v), set = k => val => { L[k] = val; }, [, kind] = kindOf(L);
+    const v = S.view, E = v === 'm' ? mobileProxy(L) : L, q = layerPos(L, v), set = k => val => { E[k] = val; }, [, kind] = kindOf(L);
     const isText = L.type === 'text' || L.type === 'widget';
-    if (L.kind === 'events') p.append(...eventDisplayFields(key => L[key], set, 3));
+    const parentGroup = L.parent ? S.draft.layers.find(x => x.id === L.parent && x.type === 'group') : null;
+    const parentLayout = v === 'm' && parentGroup?.mo?.layout ? parentGroup.mo.layout : parentGroup?.layout;
+    const inFlow = !!(parentLayout && parentLayout !== 'free');
+    const locked = isLayerLocked(L);
+
+    // 1. 헤더 + 모바일 전용 편집 배너
     p.append(el('div', { className: 'tm-props-head' }, el('strong', { textContent: kind + ' 설정' }), el('span', { className: 'tm-row2' },
       btn('복제', () => duplicateLayer(L)), btn('삭제', () => deleteLayer(L.id), 'danger'))));
-    p.append(row('이름', textIn(() => L.name, set('name'), { maxLength: 40 }, () => UI.list())));
-
-    if (L.type !== 'group') p.append(row('배경색', ...alphaColor(() => L.bgc || '', set('bgc'), '#ffffff')));
-    if (isText) p.append(row('줄간격', ...range(() => L.lh ?? 140, set('lh'), 80, 300, 5, x => (x / 100).toFixed(2))));
-    if (L.kind === 'banner') p.append(row('버튼 문구', textIn(() => L.text, set('text'), { maxLength: 60 })), bannerProps(L), btn('배너 패널 미리보기', () => fwin()?.NHRender?.openBanner(L.id)));
-    if (L.kind === 'banner-list') p.append(
-      row('보일 배너 수', ...range(() => L.bannerCount || 4, set('bannerCount'), 1, 6)),
-      row('배너 표시 줄', pick([[1, '1줄 표시'], [2, '2줄 표시']], () => L.bannerLines || 1, lines => set('bannerLines')(Number(lines)))),
-    );
-    // 자주 쓰는 것
-    if (L.type === 'text') p.append(row('내용', textIn(() => L.text, set('text'), { rows: 3, maxLength: 2000 })));
-    if (L.type === 'widget' && L.kind === 'clock') {
-      p.append(fold('디자인 프리셋', true, widgetChips(L), hint('누르면 글꼴·색·형식이 한 번에 바뀌어요. 크기·위치는 그대로예요.')),
-        row('형식', pick([['24', '24시간'], ['12', '12시간 (AM/PM)'], ['full', '날짜 + 시간'], ['date', '날짜만']], () => L.fmt || '24', set('fmt'))), check('초 표시', () => L.sec, set('sec')));
+    const mCount = mobileOverrideCount(L);
+    if (v === 'm') {
+      const mText = el('span', { id: 'tm-m-count', textContent: mCount ? `모바일 전용 설정 ${mCount}개 적용 중` : '모바일에서 바꾼 설정은 모바일에만 적용돼요' });
+      const resetBtn = btn('PC 설정으로 초기화', () => resetMobileOverrides(L));
+      resetBtn.id = 'tm-m-reset';
+      resetBtn.hidden = !mCount;
+      p.append(el('div', { className: 'tm-m-bar' },
+        el('div', {}, el('strong', { textContent: '모바일 전용 편집 중' }), el('br'), mText),
+        resetBtn));
+    } else if (mCount > 0) {
+      p.append(el('div', { className: 'tm-m-pill' },
+        el('span', { textContent: `모바일 전용 설정 ${mCount}개 적용 중` }),
+        el('span', { className: 'tm-row2' },
+          btn('모바일에서 보기', () => setView('m')),
+          btn('초기화', () => resetMobileOverrides(L)))));
     }
-    if (L.type === 'widget' && L.kind === 'calendar') p.append(fold('디자인 프리셋', true, widgetChips(L), hint('이번 달 달력이에요. 오늘 날짜가 포인트 색으로 표시돼요.')));
+    if (L.deco) p.append(hint('장식 요소입니다. 목록의 자물쇠를 풀면 자유롭게 옮기거나 수정할 수 있어요.'));
+
+    const [basicTab, styleTab, layoutTab] = categoryPanels(p, 'layer-props', ['기본', '스타일', '배치']);
+
+    // 2. [기본] 탭: 이름 · 내용/위젯 · 그룹 배치 · 핵심 글자 꾸미기
+    basicTab.append(row('이름', textIn(() => L.name, val => { L.name = val; }, { maxLength: 40 }, () => UI.list())));
+    if (L.kind === 'events') basicTab.append(...eventDisplayFields(key => E[key], set, 3));
+    if (L.kind === 'banner') basicTab.append(row('버튼 문구', textIn(() => L.text, val => { L.text = val; }, { maxLength: 60 })), bannerProps(E), btn('배너 패널 미리보기', () => fwin()?.NHRender?.openBanner(L.id)));
+    if (L.kind === 'banner-list') basicTab.append(
+      row('보일 배너 수', ...range(() => E.bannerCount || 4, set('bannerCount'), 1, 6)),
+      row('배너 표시 줄', pick([[1, '1줄 표시'], [2, '2줄 표시']], () => E.bannerLines || 1, lines => set('bannerLines')(Number(lines)))));
+    if (L.type === 'text') {
+      basicTab.append(
+        row('연동', pick([['', '직접 입력'], ['site.title', '사이트 이름 자동'], ['site.initials', '사이트 이니셜 자동']], () => L.binding || '', val => { L.binding = val; }, () => UI.props())),
+        row('내용', textIn(() => L.text, val => { L.text = val; }, { rows: 3, maxLength: 2000, placeholder: L.binding ? '비우면 사이트 이름이 자동으로 표시돼요' : '' })));
+    }
+    if (L.type === 'widget' && L.kind === 'clock') {
+      basicTab.append(fold('디자인 프리셋', true, widgetChips(E), hint('누르면 글꼴·색·형식이 한 번에 바뀌어요. 크기·위치는 그대로예요.')),
+        row('형식', pick([['24', '24시간'], ['12', '12시간 (AM/PM)'], ['full', '날짜 + 시간'], ['date', '날짜만']], () => E.fmt || '24', set('fmt'))), check('초 표시', () => E.sec, set('sec')));
+    }
+    if (L.type === 'widget' && L.kind === 'date') {
+      basicTab.append(
+        row('날짜 형식', pick([['dd', '05 (두 자리)'], ['d', '5'], ['md', '12.05'], ['m.dd-w', '12.05 FRI'], ['ko', '12월 5일'], ['short', '2026.12.05'], ['en', 'DECEMBER 5, 2026'], ['badge', '사각 배지 (월·일·요일)']], () => E.dateFmt || 'dd', set('dateFmt'))),
+        check('년·월·요일 보조 줄 표시', () => !!E.dateSub, set('dateSub')));
+    }
+    if (L.type === 'widget' && L.kind === 'menu') {
+      basicTab.append(row('메뉴 방향', pick([['vertical', '세로 목록'], ['horizontal', '가로 나열']], () => E.menuStyle || 'vertical', set('menuStyle'))));
+    }
+    if (L.type === 'widget' && L.kind === 'calendar') basicTab.append(fold('디자인 프리셋', true, widgetChips(E), hint('이번 달 달력이에요. 오늘 날짜가 포인트 색으로 표시돼요.')));
     if (L.type === 'widget' && L.kind === 'dday') {
       const due = el('input', { type: 'date', value: L.due || '' }); due.onchange = () => { L.due = due.value; push(); };
-      p.append(row('기준 날짜', due), row('라벨', textIn(() => L.text, set('text'), { maxLength: 60, placeholder: '숫자 아래에 붙는 글자 (예: 컴백까지, 시험까지)' })),
-        hint('라벨은 D-30 같은 숫자 아래에 작게 나오는 글자예요. 비워도 돼요. 남은 날은 D-30, 지나면 D+12, 당일은 D-DAY로 보여요.'));
+      basicTab.append(row('기준 날짜', due), row('라벨', textIn(() => L.text, val => { L.text = val; }, { maxLength: 60, placeholder: '숫자 아래에 붙는 글자 (예: 컴백까지, 시험까지)' })),
+        hint('라벨은 D-30 같은 숫자 아래에 작게 나오는 글자예요.'));
     }
     if (L.type === 'widget' && L.kind === 'ticker') {
-      p.append(row('문구', textIn(() => L.text, set('text'), { rows: 4, maxLength: 2000, placeholder: '전광판에 나올 문구 (한 줄에 하나씩)' })),
-        row('방식', pick([['marquee', '오른쪽→왼쪽 흐르기'], ['fade', '문구 돌아가며 나타나기']], () => L.mode || 'marquee', set('mode'))),
-        hint('줄을 바꾸면 문구가 여러 개가 돼요. 속도는 아래 “움직임 · 투명도”의 속도로 바꿔요.'));
+      basicTab.append(row('문구', textIn(() => L.text, val => { L.text = val; }, { rows: 4, maxLength: 2000, placeholder: '전광판에 나올 문구 (한 줄에 하나씩)' })),
+        row('방식', pick([['marquee', '오른쪽→왼쪽 흐르기'], ['fade', '문구 돌아가며 나타나기']], () => E.mode || 'marquee', set('mode'))),
+        hint('줄을 바꾸면 문구가 여러 개가 돼요. 속도는 “스타일” 탭에서 바꿔요.'));
     }
     if (L.type === 'widget' && L.kind === 'shape') {
-      p.append(row('모양', pick([['line', '실선'], ['dashed', '점선'], ['rect', '사각형'], ['circle', '원'], ['diamond', '마름모']], () => L.shape || 'line', x => { L.shape = x; UI.props(); })),
-        row(L.shape === 'rect' ? '높이' : '굵기', ...range(() => L.sh, set('sh'), 1, 600, 1, x => x + 'px')));
-      if (!['line', 'dashed'].includes(L.shape)) p.append(row('채우기', pick([['', '채우기'], ['outline', '테두리만']], () => L.look || '', set('look'))));
-      p.append(row('색', ...color(() => L.color, set('color'), ptNow(), '포인트색')), row('빛 번짐', ...color(() => L.glow, set('glow'), ptNow(), '없음')));
+      const shapeOpts = [['line', '실선'], ['dashed', '점선'], ['rect', '사각형'], ['circle', '원'], ['diamond', '마름모'],
+        ['corners', '모서리 프레임'], ['ruler', '눈금자'], ['crosshair', '조준선'], ['barcode', '바코드'], ['stripes', '사선 빗금'], ['gridlines', '4열 격자선'], ['letterbox', '레터박스 바']];
+      basicTab.append(row('모양', pick(shapeOpts, () => E.shape || 'line', x => { E.shape = x; UI.props(); })),
+        ...(['line', 'dashed', 'rect', 'barcode', 'stripes', 'letterbox'].includes(E.shape) ? [row(['rect', 'barcode', 'stripes', 'letterbox'].includes(E.shape) ? '높이' : '굵기', ...range(() => E.sh, set('sh'), 1, 600, 1, x => x + 'px'))] : []),
+        ...(['rect', 'circle', 'diamond'].includes(E.shape) ? [row('채우기', pick([['', '채우기'], ['outline', '테두리만']], () => E.look || '', set('look')))] : []),
+        row('색', ...color(() => E.color, set('color'), ptNow(), '강조색')),
+        tokenChips(() => E.color || '', val => { E.color = val; }, true, () => UI.props()),
+        row('빛 번짐', ...color(() => E.glow, set('glow'), ptNow(), '없음')));
     }
     if (L.type === 'widget' && L.kind === 'button') {
-      p.append(row('버튼 글자', textIn(() => L.text, set('text'), { maxLength: 60, placeholder: '버튼에 쓸 글자 (예: 방명록 쓰기)' }), ),
-        row('모양', pick([['', '기본'], ['box', '각지게'], ['round', '알약'], ['outline', '테두리만']], () => L.look || '', set('look'))),
-        
-        hint('버튼 색을 비우면 사이트 포인트색을 써요. 글자 색·크기·글꼴은 아래에서 바꿔요. 이동할 곳은 바로 아래 “이동할 곳”에서 정해요.'));
+      basicTab.append(row('버튼 글자', textIn(() => L.text, val => { L.text = val; }, { maxLength: 60, placeholder: '버튼에 쓸 글자 (예: 방명록 쓰기)' })),
+        row('열기 방식', pick([['page', '페이지 이동'], ['popup', '인트로 팝업']], () => L.openMode || 'page', val => { L.openMode = val; })),
+        row('모양', pick([['', '기본'], ['box', '각지게'], ['round', '알약'], ['outline', '테두리만']], () => E.look || '', set('look'))));
     }
     if (L.type === 'widget' && L.kind === 'music') {
-      p.append(row('디자인', pick([['', '가로형'], ['dashboard', '대시보드형'], ['vertical', '세로형']],
-        () => L.musicLayout || '', set('musicLayout'), () => UI.props())));
-      if (L.musicLayout !== 'dashboard') p.append(row('앨범 모양', pick([['', '네모'], ['round', '동그랗게 (재생 중 회전)']], () => L.look || '', set('look'))));
-      p.append(hint('사이트의 ♪ 플레이어와 연동돼요. 대시보드형과 세로형에는 재생 시간과 진행률도 표시돼요.'));
+      basicTab.append(row('디자인', pick([['', '미니 기본'], ['bar', '가로 바'], ['cover-row', '가로 앨범형'], ['vertical', '세로 앨범형'], ['dashboard', '대시보드형']],
+        () => E.musicLayout || '', set('musicLayout'), () => UI.props())));
+      if (['cover-row', 'vertical'].includes(E.musicLayout)) {
+        basicTab.append(
+          row('커버 모양', pick([['square', '정사각형'], ['wide', '와이드'], ['round', '원형']], () => E.musicCover || 'square', set('musicCover'))),
+          row('커버 크기', ...sizeRange(() => E.musicCoverSize || 0, set('musicCoverSize'), 0, 400, '앨범 커버 크기', '자동')));
+      } else if (E.musicLayout !== 'dashboard' && E.musicLayout !== 'bar') {
+        basicTab.append(row('앨범 모양', pick([['', '네모'], ['round', '동그랗게 (재생 중 회전)']], () => E.look || '', set('look'))));
+      }
+      basicTab.append(hint('사이트의 ♪ 플레이어와 연동돼요.'));
     }
     if (L.type === 'widget' && (L.kind || 'recent') === 'recent') {
-      p.append(row('보일 글 수', ...range(() => L.rows ?? 3, set('rows'), 1, 10, 1, x => x + '줄')),
-        el('div', { className: 'tm-checks' }, check('게시판 이름', () => L.board !== false, set('board')), check('날짜', () => L.date !== false, set('date'))),
-        fold('표시할 게시판', true, recentBoards(), hint('체크하면 바로 사이트에 저장돼요. 모든 최근 글 요소에 공통으로 적용돼요.')));
+      basicTab.append(
+        row('목록 스타일', pick([['', '기본'], ['dotted', '점선 목차 (OBI)'], ['hud', '좌측 강조선 (HUD)'], ['card', '2줄 카드 (MAG)']], () => E.recentStyle || '', set('recentStyle'))),
+        row('보일 글 수', ...range(() => E.rows ?? 3, set('rows'), 1, 10, 1, x => x + '줄')),
+        el('div', { className: 'tm-checks' }, check('게시판 이름', () => E.board !== false, set('board')), check('날짜', () => E.date !== false, set('date'))),
+        fold('표시할 게시판', false, recentBoards(), hint('체크하면 바로 사이트에 저장돼요.')));
     }
     if (L.type === 'image') {
-      p.append(el('div', { className: 'tm-row2' }, btn('이미지 바꾸기', () => chooseStudioImage({ replace: L.id }))),
+      basicTab.append(el('div', { className: 'tm-row2' }, btn('이미지 바꾸기', () => chooseStudioImage({ replace: L.id }))),
         hint(L.src.startsWith('blob:') ? '브라우저에 임시 보관 중 · 테마 저장 시 업로드됩니다.' : L.src.startsWith('https://') ? '외부 이미지: ' + L.src : '서버에 첨부한 이미지'),
-        check('좌우 반전', () => L.flip, set('flip')));
+        check('좌우 반전', () => E.flip, set('flip')));
     }
+    if (L.type === 'text' || L.type === 'image' || (L.type === 'widget' && L.kind === 'button')) basicTab.append(...linkRows(L));
+    if (L.type === 'group') basicTab.append(...groupLayoutControls(E));
     if (isText) {
-      p.append(v === 'm'
-          ? row('모바일 크기', ...sizeRange(() => L.ms, set('ms'), 0, 400, '모바일 글자 크기', '자동'))
+      basicTab.append(fold('글자 스타일', L.type === 'text',
+        v === 'm'
+          ? row('모바일 크기', ...sizeRange(() => (L.mo && Number(L.mo.size) > 0 ? Number(L.mo.size) : L.ms || 0), set('size'), 0, 400, '모바일 글자 크기', '자동', () => (L.size <= 24 ? L.size : Math.max(24, Math.round(L.size * .4)))))
           : row('글자 크기', ...sizeRange(() => L.size, set('size'), 6, 400, '글자 크기')),
-        row('색', ...color(() => L.color, set('color'), inkNow(), '글자색')),
-        row('글꼴', fontPicker(() => L.font, set('font'))),
-        row('굵기', pick(WEIGHTS, () => L.weight, x => { L.weight = +x; })),
-        row('정렬', pick([['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']], () => L.align, set('align'))));
+        row('색', ...color(() => E.color, set('color'), inkNow(), '기본')),
+        tokenChips(() => E.color || '', val => { E.color = val; }, true, () => UI.props()),
+        row('글꼴', fontPicker(() => E.font, set('font'))),
+        row('굵기', pick(WEIGHTS, () => E.weight, x => { E.weight = +x; })),
+        row('정렬', pick([['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']], () => E.align, set('align'))),
+        fold('세부 글자 효과', !!(E.glow || E.strokeW || E.skewX || E.italic || E.vertical),
+          row('줄간격', ...range(() => E.lh ?? 140, set('lh'), 80, 300, 5, x => (x / 100).toFixed(2))),
+          row('자간', ...range(() => E.spacing, set('spacing'), -20, 60, 1, x => (x / 100).toFixed(2) + 'em')),
+          row('빛 번짐', ...color(() => E.glow, set('glow'), ptNow(), '없음')),
+          row('외곽선 굵기', ...range(() => E.strokeW || 0, set('strokeW'), 0, 10, 1, x => x ? x + 'px' : '없음')),
+          ...(E.strokeW ? [row('외곽선 색', ...color(() => E.strokeC || '', set('strokeC'), inkNow(), '기본')), tokenChips(() => E.strokeC || '', val => { E.strokeC = val; }, true, () => UI.props())] : []),
+          row('글자 기울기', ...range(() => E.skewX || 0, set('skewX'), -30, 30, 1, x => x + '°')),
+          el('div', { className: 'tm-checks' },
+            check('기울임(이탤릭)', () => E.italic, set('italic')),
+            check('세로쓰기', () => !!E.vertical, set('vertical'))))));
     }
-    if (L.type === 'group') p.append(...groupProps(L));
-    if (L.type === 'text' || L.type === 'image' || (L.type === 'widget' && L.kind === 'button')) p.append(...linkRows(L));
 
-    // 위치
-    const pos = el('div', { className: 'tm-pos' });
-    for (const [k, label] of [['x', '가로 %'], ['y', '세로 %'], ['w', '너비 %'], ['r', '회전°']]) {
-      const i = el('input', { type: 'number', step: 'any', min: k === 'w' ? .01 : '', value: q[k] });
-      i.onchange = () => {
-        if (!Number.isFinite(i.valueAsNumber)) return;
-        L[v] = { ...layerPos(L, v), [k]: k === 'w' ? Math.max(.01, i.valueAsNumber) : i.valueAsNumber };
-        if (v === 'm') L.mobileIndependent = true;
-        push(); UI.props();
-      };
-      pos.append(el('label', {}, label, i));
-    }
-    if (!isLayerLocked(L)) p.append(fold(v === 'm' ? '위치 · 크기 (모바일)' : '위치 · 크기 (PC)', false, alignRow(L, v), pos, parentRow(L),
-      v === 'm' ? (L.mobileIndependent ? btn('PC 배치를 따라가게 되돌리기', () => { L.m = null; L.mobileIndependent = false; push(); UI.props(); }) : hint('지금은 PC 배치를 따라가요. 모바일 미리보기에서 옮기면 모바일 배치가 따로 저장돼요.'))
-        : hint('미리보기에서 끌어 옮기고, 분홍 손잡이로 크기(오른쪽 아래)·회전(위)을 바꿀 수 있어요. 방향키로 미세 이동.')));
+    // 3. [스타일] 탭: 배경·여백 / 테두리·모서리 / 그림자·모양·움직임
+    styleTab.append(...styleFolds(E));
 
-    if (isText) {
-      p.append(fold('글자 꾸미기', false,
-        row('자간', ...range(() => L.spacing, set('spacing'), -20, 60, 1, x => (x / 100).toFixed(2) + 'em')),
-        row('빛 번짐', ...color(() => L.glow, set('glow'), ptNow(), '없음')),
-        check('기울임', () => L.italic, set('italic')),
-        hint(S.draft.layout === 'dashboard' ? '글자 크기는 PC 1130px·모바일 390px 캔버스 폭 기준이에요.' :
-          '글자 크기는 PC 1280px·모바일 390px 폭 기준이에요. 화면이 넓거나 좁으면 같은 비율로 커지고 작아져요.')));
+    // 4. [배치] 탭: 순서/앵커 · 정렬 · 좌표/크기 · 소속 그룹
+    if (locked) {
+      layoutTab.append(hint('위치·크기가 잠긴 요소입니다. 왼쪽 목록의 자물쇠(🔒)를 풀면 옮기거나 크기를 바꿀 수 있어요.'));
+    } else {
+      if (inFlow) {
+        const sibs = S.draft.layers.filter(x => x.parent === parentGroup.id);
+        const idx = sibs.indexOf(L);
+        layoutTab.append(
+          el('div', { className: 'tm-row2' },
+            btn('▲ 앞으로', () => { if (idx > 0) reorderLayer(L.id, sibs[idx - 1].id, false); }),
+            btn('▼ 뒤로', () => { if (idx < sibs.length - 1) reorderLayer(L.id, sibs[idx + 1].id, true); }),
+            btn('그룹 밖으로', () => detachLayerToRoot(L.id, v, { x: 20, y: 20, w: 30, r: q.r || 0 }))),
+          ...(parentLayout === 'row' || parentLayout === 'grid'
+            ? [row('칸 비중', ...range(() => E.grow || 0, set('grow'), 0, 6, 1, x => x ? x + '칸' : '기본'))] : []),
+          ...(parentLayout === 'col' ? [row('너비 %', ...range(() => q.w || 100, val => {
+            L[v] = { ...layerPos(L, v), w: val }; if (v === 'm') L.mobileIndependent = true;
+          }, 10, 100, 1, x => x + '%'))] : []),
+          row('최대 너비 (px)', ...sizeRange(() => E.maxW || 0, set('maxW'), 0, 2000, '최대 너비', '자동')));
+      } else {
+        const anchors = [['', '자유 좌표 (기본)'], ['bottom-full', '하단 띠지 (전체 폭)'], ['top-full', '상단 바 (전체 폭)'],
+          ['top-left', '좌상단 기준'], ['top-right', '우상단 기준'], ['bottom-left', '좌하단 기준'], ['bottom-right', '우하단 기준'], ['center', '화면 중앙'],
+          ['full', '화면 전체 채움'], ['flow', '본문 중앙 흐름']];
+        const curAnchor = E.anchor || '';
+        const fullBand = curAnchor === 'bottom-full' || curAnchor === 'top-full' || curAnchor === 'full' || curAnchor === 'flow';
+        const pos = el('div', { className: 'tm-pos' });
+        const fieldsList = curAnchor === 'full'
+          ? [['r', '회전°']]
+          : fullBand
+            ? [['y', curAnchor === 'bottom-full' ? '아래 여백 px' : '위 여백 px'], ['r', '회전°']]
+            : [['x', '가로 %'], ['y', '세로 %'], ['w', '너비 %'], ['r', '회전°']];
+        pos.dataset.cols = String(Math.min(4, fieldsList.length));
+        for (const [k, label] of fieldsList) {
+          const i = el('input', { type: 'number', step: 'any', min: k === 'w' ? .01 : '', value: q[k] ?? 0 });
+          const apply = commit => {
+            const cur = layerPos(L, v);
+            if (i.value === '') {
+              if (!commit) return;
+              i.value = cur[k] ?? 0; return;
+            }
+            if (!Number.isFinite(i.valueAsNumber)) { if (commit) i.value = cur[k] ?? 0; return; }
+            const val = k === 'w' ? Math.max(.01, i.valueAsNumber) : i.valueAsNumber;
+            if (commit) i.value = val;
+            L[v] = { ...cur, [k]: val };
+            if (v === 'm') L.mobileIndependent = true;
+            push();
+          };
+          i.oninput = () => apply(false);
+          i.onchange = () => apply(true);
+          i.onblur = () => apply(true);
+          pos.append(el('label', {}, label, i));
+        }
+        layoutTab.append(
+          ...(!L.parent ? [row('고정 기준', pick(anchors, () => curAnchor, val => {
+            E.anchor = val;
+            if ((val === 'bottom-full' || val === 'top-full') && q.y > 40) L[v] = { ...q, y: 0 };
+          }, () => UI.props()))] : []),
+          ...(!fullBand ? [alignRow(L, v)] : []),
+          pos,
+          row('최대 너비 (px)', ...sizeRange(() => E.maxW || 0, set('maxW'), 0, 2000, '최대 너비', '자동')));
+      }
+      if (L.type === 'group' && (E.layout || 'free') === 'free') {
+        layoutTab.append(
+          el('div', { className: 'tm-row2' }, btn('가로 균등 분배', () => distribute(L, 'x', v)), btn('세로 균등 분배', () => distribute(L, 'y', v))),
+          hint('그룹 안 자유 배치 요소가 3개 이상일 때 같은 간격으로 펼쳐요.'));
+      }
+      layoutTab.append(parentRow(L), check('모바일에서 숨기기', () => !!L.mHidden, val => { L.mHidden = val; }));
+      if (!inFlow && v === 'm') {
+        layoutTab.append(L.mobileIndependent
+          ? btn('PC 배치를 따라가게 되돌리기', () => { L.m = null; L.mobileIndependent = false; push(); UI.props(); })
+          : hint('지금은 PC 배치를 따라가요. 모바일 미리보기에서 옮기면 모바일 배치가 따로 저장돼요.'));
+      }
     }
-    p.append(fold('움직임 · 투명도', L.anim !== 'none' || !!L.depth,
-      row('효과', pick(ANIMS, () => L.anim, set('anim'))),
-      row('세기', ...range(() => L.amp, set('amp'), 0, 100)),
-      row('속도', ...range(() => L.speed, set('speed'), 10, 300, 5, x => x + '%')),
-      row('깊이감', ...range(() => L.depth, set('depth'), -100, 100, 5)),
-      hint('깊이감: 마우스를 따라 움직이는 정도. 양수는 같은 방향(앞), 음수는 반대 방향(뒤)으로 움직여 입체감이 생겨요. 미리보기 위에서 마우스를 움직이면 바로 확인할 수 있어요.'),
-      row('투명도', ...range(() => L.opacity, set('opacity'), 0, 100, 1, x => x + '%'))));
+  },
+  mobileSync() {
+    const L = S.draft?.layers.find(x => x.id === S.sel);
+    if (!L || S.view !== 'm') return;
+    const cnt = mobileOverrideCount(L);
+    const elCount = $('tm-m-count'), elReset = $('tm-m-reset');
+    if (elCount) elCount.textContent = cnt ? `모바일 전용 설정 ${cnt}개 적용 중` : '모바일에서 바꾼 설정은 모바일에만 적용돼요';
+    if (elReset) elReset.hidden = !cnt;
   },
 
   // ---- SPACE ODDITY 색감 (예전 관리자 > 사이트 설정 > 색감). 저장하면 사이트에 바로 반영돼요 ----
@@ -1215,6 +1646,7 @@ const UI = {
   // ---- 배경 · 색: 배경 · 우주 배경 효과 · 사이트 색·글꼴 · 스크린 FX 효과 ----
   global() {
     const p = $('pane-global'); p.replaceChildren();
+    if (isBuiltinV2()) { p.append(builtinCallout()); return; }
     if (S.builtin === 'c') return UI.colors(p);
     if (S.builtin === 'd') {
       p.append(hint('카드의 배경색·글자색·강조색은 요소 탭에서 바꿀 수 있어요.'), btn('요소 편집', () => UI.show('layers'), 'primary'), dashboardSideBlock());
@@ -1223,12 +1655,16 @@ const UI = {
     if (BUILTIN[S.builtin]?.frame) { p.append(builtinCallout()); return; }
     if (S.builtin) {
       const bName = BUILTIN[S.builtin]?.name || '기본 테마';
+      const curVar = variantOf(S.builtin);
       p.append(el('div', { className: 'tm-callout' }, el('strong', { textContent: `${bName}은(는) 정해진 흑백 팔레트를 써요` }),
         el('p', { textContent: `색감 설정은 ${bName} 기본 원본에 쓰이지 않아요. 색을 자유롭게 바꾸고 싶으면 복제해서 내 테마로 만들어요.` }),
-        btn('복제해서 내 테마로 편집', () => newTheme(S.builtin), 'primary')));
+        el('div', { className: 'tm-row2' },
+          btn(hasVariants(S.builtin) ? `${curVar === 'v2' ? '2안' : '1안'} 복제해서 편집` : '복제해서 내 테마로 편집', () => newTheme(S.builtin, null, curVar), 'primary'))));
       return;
     }
     if (!S.draft) return;
+    const warn = legacyWarningBanner();
+    if (warn) p.append(warn);
     const d = S.draft, b = d.bg, c = d.colors;
     const [background, effects, palette, pages] = categoryPanels(p, 'custom', ['배경', '효과', '색 · 글꼴', '페이지']);
     background.append(settingsBlock('배경',
@@ -1351,7 +1787,7 @@ function validStudioImageUrl(value) {
   try { const u = new URL(value); return !!u.hostname && !u.username && !u.password; } catch { return false; }
 }
 function applyStudioImage(src, target, name = '이미지') {
-  if (target.group) { const L = S.draft.layers.find(x => x.id === target.group); if (L) L.gimg = src; }
+  if (target.group) { const L = S.draft.layers.find(x => x.id === target.group); if (L) (S.view === 'm' ? mobileProxy(L) : L).gimg = src; }
   else if (target.bg) S.draft.bg.image = src;
   else if (target.replace) { const L = S.draft.layers.find(x => x.id === target.replace); if (L) L.src = src; }
   else {

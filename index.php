@@ -10,7 +10,8 @@ $homes = ['c'=>'themes/mono/poster.html', 'm'=>'themes/mono/poster.html', 'd'=>'
 $home = $homes[$site['home']] ?? 'themes/mono/poster.html';
 if (!is_file(__DIR__ . '/' . $home)) { $home = 'themes/mono/poster.html'; }
 if ($theme = active_theme_data()) {
-    $home = !empty($theme['frame']) ? $homes[$theme['frame']] : (isset($theme['dashboard']) ? $homes['d'] : 'themes/custom/index.html');
+    $home = ($theme['homeMode'] ?? '') === 'layers' ? 'themes/custom/index.html'
+        : (!empty($theme['frame']) ? $homes[$theme['frame']] : (isset($theme['dashboard']) ? $homes['d'] : 'themes/custom/index.html'));
 }
 $p = (string) ($_GET['p'] ?? '');
 $src = preg_match('~^(?:board|guestbook|calendar|album|themes/mono|themes/dashboard|themes/custom)/(?:[\w-]+\.html)?(?:\?[\w=&%.\-]*)?(?:#[\w/%.\-]*)?$~D', $p) ? $p : $home;

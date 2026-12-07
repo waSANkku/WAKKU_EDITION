@@ -18,7 +18,7 @@ html.mono.f-mag[data-nav] .nav nav .nl{display:inline!important;color:inherit;op
 html.mono.f-mag[data-nav] .nav{position:absolute;inset:0 0 auto 0;z-index:21;display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:0;height:auto;max-height:none;overflow:visible;margin:0;padding:30px 28px 0;
   background:linear-gradient(#00000080,#0000);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;text-shadow:0 2px 14px #0007}
 html.mono.f-mag[data-nav] .nav>.logo{display:block;order:0;flex:1 0 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:900 clamp(50px,9.4vw,116px)/.9 'Playfair Display',serif;letter-spacing:-.04em;color:#fff!important}
-html.mono.f-mag body:not(.frame-home) .nav>.logo{font-size:clamp(36px,5vw,58px)}
+html.mono.f-mag body:not(.frame-home):not(.ct-modular) .nav>.logo{font-size:clamp(36px,5vw,58px)}
 html.mono.f-mag .nav>.logo .lw{font-style:italic;color:var(--fa)}
 html.mono.f-mag[data-nav] .nav::before{content:"";position:absolute;right:28px;top:12px;width:56px;height:14px;background:repeating-linear-gradient(90deg,#fff 0 1px,#0000 1px 3px,#fff 3px 5px,#0000 5px 6px,#fff 6px 7px,#0000 7px 10px,#fff 10px 12px,#0000 12px 13px)}
 html.mono.f-mag[data-nav] .nav>nav{order:1;display:flex;flex:1 1 auto;flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:4px 18px;width:auto;margin:10px 0 0;padding:8px 0;overflow:visible;background:none;border:0;border-top:1px solid #ffffff73;border-bottom:1px solid #ffffff73}

@@ -39,8 +39,9 @@ try {
         $space = !$previewLook && in_array($theme['bg']['module'] ?? '', ['c-sky', 'c-orbit'], true);
         $strip = ['~<p class="vert"[^>]*>.*?</p>~s', '~<div id="sticker-stage"[^>]*></div>~', '~<script src="[^"]*poster\.js(?:\?[^"]*)?"></script>~'];
         if (!$space) { array_push($strip, '~<canvas id="sky"[^>]*></canvas>~', '~<script src="[^"]*bg\.js(?:\?[^"]*)?"></script>~'); }
-        $dashPage = $previewLook === 'd' || ($liveLook && ((isset($theme['dashboard']) && $themeFrame === '') || ($homeKey === 'd' && !$theme)));
-        if ($monoPage && strpos($f, 'themes/custom/') !== 0) {
+        $dashPage = $previewLook === 'd' || ($liveLook && (((isset($theme['dashboard']) || ($theme['layout'] ?? '') === 'dashboard') && $themeFrame === '') || ($homeKey === 'd' && !$theme)));
+        $modularHome = ($theme['homeMode'] ?? '') === 'layers' && strpos($f, 'themes/custom/') === 0;
+        if ($monoPage && (strpos($f, 'themes/custom/') !== 0 || $modularHome)) {
             $css = strpos($f, 'themes/') === 0 ? '../../assets/mono.css' : '../assets/mono.css';
             $html = preg_replace('~<html~', $frame ? '<html class="mono ' . $frame[0] . '" data-nav="top"' : '<html class="mono"', $html, 1);
             // 스킨 교체: 별·행성 캔버스, 세로 글씨, 스티커 무대와 그걸 그리는 스크립트는 아예 보내지 않아요(숨김이 아니라 없음).

@@ -18,7 +18,12 @@
 <div id="ct-stage" class="ct-stage" role="main" aria-label="메인 화면"></div>
 <script src="../../assets/site.js?v=e9767091"></script>
 <script src="../../assets/today-events.js?v=1"></script>
+<script src="../../assets/preset-placement.js"></script>
 <script src="render.js?v=51c7b5e6"></script>
+<dialog id="intro-panel" class="home-dialog frame-intro-dialog paper" aria-labelledby="frame-intro-title">
+  <div class="dialog-head"><h2 id="frame-intro-title">소개</h2><button type="button" class="btn" id="frame-intro-close">닫기 <span aria-hidden="true">×</span></button></div>
+  <iframe id="frame-intro-content" title="소개글"></iframe>
+</dialog>
 <div class="banner-dock custom-banner-dock">
 <dialog id="banner-panel" class="home-dialog paper" aria-labelledby="banner-title">
   <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn sm" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>

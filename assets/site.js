@@ -18,7 +18,8 @@
       const path = url.pathname.slice(root.pathname.length);
       if (/^(admin|install|api)\//.test(path)) { e.preventDefault(); return; }
       if (!path || path === 'index.php') {
-        const home = FRAMES[studio.builtin || studio.draft?.frame] ? 'themes/mono/frame.html'
+        const home = studio.draft?.homeMode === 'layers' ? 'themes/custom/index.html?edit=1'
+          : FRAMES[studio.builtin || studio.draft?.frame] ? 'themes/mono/frame.html'
           : studio.builtin === 'd' || studio.draft?.dashboard ? 'themes/dashboard/index.html'
           : studio.draft ? 'themes/custom/index.html?edit=1' : 'themes/mono/poster.html';
         const next = new URL(url.searchParams.get('p') || home, root);
@@ -69,7 +70,7 @@
   try { bgAll(JSON.parse(localStorage.getItem('wakku-bg'))); } catch (e) { /* 저장값 없음 */ }
   // MONO / DASHBOARD는 저장해 둔 값으로 먼저 입혀서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
   try { if (localStorage.getItem('wakku-mono') === '1') { document.documentElement.classList.add('mono'); monoCss(); } } catch (e) { /* 저장값 없음 */ }
-  try { if (localStorage.getItem('wakku-dashboard') === '1') { document.documentElement.classList.add('dashboard'); dashCss(); } } catch (e) { /* 저장값 없음 */ }
+  try { if (localStorage.getItem('wakku-dashboard') === '1' && !document.body?.classList.contains('ct')) { document.documentElement.classList.add('dashboard'); dashCss(); } } catch (e) { /* 저장값 없음 */ }
   // DASHBOARD 하위 화면 2안·메뉴 너비도 미리 입혀요. 안 그러면 서버 응답 전까지 1안 사이드바로 그렸다가 바뀌며 메뉴가 꿈틀거려요.
   try {
     const sub = JSON.parse(localStorage.getItem('wakku-dash-sub') || '{}');
@@ -201,8 +202,8 @@
     const baseKey = studio ? studio.builtin || themeFrame : look ? look : isEdit ? '' : themeFrame || site.home;
     const frameKey = FRAMES[baseKey] ? baseKey : '';
     const mono = baseKey === 'm' || !!frameKey;
-    const dash = studio ? studio.builtin === 'd' || (!!studio.draft?.dashboard && !themeFrame)
-      : look ? look === 'd' : !isEdit && (site.home === 'd' || (!!data.theme?.dashboard && !themeFrame));
+    const dash = studio ? studio.builtin === 'd' || ((!!studio.draft?.dashboard || studio.draft?.layout === 'dashboard') && !themeFrame)
+      : look ? look === 'd' : !isEdit && (site.home === 'd' || ((!!data.theme?.dashboard || data.theme?.layout === 'dashboard') && !themeFrame));
     document.documentElement.classList.toggle('mono', mono);
     document.documentElement.classList.toggle('dashboard', dash);
     // 포인트(pt)와 카드 포인트(pa: 캘린더 오늘 표시·게시판 강조 등)를 같이 바꿔요.
@@ -213,7 +214,7 @@
       const grid = data.theme?.dashboard || window.WakkuBoot?.dashboardGrid || data.dashboardGrid;   // theme.js globals()와 같은 우선순위
       localStorage.setItem('wakku-dash-sub', JSON.stringify({ framed: grid?.subLayout === 'frame', side: grid?.side || 0 })); } catch (e) { /* 저장 불가 */ }
     if (mono) monoCss();
-    if (dash) dashCss();
+    if (dash && !document.body.classList.contains('ct')) dashCss();
     frameApply(frameKey);
     if (dash) {
       document.documentElement.dataset.nav = 'top';   // 하위 화면 메뉴는 왼쪽 고정 사이드바예요

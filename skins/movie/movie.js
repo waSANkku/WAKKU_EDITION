@@ -78,8 +78,6 @@
     img.addEventListener('error', () => img.remove(), { once: true });
     return img;
   }
-  const ticketNo = id => 'No.' + String(id).padStart(3, '0');
-  const ticketBand = id => h('div', { class: 'mv-band' }, h('b', { class: 'mv-silver' }, 'ORIGINAL TICKET'), h('span', { class: 'mv-silver' }, ticketNo(id)));
   const roundChip = movie => h('span', { class: 'mv-round' }, '#' + Math.max(1, Number(movie.views) || 1) + '회차');
   const dotted = date => (date || '').replaceAll('-', '.');
   const editLink = movie => S.admin
@@ -119,18 +117,27 @@
   }
 
   function trackTilt(card, tilt) {
+    let frame = 0, last = null;
     card.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
-      const box = card.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
-      card.style.setProperty('--x', x * 100 + '%');
-      card.style.setProperty('--y', y * 100 + '%');
-      if (tilt) {
-        card.style.setProperty('--rx', (0.5 - y) * 8 + 'deg');
-        card.style.setProperty('--ry', (x - 0.5) * 14 + 'deg');
-      }
+      last = event;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {          // 프레임당 한 번만 갱신 (버벅임·클릭 씹힘 방지)
+        frame = 0;
+        const box = card.getBoundingClientRect();
+        const x = (last.clientX - box.left) / box.width, y = (last.clientY - box.top) / box.height;
+        card.style.setProperty('--x', x * 100 + '%');
+        card.style.setProperty('--y', y * 100 + '%');
+        if (tilt) {
+          card.style.setProperty('--rx', (0.5 - y) * 8 + 'deg');
+          card.style.setProperty('--ry', (x - 0.5) * 14 + 'deg');
+        }
+      });
     });
-    card.addEventListener('pointerleave', () => ['--x', '--y', '--rx', '--ry'].forEach(name => card.style.removeProperty(name)));
+    card.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(frame); frame = 0;
+      ['--x', '--y', '--rx', '--ry'].forEach(name => card.style.removeProperty(name));
+    });
   }
 
   // ── 세로형: 앞면 포스터, 누르면 뒤집혀서 관람 기록 ────────────
@@ -141,7 +148,6 @@
     const front = h('div', { class: 'mv-face mv-front' }, h('div', { class: 'mv-paper' },
       h('div', { class: 'mv-fallback' }, movie.title),
       tmdbImage(movie.poster, 'mv-art', 'w500'),
-      ticketBand(movie.id),
       want ? h('span', { class: 'mv-flag' }, '보고 싶어요')
         : h('div', { class: 'mv-stamp' }, h('time', { datetime: movie.watched_on }, date), roundChip(movie)),
       h('p', { class: 'mv-title' }, h('strong', null, movie.title),
@@ -149,7 +155,6 @@
       h('div', { class: 'mv-foil' })));
     const row = (label, value, cls) => value ? [h('dt', null, label), h('dd', { class: cls }, value)] : null;
     const sheet = h('div', { class: 'mv-sheet' },
-      ticketBand(movie.id),
       h('dl', { class: 'mv-spec' },
         row('Title', movie.title, 'mv-big'),
         row('Release', movie.release_year, 'mv-num'),
@@ -165,8 +170,7 @@
     const back = h('div', { class: 'mv-face mv-back' }, h('div', { class: 'mv-paper' }, tmdbImage(movie.poster, 'mv-tint', 'w185'), sheet));
     const turn = h('button', { type: 'button', class: 'mv-turn' });
     const card = h('article', { class: 'mv-ticket' + (want ? ' is-want' : '') + (movie.poster ? '' : ' no-art') },
-      h('div', { class: 'mv-tilt' }, h('div', { class: 'mv-flip' }, front, back)), turn,
-      h('p', { class: 'mv-name' }, movie.title));
+      h('div', { class: 'mv-tilt' }, h('div', { class: 'mv-flip' }, front, back)), turn);
     const flip = flipped => {
       card.classList.toggle('is-flipped', flipped);
       front.inert = flipped;
@@ -185,31 +189,53 @@
   function wideTicket(movie) {
     const want = movie.status === 'want';
     const rating = Number(movie.rating);
-    const [year, month, day] = (movie.watched_on || '').split('-');
     const code = String(movie.id).padStart(4, '0') + ((movie.watched_on || '').replaceAll('-', '') || '00000000');
     const field = (label, value, cls) => value ? h('div', null, h('dt', null, label), h('dd', { class: cls }, value)) : null;
     const bar = dir => h('div', { class: 'mv-bar mv-bar-' + dir }, barcode(code, dir === 'v'), h('span', null, code));
-    const card = h('article', { class: 'mv-wide' + (want ? ' is-want' : '') },
-      h('div', { class: 'mv-wpaper' },
+    const fields = () => h('dl', { class: 'mv-fields' },
+      field('Release', movie.release_year, 'mv-num'),
+      field('Director', movie.director),
+      field('Rating', scoreStars(rating), 'mv-num'),
+      field('With', companions(movie)));
+    const front = h('div', { class: 'mv-wpaper mv-wfront' },
         tmdbImage(movie.poster, 'mv-tint', 'w185'),
         h('div', { class: 'mv-wmain' },
           tmdbImage(movie.backdrop, 'mv-still', 'w1280'),
-          ticketBand(movie.id),
           h('div', { class: 'mv-wtitle' }, h('h2', null, movie.title), movie.review ? h('p', null, movie.review) : null),
-          h('dl', { class: 'mv-fields' },
-            field('Release', movie.release_year, 'mv-num'),
-            field('Director', movie.director),
-            field('Rating', scoreStars(rating), 'mv-num'),
-            field('With', companions(movie)))),
+          fields()),
         h('div', { class: 'mv-wstub' },
           h('div', { class: 'mv-when' },
-            want ? h('span', { class: 'mv-flag' }, '보고 싶어요') : h('div', { class: 'mv-year' }, year, roundChip(movie)),
+            want ? h('span', { class: 'mv-flag' }, '보고 싶어요') : h('div', { class: 'mv-year' }, roundChip(movie)),
             want ? h('span', { class: 'mv-md mv-silver mv-md-want' }, '관람 전')
-              : h('time', { class: 'mv-md mv-silver', datetime: movie.watched_on }, month + '.' + day),
+              : h('time', { class: 'mv-md mv-silver', datetime: movie.watched_on }, dotted(movie.watched_on)),
             h('span', { class: 'mv-what' }, want ? 'NOT YET' : Number(movie.views) > 1 ? 'LAST WATCHED' : 'WATCHED')),
           bar('v'), bar('h'), editLink(movie)),
-        h('div', { class: 'mv-foil' })));
+        h('div', { class: 'mv-foil' }));
+    // 뒷면: 잘리지 않은 전체 후기 + 정보 (길면 스크롤)
+    const back = h('div', { class: 'mv-wpaper mv-wback' },
+      tmdbImage(movie.poster, 'mv-tint', 'w185'),
+      h('div', { class: 'mv-wsheet' },
+        h('div', { class: 'mv-whead' }, h('h3', null, movie.title), editLink(movie)),
+        fields(),
+        h('p', { class: 'mv-wreview' }, movie.review || '아직 남긴 후기가 없어요.')));
+    const turn = h('button', { type: 'button', class: 'mv-wturn' });
+    const card = h('article', { class: 'mv-wide' + (want ? ' is-want' : '') },
+      h('div', { class: 'mv-wflip' }, front, back), turn);
+    const flip = flipped => {
+      card.classList.toggle('is-flipped', flipped);
+      front.inert = flipped;
+      back.inert = !flipped;
+      turn.setAttribute('aria-pressed', String(flipped));
+      turn.setAttribute('aria-label', movie.title + (flipped ? ' 티켓 앞면 보기' : ' 티켓 상세 보기'));
+    };
+    turn.addEventListener('click', () => flip(!card.classList.contains('is-flipped')));
+    card.addEventListener('click', event => {                     // 티켓 아무 데나 눌러도 뒤집기 (링크 제외)
+      if (event.target === turn || event.target.closest('a')) return;
+      if (getSelection().toString()) return;                       // 후기 글자 드래그 중이면 무시
+      flip(!card.classList.contains('is-flipped'));
+    });
     trackTilt(card, false);
+    flip(false);
     return card;
   }
 
