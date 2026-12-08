@@ -231,6 +231,8 @@
       header.dataset.initials = site.title.trim().split(/\s+/).map(w => [...w][0]).join('').slice(0, 2).toUpperCase() || 'WK';
     }
     document.documentElement.classList.toggle('frame-custom', !!themeFrame);
+    // DESKTOP 독은 직접 지정한 메뉴 아이콘(FontAwesome)을 쓰니 아이콘 글꼴을 불러와요.
+    if (frameKey === 'w' && !document.getElementById('fa-css')) document.head.append(Object.assign(document.createElement('link'), { id: 'fa-css', rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css' }));
     if (frameKey) {
       document.documentElement.dataset.nav = 'top';   // 메뉴 위치는 틀이 정해요(저장된 메뉴 스타일은 그대로 둬요)
       const now = new Date();
