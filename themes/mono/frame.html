@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../board/board.css">
 <link rel="stylesheet" href="../custom/custom.css">
-<link rel="stylesheet" href="frame-home.css">
-<link rel="stylesheet" href="../../assets/banner-panel.css">
+<link rel="stylesheet" href="frame-home.css?v=20261208-1">
+<link rel="stylesheet" href="../../assets/banner-panel.css?v=20261208-2">
 </head>
 <body class="frame-home">
 <header class="nav"><a class="logo" href="../../">WAKKU</a><nav><a href="../../">HOME</a></nav></header>
@@ -87,21 +87,23 @@
 </main>
 
 <dialog id="banner-panel" class="home-dialog banner-modal paper" aria-labelledby="banner-title">
-  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn sm" id="banner-close">닫기</button></div>
-  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
-  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
-  <div id="banner-list" class="banner-list"></div>
-  <form id="banner-form" hidden><a class="btn sm" href="../../admin/#home">배너 관리</a></form>
-  <p id="banner-status" role="status"></p>
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn" id="banner-close" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>
+  <div class="banner-modal-body">
+    <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+    <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+    <div id="banner-list" class="banner-list"></div>
+    <form id="banner-form" hidden><a class="btn sm" href="../../admin/#home">배너 관리</a></form>
+    <p id="banner-status" role="status"></p>
+  </div>
 </dialog>
 <dialog id="intro-panel" class="home-dialog frame-intro-dialog paper" aria-labelledby="frame-intro-title">
   <div class="dialog-head"><h2 id="frame-intro-title">소개</h2><button type="button" class="btn" id="frame-intro-close">닫기 <span aria-hidden="true">×</span></button></div>
   <iframe id="frame-intro-content" title="소개글"></iframe>
 </dialog>
 
-<script src="../../assets/banners.js"></script>
+<script src="../../assets/banners.js?v=20261208-1"></script>
 <script src="../../assets/today-events.js"></script>
-<script src="../../assets/site.js"></script>
+<script src="../../assets/site.js?v=20261208-7"></script>
 <script src="frame-elements.js"></script>
 <script src="../../assets/preset-placement.js"></script>
 <script src="frame-edit.js"></script>

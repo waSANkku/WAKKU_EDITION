@@ -156,7 +156,7 @@ function t_layer($l, bool $isMo = false): ?array
             'layout' => in_array($l['layout'] ?? '', ['free', 'row', 'col', 'grid'], true) ? ($l['layout'] ?? '') : 'free',
             'hMode' => in_array($l['hMode'] ?? '', ['ratio', 'auto', 'fixed'], true) ? ($l['hMode'] ?? '') : 'ratio',
             'gClip' => array_key_exists('gClip', $l) && is_bool($l['gClip']) ? $l['gClip'] : null,
-            'gap' => t_num($l['gap'] ?? null, 0, 120, 12),
+            'gap' => t_num($l['gap'] ?? null, -120, 120, 12),
             'gAlign' => in_array($l['gAlign'] ?? '', ['stretch', 'start', 'center', 'end'], true) ? ($l['gAlign'] ?? '') : 'stretch',
             'gJustify' => in_array($l['gJustify'] ?? '', ['start', 'center', 'end', 'between'], true) ? ($l['gJustify'] ?? '') : 'start',
             'gWrap' => !empty($l['gWrap']),
@@ -199,6 +199,17 @@ function t_layer($l, bool $isMo = false): ?array
         if (in_array($o['kind'] ?? '', ['banner', 'banner-list'], true)) {
             $o['bannerCount'] = t_num($l['bannerCount'] ?? null, 1, 6, 4);
             $o['bannerLines'] = t_num($l['bannerLines'] ?? null, 1, 2, 1);
+            $o['bannerOwn'] = ($l['bannerOwn'] ?? false) === true;
+            $o['bannerLook'] = in_array($l['bannerLook'] ?? '', ['', 'image', 'box'], true) ? ($l['bannerLook'] ?? '') : '';
+            $o['bannerGap'] = t_num($l['bannerGap'] ?? null, -1, 60, -1);
+            $o['bannerH'] = t_num($l['bannerH'] ?? null, 0, 300, 0);
+            $o['bannerRatio'] = in_array($l['bannerRatio'] ?? '', ['', '5/1', '4/1', '3/1', '16/9', '2/1', '1/1', 'auto'], true) ? ($l['bannerRatio'] ?? '') : '';
+            $o['bannerFit'] = in_array($l['bannerFit'] ?? '', ['', 'contain', 'cover', 'fill'], true) ? ($l['bannerFit'] ?? '') : '';
+            $o['bannerPad'] = t_num($l['bannerPad'] ?? null, -1, 40, -1);
+            $o['bannerBw'] = t_num($l['bannerBw'] ?? null, -1, 12, -1);
+            $o['bannerBc'] = t_color_val($l['bannerBc'] ?? '', true);
+            $o['bannerRad'] = t_num($l['bannerRad'] ?? null, 0, 100, 0);
+            $o['bannerBg'] = t_color_val($l['bannerBg'] ?? '', true);
         }
         if (($o['kind'] ?? '') === 'music') {
             $o['musicLayout'] = in_array($l['musicLayout'] ?? '', ['', 'bar', 'dashboard', 'vertical', 'cover-row'], true) ? ($l['musicLayout'] ?? '') : '';
@@ -207,7 +218,7 @@ function t_layer($l, bool $isMo = false): ?array
         }
     }
     if (!$isMo && is_array($l['mo'] ?? null) && $l['mo']) {
-        $moAllowed = ['bgc', 'bga', 'pad', 'bw', 'bc', 'bstyle', 'bsides', 'rad', 'shd', 'shx', 'shy', 'shc', 'blur', 'clip', 'clipSize', 'anchor', 'grow', 'maxW', 'opacity', 'anim', 'amp', 'speed', 'depth', 'groupShape', 'ar', 'gc', 'gc2', 'gang', 'ga', 'gfit', 'gimg', 'gs', 'layout', 'hMode', 'gClip', 'gap', 'gAlign', 'gJustify', 'gWrap', 'cols', 'colTemplate', 'mStack', 'winTitle', 'flip', 'size', 'color', 'font', 'weight', 'align', 'spacing', 'lh', 'glow', 'italic', 'vertical', 'strokeW', 'strokeC', 'skewX', 'mode', 'shape', 'sh', 'fmt', 'look', 'sec', 'rows', 'board', 'date', 'recentStyle', 'dateFmt', 'dateSub', 'menuStyle', 'eventLimit', 'eventLayout', 'eventStyle', 'eventTime', 'banner', 'bannerCount', 'bannerLines', 'musicLayout', 'musicCover', 'musicCoverSize'];
+        $moAllowed = ['bgc', 'bga', 'pad', 'bw', 'bc', 'bstyle', 'bsides', 'rad', 'shd', 'shx', 'shy', 'shc', 'blur', 'clip', 'clipSize', 'anchor', 'grow', 'maxW', 'opacity', 'anim', 'amp', 'speed', 'depth', 'groupShape', 'ar', 'gc', 'gc2', 'gang', 'ga', 'gfit', 'gimg', 'gs', 'layout', 'hMode', 'gClip', 'gap', 'gAlign', 'gJustify', 'gWrap', 'cols', 'colTemplate', 'mStack', 'winTitle', 'flip', 'size', 'color', 'font', 'weight', 'align', 'spacing', 'lh', 'glow', 'italic', 'vertical', 'strokeW', 'strokeC', 'skewX', 'mode', 'shape', 'sh', 'fmt', 'look', 'sec', 'rows', 'board', 'date', 'recentStyle', 'dateFmt', 'dateSub', 'menuStyle', 'eventLimit', 'eventLayout', 'eventStyle', 'eventTime', 'banner', 'bannerCount', 'bannerLines', 'bannerOwn', 'bannerLook', 'bannerGap', 'bannerH', 'bannerRatio', 'bannerFit', 'bannerPad', 'bannerBw', 'bannerBc', 'bannerRad', 'bannerBg', 'musicLayout', 'musicCover', 'musicCoverSize'];
         $rawMo = array_intersect_key($l['mo'], array_flip($moAllowed));
         if ($rawMo) {
             $clean = t_layer(array_merge($o, $rawMo), true);
@@ -256,24 +267,67 @@ function t_event_display($value): array
     ];
 }
 
-function t_page($p): array
+function t_page($p, bool $isMobile = false): array
 {
     $p = is_array($p) ? $p : [];
     $css = is_string($p['css'] ?? null) ? mb_substr($p['css'], 0, 4000) : '';
     $css = preg_replace(['/[<\x5c]/','/@import[^;]*;?/i', '/expression\s*\(/i', '/javascript\s*:/i', '/url\s*\([^)]*:[^)]*\)/i', '/behavior\s*:/i'], '', $css);
-    return ['h1Font' => t_font($p['h1Font'] ?? ''), 'h1Size' => t_num($p['h1Size'] ?? null, 0, 200, 0), 'h1Weight' => t_num($p['h1Weight'] ?? null, 0, 900, 0), 'h1Color' => t_hex($p['h1Color'] ?? ''),
+    $out = ['h1Font' => t_font($p['h1Font'] ?? ''), 'h1Size' => t_num($p['h1Size'] ?? null, 0, 200, 0), 'h1Weight' => t_num($p['h1Weight'] ?? null, 0, 900, 0), 'h1Color' => t_hex($p['h1Color'] ?? ''),
         'h1Spacing' => t_num($p['h1Spacing'] ?? null, -20, 60, 0), 'h1Align' => in_array($p['h1Align'] ?? '', ['left', 'center', 'right'], true) ? ($p['h1Align'] ?? '') : '', 'h1Hide' => !empty($p['h1Hide']),
         'crumbColor' => t_hex($p['crumbColor'] ?? ''), 'crumbSize' => t_num($p['crumbSize'] ?? null, 0, 40, 0), 'crumbHide' => !empty($p['crumbHide']),
         'lineColor' => t_hex($p['lineColor'] ?? ''), 'lineWidth' => t_num($p['lineWidth'] ?? null, 0, 8, 0), 'lineHide' => !empty($p['lineHide']),
-        'wrapWidth' => t_num($p['wrapWidth'] ?? null, 0, 2000, 0), 'paperRadius' => t_num($p['paperRadius'] ?? null, 0, 60, 0), 'paperShadow' => t_num($p['paperShadow'] ?? null, 0, 100, 0),
+        'wrapWidth' => t_num($p['wrapWidth'] ?? null, 0, 2000, 0),
+        'wrapMarginX' => t_num($p['wrapMarginX'] ?? null, -1, 200, -1), 'wrapMarginXM' => t_num($p['wrapMarginXM'] ?? null, -1, 80, -1),
+        'paperRadius' => t_num($p['paperRadius'] ?? null, 0, 60, 0), 'paperShadow' => t_num($p['paperShadow'] ?? null, 0, 100, 0),
         'paperCorners' => !array_key_exists('paperCorners', $p) || !empty($p['paperCorners']), 'btnRadius' => t_num($p['btnRadius'] ?? null, 0, 60, 0),
+        // 본문 글자(PC·모바일)와 여백. 0(글자)·-1(여백)은 “기본”이라 테마 CSS를 그대로 써요.
+        'bodySize' => t_num($p['bodySize'] ?? null, 0, 40, 0), 'bodySizeM' => t_num($p['bodySizeM'] ?? null, 0, 40, 0), 'bodyLh' => t_num($p['bodyLh'] ?? null, 0, 300, 0),
+        'h1SizeM' => t_num($p['h1SizeM'] ?? null, 0, 200, 0),
+        'wrapPadX' => t_num($p['wrapPadX'] ?? null, -1, 200, -1), 'wrapPadXM' => t_num($p['wrapPadXM'] ?? null, -1, 80, -1),
+        'paperMarginX' => isset($p['paperMarginX']) && is_numeric($p['paperMarginX']) ? t_num($p['paperMarginX'], -120, 200, 0) : null,
+        'paperMarginXM' => isset($p['paperMarginXM']) && is_numeric($p['paperMarginXM']) ? t_num($p['paperMarginXM'], -60, 80, 0) : null,
+        'paperPadX' => t_num($p['paperPadX'] ?? null, -1, 160, -1), 'paperPadY' => t_num($p['paperPadY'] ?? null, -1, 160, -1),
+        'paperPadXM' => t_num($p['paperPadXM'] ?? null, -1, 80, -1), 'paperPadYM' => t_num($p['paperPadYM'] ?? null, -1, 80, -1),
         'bannerStyle' => in_array($p['bannerStyle'] ?? '', ['', 'minimal', 'glass', 'card', 'neon', 'retro'], true) ? ($p['bannerStyle'] ?? '') : '',
         'bannerWidth' => t_num($p['bannerWidth'] ?? null, 0, 1000, 0), 'bannerRadius' => t_num($p['bannerRadius'] ?? null, 0, 60, 0),
-        'bannerColumns' => t_num($p['bannerColumns'] ?? null, 0, 3, 0), 'bannerColumnsFixed' => !empty($p['bannerColumnsFixed']), 'bannerGap' => t_num($p['bannerGap'] ?? null, 0, 40, 12),
-        'bannerImageHeight' => t_num($p['bannerImageHeight'] ?? null, 0, 300, 0), 'bannerFit' => ($p['bannerFit'] ?? '') === 'cover' ? 'cover' : 'contain',
+        'bannerColumns' => t_num($p['bannerColumns'] ?? null, 0, 6, 0), 'bannerColumnsFixed' => !empty($p['bannerColumnsFixed']), 'bannerGap' => t_num($p['bannerGap'] ?? null, 0, 40, 12),
+        'bannerImageHeight' => t_num($p['bannerImageHeight'] ?? null, 0, 300, 0), 'bannerFit' => in_array($p['bannerFit'] ?? '', ['contain', 'cover', 'fill'], true) ? ($p['bannerFit'] ?? '') : 'contain',
+        'bannerItemLook' => in_array($p['bannerItemLook'] ?? '', ['', 'image', 'box'], true) ? ($p['bannerItemLook'] ?? '') : '',
+        'bannerName' => in_array($p['bannerName'] ?? '', ['', 'hover', 'hide'], true) ? ($p['bannerName'] ?? '') : '',
+        'bannerRatio' => in_array($p['bannerRatio'] ?? '', ['', 'auto', '5/1', '4/1', '3/1', '16/9', '2/1', '1/1'], true) ? ($p['bannerRatio'] ?? '') : '',
+        'bannerItemPad' => t_num($p['bannerItemPad'] ?? null, -1, 40, -1),
+        'bannerItemBw' => t_num($p['bannerItemBw'] ?? null, -1, 12, -1),
+        'bannerItemBc' => t_hex($p['bannerItemBc'] ?? ''),
+        'bannerItemBg' => t_paint($p['bannerItemBg'] ?? ''),
         'bannerBg' => t_paint($p['bannerBg'] ?? ''), 'bannerInk' => t_hex($p['bannerInk'] ?? ''), 'bannerBorder' => t_hex($p['bannerBorder'] ?? ''),
         'scrollStyle' => in_array($p['scrollStyle'] ?? '', ['', 'grid', 'slim', 'round', 'square', 'neon', 'stripe'], true) ? ($p['scrollStyle'] ?? '') : '',
         'scrollThumb' => t_hex($p['scrollThumb'] ?? ''), 'scrollTrack' => t_hex($p['scrollTrack'] ?? ''), 'scrollWidth' => t_num($p['scrollWidth'] ?? null, 6, 20, 10), 'css' => trim($css)];
+    if (!$isMobile && is_array($p['m'] ?? null) && $p['m']) {
+        $mAllowed = [
+            'h1Font', 'h1Size', 'h1Weight', 'h1Color', 'h1Spacing', 'h1Align', 'h1Hide',
+            'crumbColor', 'crumbSize', 'crumbHide',
+            'lineColor', 'lineWidth', 'lineHide',
+            'wrapWidth', 'wrapMarginX', 'wrapPadX',
+            'paperRadius', 'paperShadow', 'paperCorners', 'btnRadius',
+            'bodySize', 'bodyLh',
+            'paperMarginX', 'paperPadX', 'paperPadY',
+            'bannerStyle', 'bannerWidth', 'bannerRadius', 'bannerColumns', 'bannerColumnsFixed',
+            'bannerGap', 'bannerImageHeight', 'bannerFit', 'bannerItemLook', 'bannerName',
+            'bannerRatio', 'bannerItemPad', 'bannerItemBw', 'bannerItemBc', 'bannerItemBg',
+            'bannerBg', 'bannerInk', 'bannerBorder',
+            'css',
+        ];
+        $rawM = array_intersect_key($p['m'], array_flip($mAllowed));
+        if ($rawM) {
+            $clean = t_page($rawM, true);
+            $mOut = [];
+            foreach (array_keys($rawM) as $k) {
+                if (array_key_exists($k, $clean)) $mOut[$k] = $clean[$k];
+            }
+            if ($mOut) $out['m'] = $mOut;
+        }
+    }
+    return $out;
 }
 
 function t_dashboard_positions(array $settings): array
@@ -340,6 +394,7 @@ function t_dashboard($grid): object
             'locked' => ($element['locked'] ?? false) === true,
             'deleted' => ($element['deleted'] ?? false) === true,
             'bannerLines' => t_num($element['bannerLines'] ?? null, 0, 2, 0),
+            'bannerOwn' => ($element['bannerOwn'] ?? false) === true,
             'hidden' => ($element['hidden'] ?? false) === true,
             'link' => t_link($element['link'] ?? ''),
             'openMode' => ($element['openMode'] ?? '') === 'popup' ? 'popup' : 'page',
@@ -430,7 +485,7 @@ function theme_data_clean($v): array
     }
     foreach ($layers as $i => $x) {
         if (($x['kind'] ?? '') !== 'banner') continue;
-        unset($layers[$i]['bannerList'], $layers[$i]['bannerCount'], $layers[$i]['bannerLines']);
+        unset($layers[$i]['bannerList'], $layers[$i]['bannerCount'], $layers[$i]['bannerLines'], $layers[$i]['bannerOwn']);
         if (empty($x['bannerList']) || count($layers) >= THEME_MAX_LAYERS) continue;
         $list = $x;
         $list['id'] = substr(hash('sha256', 'banner-list:' . $x['id']), 0, 16);
@@ -468,6 +523,14 @@ function theme_data_clean($v): array
             'fit' => in_array($bg['fit'] ?? '', ['cover', 'contain', 'repeat', 'size'], true) ? ($bg['fit'] ?? '') : 'cover', 'dim' => t_num($bg['dim'] ?? null, 0, 90, 0),
             'bw' => t_num($bg['bw'] ?? null, 5, 400, 100), 'bh' => t_num($bg['bh'] ?? null, 0, 400, 0),   // “직접 크기”: 너비·높이 %(높이 0 = 비율 유지)
             'px' => t_num($bg['px'] ?? null, 0, 100, 50), 'py' => t_num($bg['py'] ?? null, 0, 100, 50), 'zoom' => t_num($bg['zoom'] ?? null, 100, 400, 100),
+            'ox' => t_num($bg['ox'] ?? null, -100, 100, 0), 'oy' => t_num($bg['oy'] ?? null, -100, 100, 0),
+            'mCustom' => !empty($bg['mCustom']),
+            'mImage' => t_image($bg['mImage'] ?? ''),
+            'mFit' => in_array($bg['mFit'] ?? '', ['', 'cover', 'contain', 'repeat', 'size'], true) ? ($bg['mFit'] ?? '') : '',
+            'mBw' => t_num($bg['mBw'] ?? null, 5, 400, 100), 'mBh' => t_num($bg['mBh'] ?? null, 0, 400, 0),
+            'mPx' => t_num($bg['mPx'] ?? null, 0, 100, 50), 'mPy' => t_num($bg['mPy'] ?? null, 0, 100, 50), 'mZoom' => t_num($bg['mZoom'] ?? null, 100, 400, 100),
+            'mOx' => t_num($bg['mOx'] ?? null, -100, 100, 0), 'mOy' => t_num($bg['mOy'] ?? null, -100, 100, 0),
+            'mCanvasH' => t_num($bg['mCanvasH'] ?? null, 0, 500, 0),
             'module' => in_array($bg['module'] ?? '', THEME_MODULES, true) ? ($bg['module'] ?? '') : '', 'opts' => t_bg_opts($bg['opts'] ?? null)],
         'colors' => ['paper' => t_hex($c['paper'] ?? ''), 'win' => t_hex($c['win'] ?? ''), 'winInk' => t_hex($c['winInk'] ?? ''), 'titleInk' => t_hex($c['titleInk'] ?? ''), 'dot1' => t_hex($c['dot1'] ?? ''), 'dot2' => t_hex($c['dot2'] ?? ''), 'dot3' => t_hex($c['dot3'] ?? ''),'ink' => t_hex($c['ink'] ?? ''),'pt' => t_hex($c['pt'] ?? ''), 'pt2' => t_hex($c['pt2'] ?? ''),
             'pa' => t_hex($c['pa'] ?? ''), 'pbg' => t_hex($c['pbg'] ?? ''), 'pnk' => t_hex($c['pnk'] ?? ''),

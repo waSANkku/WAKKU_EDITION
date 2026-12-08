@@ -13,6 +13,20 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.1.1 — 2026-12-08
+
+1.1.0 위에 올리는 업데이트예요. DB 구조·`.htaccess` 변경 없음.
+
+- **테마 스튜디오**: PC·모바일 전환 스위치와 모바일 전용 편집 안내, 위치·크기 슬라이더(끌기와 숫자 입력으로 정확히 맞춤)를 더했어요. 음악 미리보기도 테마에 맞춰져요.
+- **본문 글자·여백**을 PC와 모바일 따로 정해요. 비워 두면 테마 기본값이 그대로 쓰여요.
+- **배너**: 항목 모양(이미지만·상자)·모서리 반경·비율·이미지 맞춤을 고를 수 있고, 열 수는 최대 6열까지예요. 배너 코드는 공통 파일로 합쳤어요.
+- **TRPG 세션 로그**: 본문이 내용 높이만큼 늘어나서 안쪽 스크롤이 생기지 않아요.
+- **음악 미니 플레이어**가 화면 아래 내용을 가리지 않도록 높이를 반영해요.
+- **글 발췌**에서 글자 선택을 풀었을 때 선택 표시가 남던 문제를 고쳤어요.
+- 홈 기준 화면 높이, 틀·대시보드 표시, 메뉴 그룹 화살표 정렬을 다듬었어요.
+
+바뀐 파일: `admin/theme-ui.js`, `admin/theme.css`, `admin/theme.html`, `admin/theme.js`, `api/skins.php`, `api/theme.php`, `assets/banner-panel.css`, `assets/banners.js`, `assets/excerpt.js`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/music.css`, `assets/music.js`, `assets/site.js`, `assets/style.css`, `assets/theme.js`, `board/board.js`, `page.php`, `skins/trpg/trpg.css`, `skins/trpg/trpg.js`, `themes/custom/banners.js`, `themes/custom/custom.css`, `themes/custom/index.html`, `themes/custom/render.js`, `themes/dashboard/dashboard.css`, `themes/dashboard/dashboard.js`, `themes/dashboard/index.html`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`, `themes/mono/frame.html`, `themes/mono/home.js`, `themes/mono/poster.html`
+
 ## 1.1.0 — 2026-12-07
 
 1.0.8 위에 올리는 업데이트예요. DB 구조·`.htaccess` 변경 없음.

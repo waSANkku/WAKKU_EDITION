@@ -311,6 +311,12 @@
   }
   function openEditor(n) { editing = n; ed.fill(n < 0 ? null : songs(view)[n]); say(''); paint(); ed.form.elements[n < 0 ? 'url' : 'artist'].focus(); }
 
+  const syncMiniHeight = () => {
+    const h = Math.ceil(mini.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--mp-mini-h', h + 'px');
+    else document.documentElement.style.removeProperty('--mp-mini-h');
+  };
+
   // ---- 시작: 목록 확보 → YouTube API → 이어 재생(자동재생이 막히면 첫 클릭/키 입력에서 시작)
   function boot() {
     if (!pls.some(p => p.items.length) && !admin) return;   // 곡이 없으면 방문자에게는 버튼도 안 보여요
@@ -326,6 +332,10 @@
     view = S.pl;
     save();
     tab.style.display = 'flex'; mini.classList.add('show');
+    document.documentElement.classList.add('mp-mini-on');
+    syncMiniHeight();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(syncMiniHeight).observe(mini);
+    addEventListener('resize', syncMiniHeight);
     if ('mediaSession' in navigator) for (const [a, fn] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)]]) { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* 미지원 동작 */ } }
     panel.classList.toggle('open', S.open); tab.classList.toggle('open', S.open);
     paint();

@@ -106,6 +106,7 @@
 .tp-loghead{font:600 11px var(--mono);letter-spacing:.2em;color:var(--pt2,#7aa5ff);margin:0 0 12px}
 .tp-paper{margin-bottom:0}.tp-paper .post{min-height:80px}
 .tp-paper:not(.tp-rv):not(:has(>.tp-form)){padding:0}.tp-paper:not(.tp-rv)>section{padding:20px clamp(16px,3vw,32px)}   /* 세션 로그 카드: 안쪽 여백 없이 로그를 꽉 채우고, 댓글 영역만 여백 */
+.tp-paper .html-frame{display:block;overflow:hidden}
 
 /* ---- 비밀번호 화면 */
 .tp-lockbox{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:420px;margin:50px auto;padding:36px 28px;border:1px solid var(--line);background:var(--m-bg-rgba-8-12-30-7,rgba(8,12,30,.7))}

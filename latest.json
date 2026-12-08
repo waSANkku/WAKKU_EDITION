@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.1.0",
+  "version": "1.1.1",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.1.1",
   "notes": [
-    "프리셋 8종을 1안·2안으로 불러와 요소 단위 편집",
-    "모듈형 홈: 그룹 자동 배치, 날짜·메뉴·음악 위젯 확장",
-    "테마 저장 경고 수정"
+    "본문 글자·여백을 PC와 모바일 따로 설정",
+    "배너 모양 옵션 확장, 열 수 최대 6",
+    "TRPG 로그 높이 자동, 음악 플레이어·발췌 수정"
   ]
 }

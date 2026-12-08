@@ -19,7 +19,7 @@ check($clean['bg']['image'] === $url && $clean['layers'][0]['src'] === $url && $
 check($clean['page']['bannerStyle'] === 'glass' && $clean['page']['bannerColumns'] === 3 && $clean['page']['scrollStyle'] === 'stripe', 'design fields survive save');
 check(json_encode(theme_data_clean(json_decode(json_encode($clean), true))) === json_encode($clean), 'save reload round trip');
 $invalid = t_page(['bannerStyle'=>'malicious', 'bannerColumns'=>99, 'bannerBg'=>'red;}body{display:none', 'scrollStyle'=>'malicious', 'scrollWidth'=>999]);
-check($invalid['bannerStyle'] === '' && $invalid['bannerColumns'] === 3 && $invalid['bannerBg'] === '' && $invalid['scrollStyle'] === '' && $invalid['scrollWidth'] === 20, 'design validation');
+check($invalid['bannerStyle'] === '' && $invalid['bannerColumns'] === 6 && $invalid['bannerBg'] === '' && $invalid['scrollStyle'] === '' && $invalid['scrollWidth'] === 20, 'design validation');
 echo "PASS: external/local image validation, design save round trip, bounds\n";
 $dashboard = theme_data_clean(['dashboard' => [
     'intro' => ['title' => '기존 제목', 'tone' => 'gray'],

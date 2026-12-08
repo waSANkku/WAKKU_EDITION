@@ -53,8 +53,8 @@ html.mono body.frame-home .today-events.events-inline{display:block;min-width:0;
 .frame-home #banner-status{font-size:12px}
 .frame-home [hidden]{display:none!important}
 .frame-home .frame-intro-dialog{
-  width:min(900px,calc(100% - 32px));height:min(800px,calc(100dvh - 32px));max-height:none;
-  position:fixed;inset:0;padding:0;overflow:hidden;border:0;
+  width:min(900px,calc(100% - 32px));height:min(800px,calc(100dvh - 32px));max-width:none;max-height:none;
+  position:fixed;inset:0;margin:auto;padding:0;overflow:hidden;border:0;box-sizing:border-box;
 }
 .frame-home .frame-intro-dialog[open]{display:flex;flex-direction:column}
 .frame-home .frame-intro-dialog .dialog-head{flex:none;margin:0;padding:12px clamp(14px,4vw,32px);border-bottom:1px solid var(--m-bd-dfe5f3,#dfe5f3)}

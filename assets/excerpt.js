@@ -9,29 +9,45 @@ const NHExcerpt = (() => {
   // 버튼은 iframe 안이 아니라 부모 화면에 띄워요(아주 긴 iframe 안의 fixed 요소가 안드로이드에서 스크롤을 튀게 했어요). 여기서는 선택 위치만 알려줘요.
   function inFrame(token) {
     var BLOCK = /^(DIV|P|LI|TR|TD|SECTION|ARTICLE|BLOCKQUOTE|H[1-6]|PRE|UL|OL|TABLE|BODY)$/;
-    var range = null, raf = 0, clearT = 0, selText = '';
+    var range = null, raf = 0, clearT = 0, selText = '', muting = false;
+    function clearNow() {
+      clearTimeout(clearT); clearT = 0;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (range) { range = null; parent.postMessage({ nhExcerptSel: token, rect: null }, '*'); }
+    }
     function report() {
       raf = 0;
       var s = getSelection();
       if (s && s.rangeCount && !s.isCollapsed && String(s).trim()) {
-        clearTimeout(clearT);
+        clearTimeout(clearT); clearT = 0;
         selText = String(s);                      // 카드(B안)용 순수 텍스트
         range = s.getRangeAt(0).cloneRange();     // 복제: 부모 버튼을 눌러 선택이 풀려도 범위는 남게
         var rs = range.getClientRects(), last = rs[rs.length - 1] || range.getBoundingClientRect();
         parent.postMessage({ nhExcerptSel: token, rect: { right: last.right, bottom: last.bottom } }, '*');
       } else if (range && !clearT) {              // 선택이 풀려도 잠깐은 유지: 버튼을 누르는 순간 선택이 풀리는 기기가 있어요
-        clearT = setTimeout(function () { clearT = 0; range = null; parent.postMessage({ nhExcerptSel: token, rect: null }, '*'); }, 800);
+        clearT = setTimeout(clearNow, 350);
       }
     }
-    document.addEventListener('selectionchange', function () { if (!raf) raf = requestAnimationFrame(report); });
+    function checkCollapsed() {
+      var s = getSelection();
+      if (!s || !s.rangeCount || s.isCollapsed || !String(s).trim()) clearNow();
+    }
+    document.addEventListener('selectionchange', function () { if (!muting && !raf) raf = requestAnimationFrame(report); });
+    document.addEventListener('pointerup', function () { setTimeout(checkCollapsed, 0); });
+    document.addEventListener('click', checkCollapsed);
     addEventListener('message', function (e) { if (e.source === parent && e.data && e.data.nhExcerptGo === token) go(); });
     // 서술자 이름 요소(롤20 span.by · 코코포리아 span.nm)를 잠깐 숨기고 선택 글을 다시 읽어요(보이는 대로 읽는 Selection이라 숨긴 건 빠져요). 선택은 복제본으로 만들어서 원래 범위는 안 건드려요
     function textWithoutNames(r) {
-      var st = document.createElement('style'), s = getSelection(), t;
-      st.textContent = 'span.by,span.nm{display:none!important}';
-      document.head.appendChild(st);
-      s.removeAllRanges(); s.addRange(r.cloneRange()); t = String(s);
-      st.remove(); s.removeAllRanges(); s.addRange(r.cloneRange());
+      var st = document.createElement('style'), s = getSelection(), t = '';
+      muting = true;
+      try {
+        st.textContent = 'span.by,span.nm{display:none!important}';
+        document.head.appendChild(st);
+        s.removeAllRanges(); s.addRange(r.cloneRange()); t = String(s);
+        st.remove(); s.removeAllRanges(); s.addRange(r.cloneRange());
+      } finally {
+        setTimeout(function () { muting = false; }, 0);
+      }
       return t.replace(/^[ \t]+/gm, '').replace(/\n{3,}/g, '\n\n').trim();
     }
     function go() {
@@ -59,9 +75,9 @@ const NHExcerpt = (() => {
 
   // 부모 화면의 떠 있는 "발췌" 버튼: iframe이 알려준 선택 끝 위치(iframe 좌표) 아래에 붙여요. go = 눌렀을 때 iframe에 "블록 보내줘" 요청
   function floater(frame, go) {
-    const b = h('button', { type: 'button', class: 'nh-ex-fab', onpointerdown: e => e.preventDefault(), onclick: go }, '✂ 발췌');
-    b.style.display = 'none'; document.body.append(b);
     let rect = null;
+    const b = h('button', { type: 'button', class: 'nh-ex-fab', onpointerdown: e => e.preventDefault(), onclick: () => { rect = null; place(); go(); } }, '✂ 발췌');
+    b.style.display = 'none'; document.body.append(b);
     const place = () => {
       if (!rect) { b.style.display = 'none'; return; }
       const fr = frame.getBoundingClientRect();
@@ -69,8 +85,10 @@ const NHExcerpt = (() => {
       b.style.top = Math.max(8, Math.min(fr.top + frame.clientTop + rect.bottom + 12, innerHeight - miniH() - b.offsetHeight - 8)) + 'px';   // 선택 끝 아래: 폰의 복사 메뉴는 선택 위쪽에 떠요
       b.style.left = Math.max(8, Math.min(fr.left + frame.clientLeft + rect.right - 40, innerWidth - b.offsetWidth - 8)) + 'px';
     };
+    const onOutside = e => { if (rect && e.target !== b && !b.contains(e.target)) { rect = null; place(); } };
     addEventListener('scroll', place, true); addEventListener('resize', place);
-    return { show: r => { rect = r; place(); }, destroy: () => { removeEventListener('scroll', place, true); removeEventListener('resize', place); b.remove(); } };
+    document.addEventListener('pointerdown', onOutside, true);
+    return { show: r => { rect = r; place(); }, destroy: () => { removeEventListener('scroll', place, true); removeEventListener('resize', place); document.removeEventListener('pointerdown', onOutside, true); b.remove(); } };
   }
 
   // ---- 부모: 미리보기 창 안에 블록을 다시 지어 보여주고(스크립트 끈 allow-same-origin iframe), 글자를 드래그해 블러/가리기 → 그 화면 그대로 PNG

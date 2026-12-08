@@ -99,7 +99,7 @@
       const t = el('time', row.created_at.slice(5, 10)); t.dateTime = row.created_at.replace(' ', 'T'); a.append(t); list.append(a);
     }
   }
-  function banners() { renderBanners(data, user, api); }
+  function banners() { (window.NHBanners ? window.NHBanners.render : renderBanners)(data, user, api); }
   function tools() {
     const item = chosen();
     for (const id of ['sticker-size', 'sticker-rotate', 'sticker-tint', 'sticker-front', 'sticker-delete']) $(id).disabled = !item || busy;
@@ -285,22 +285,20 @@
     const panel = $('banner-panel'), trigger = $('banner-open');
     const still = matchMedia('(prefers-reduced-motion:reduce)');
     const closeBanner = () => {
-      if (!panel.open || panel.classList.contains('closing')) return;
+      if (!panel.open) return;
+      panel.close();
       trigger.setAttribute('aria-expanded', 'false');
-      if (still.matches) { panel.close(); return; }
-      panel.classList.add('closing');
-      panel.addEventListener('animationend', () => { panel.classList.remove('closing'); panel.close(); }, { once: true });
     };
     const openBanner = () => {
-      // The panel unfolds upward, so cap it at the space between the nav and the trigger.
-      panel.style.setProperty('--panel-max', Math.max(240, trigger.getBoundingClientRect().top - 110) + 'px');
-      closeIntro(); panel.show(); trigger.setAttribute('aria-expanded', 'true');
+      closeIntro();
+      panel.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
     };
-    trigger.onclick = () => { if (panel.open && !panel.classList.contains('closing')) closeBanner(); else if (!panel.open) openBanner(); };
+    trigger.onclick = () => { if (panel.open) closeBanner(); else openBanner(); };
+    window.WakkuBannerOpen = () => { if (panel.open) closeBanner(); else openBanner(); };
+    panel.addEventListener('click', e => { if (e.target === panel) closeBanner(); });
     panel.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
-    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeBanner(); trigger.focus(); } });
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { closeBanner(); trigger.focus(); });
-    document.addEventListener('pointerdown', e => { if (panel.open && !panel.contains(e.target) && !trigger.contains(e.target)) closeBanner(); });
     $('banner-form').onsubmit = e => { e.preventDefault(); run('banner-status', async () => {
       const b = e.target.querySelector('button'); b.disabled = true;
       try { const values = Object.fromEntries(new FormData(e.target)); const out = await api('banner_save', values); data.banners.push({ ...values, id: out.id }); banners(); e.target.reset(); message('banner-status', '배너를 추가했어요.'); }

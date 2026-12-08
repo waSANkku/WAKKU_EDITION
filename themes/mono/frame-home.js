@@ -83,16 +83,22 @@
   }
   function renderQuickBanners(quick, bannerList) {
     quick.replaceChildren();
-    if (!content.banners.length) quick.append(el('p', '아직 연결된 배너가 없어요.', 'empty'));
-    const visibleBanners = content.banners.slice(0, bannerList.rows || 4);
+    const norm = u => (u || '').trim().replace(/\/+$/, '');
+    const ownRaw = bannerList.bannerOwn && content.own_banner && (content.own_banner.image_url || content.own_banner.name)
+      ? { ...content.own_banner, _own: true } : null;
+    const base = (content.banners || []).filter(r => !(ownRaw && ownRaw.image_url && norm(r.image_url) === norm(ownRaw.image_url) && norm(r.site_url) === norm(ownRaw.site_url)));
+    const visibleBanners = (ownRaw ? [ownRaw, ...base] : base).slice(0, bannerList.rows || 4);
+    if (!visibleBanners.length) quick.append(el('p', '아직 연결된 배너가 없어요.', 'empty'));
     quick.toggleAttribute('data-banner-lines', !!bannerList.bannerLines);
     quick.style.setProperty('--banner-line-columns', Math.max(1, Math.ceil(visibleBanners.length / (bannerList.bannerLines || 1))));
     for (const row of visibleBanners) {
-      const a = el('a'); a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      const img = el('img'); img.src = row.image_url; img.alt = row.name + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      const a = el('a');
+      if (row._own) { a.dataset.ownBanner = '1'; a.title = (row.name || '내 배너') + ' (내 배너)'; }
+      if (row.site_url) { a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      const img = el('img'); img.src = row.image_url; img.alt = (row.name || '내 배너') + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
       const fallback = () => {
-        a.title = row.name;
-        a.replaceChildren(el('span', row.name, 'banner-fallback'));
+        a.title = row.name || '내 배너';
+        a.replaceChildren(el('span', row.name || '내 배너', 'banner-fallback'));
       };
       img.onerror = fallback;
       a.append(img); quick.append(a);
@@ -122,6 +128,7 @@
   const dialog = $('banner-panel');
   $('banner-open').onclick = () => dialog.showModal();
   $('banner-close').onclick = () => dialog.close();
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   // 요소 탭에서 추가한 배너 요소도 같은 창을 열어요.
   window.WakkuBannerOpen = (_trigger, config) => { if (config) window.WakkuTheme?.bannerStyle(config); dialog.showModal(); };
   dialog.addEventListener('close', () => window.WakkuTheme?.bannerStyle({}));

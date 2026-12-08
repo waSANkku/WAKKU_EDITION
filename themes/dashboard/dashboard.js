@@ -140,11 +140,12 @@
     const rows = feed.rows || 5, showBoard = feed.board !== false, showDate = feed.date !== false;
     const bannerRows = gridCfg.elements?.['banners-list']?.rows || 6;
     const bannerLines = gridCfg.elements?.['banners-list']?.bannerLines || 0;
-    const display = [rows, showBoard, showDate, bannerRows, bannerLines].join(',');
+    const bannerOwn = !!gridCfg.elements?.['banners-list']?.bannerOwn;
+    const display = [rows, showBoard, showDate, bannerRows, bannerLines, bannerOwn].join(',');
     if (display === listDisplay) return;
     listDisplay = display;
     renderRecent($('dash-recent-list'), rows, showBoard, showDate);
-    renderQuickBanners($('dash-banner-quick'), bannerRows, bannerLines);
+    renderQuickBanners($('dash-banner-quick'), bannerRows, bannerLines, bannerOwn);
   }
   function renderRecent(rList, rows, showBoard, showDate) {
     rList.replaceChildren();
@@ -166,20 +167,27 @@
     }
 
   }
-  function renderQuickBanners(qList, bannerRows, bannerLines) {
+  function renderQuickBanners(qList, bannerRows, bannerLines, bannerOwn = false) {
     qList.replaceChildren();
-    const banners = homeContent.banners || [];
+    const norm = u => (u || '').trim().replace(/\/+$/, '');
+    const ownRaw = bannerOwn && homeContent.own_banner && (homeContent.own_banner.image_url || homeContent.own_banner.name)
+      ? { ...homeContent.own_banner, _own: true } : null;
+    const base = (homeContent.banners || []).filter(r => !(ownRaw && ownRaw.image_url && norm(r.image_url) === norm(ownRaw.image_url) && norm(r.site_url) === norm(ownRaw.site_url)));
+    const banners = (ownRaw ? [ownRaw, ...base] : base).slice(0, bannerRows);
     qList.toggleAttribute('data-banner-lines', !!bannerLines);
-    qList.style.setProperty('--banner-line-columns', Math.max(1, Math.ceil(Math.min(banners.length, bannerRows) / (bannerLines || 1))));
+    qList.style.setProperty('--banner-line-columns', Math.max(1, Math.ceil(banners.length / (bannerLines || 1))));
     if (!banners.length) {
       qList.append(el('p', '아직 연결된 배너가 없어요.', 'dash-muted-light'));
     } else {
-      for (const row of banners.slice(0, bannerRows)) {
+      for (const row of banners) {
         const a = el('a');
-        a.href = row.site_url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.title = row.name || 'BANNER';
+        if (row._own) a.dataset.ownBanner = '1';
+        if (row.site_url) {
+          a.href = row.site_url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+        a.title = row._own ? ((row.name || '내 배너') + ' (내 배너)') : (row.name || 'BANNER');
         const img = el('img');
         img.src = row.image_url;
         img.alt = (row.name || '배너') + ' 배너';
@@ -379,7 +387,7 @@
     defaultText.set(node, source.textContent);
     applyElement({ ...spec, node }, value, gridView());
     if (homeContent && spec.key === 'recent-feed') renderRecent(node, value.rows || 5, value.board !== false, value.date !== false);
-    if (homeContent && spec.key === 'banners-list') renderQuickBanners(node, value.rows || 6, value.bannerLines || 0);
+    if (homeContent && spec.key === 'banners-list') renderQuickBanners(node, value.rows || 6, value.bannerLines || 0, !!value.bannerOwn);
     if (spec.key === 'date-events' && todayEvents) {
       const labels = todayEvents.slice(0, value.eventLimit || 1).map(event => window.WakkuTodayEvents.label(event, value));
       if (typeof value.text !== 'string') node.textContent = labels.join(value.eventLayout === 'list' ? '\n' : ' · ');
@@ -504,6 +512,7 @@
     dialog?.showModal?.();
   };
   dialog?.addEventListener('close', () => window.WakkuTheme?.bannerStyle({}));
+  dialog?.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   document.querySelector('[data-close="banner-panel"]')?.addEventListener('click', () => dialog?.close?.());
 
   // Boot

@@ -89,7 +89,8 @@
 @media (max-width:640px){
   .mp-tab,.mp-tab.open{display:none!important}
   .mp-mini.show{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:28;align-items:center;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
-    background:color-mix(in srgb,var(--bg,#080c22) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(10px);color:var(--ink);font:400 12px/1.35 var(--mono)}
+    background:color-mix(in srgb,var(--bg,#080c22) 94%,transparent);border-top:1px solid var(--line,color-mix(in srgb,var(--ink,#e8ecff) 16%,transparent));backdrop-filter:blur(10px);color:var(--ink,#e8ecff);font:400 12px/1.35 var(--mono)}
+  html.mp-mini-on #f,body:has(>.mp-mini.show) #f{bottom:var(--mp-mini-h,calc(53px + env(safe-area-inset-bottom)));height:calc(100% - var(--mp-mini-h,calc(53px + env(safe-area-inset-bottom))))}
   .mp-mini button{font:inherit;color:var(--ink);background:transparent;border:0;padding:8px 12px;cursor:pointer}
   .mp-mini .mp-mini-open{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0;text-align:left}
   .mp-mini-art{flex:none;width:40px;height:40px;background:#1a2036 center/cover no-repeat}

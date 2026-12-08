@@ -209,18 +209,36 @@ function bgSliders(b) {
     const r = row(label, ...range(() => b[key] ?? def, x => { b[key] = x; }, min, max, 1, fmt));
     r.querySelector('input').onchange = () => UI.global(); return r;
   };
-  return [slide('확대', 'zoom', 100, 400, 100, x => x + '%'), slide('가로 위치', 'px', 0, 100, 50, x => x + '%'), slide('세로 위치', 'py', 0, 100, 50, x => x + '%'),
+  return [
+    slide('확대', 'zoom', 100, 400, 100, x => x + '%'),
+    slide('가로 위치', 'px', 0, 100, 50, x => x + '%'),
+    slide('세로 위치', 'py', 0, 100, 50, x => x + '%'),
+    slide('가로 이동', 'ox', -100, 100, 0, x => (x > 0 ? '+' : '') + x + '%'),
+    slide('세로 이동', 'oy', -100, 100, 0, x => (x > 0 ? '+' : '') + x + '%'),
     ...(b.fit === 'size' ? [slide('너비', 'bw', 5, 400, 100, x => x + '%'), slide('높이', 'bh', 0, 400, 0, x => x ? x + '%' : '비율 유지')] : [])];
 }
-function bgFocus(b) {
-  const box = el('div', { title: '끌어서 보일 부분을 옮겨요' }), inner = el('div'), im = new Image(), clamp = v => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
+function bgFocus(b, mobileBox = false) {
+  const box = el('div', { title: '끌어서 보일 부분을 옮겨요 (끝에서 더 끌면 화면 밖으로도 이동)' }), inner = el('div'), im = new Image();
+  const clamp = v => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
+  const clampOff = v => Math.max(-100, Math.min(100, Math.round(v)));
+  const dragAxis = (p0, off0, delta, size, slack) => {
+    if (Math.abs(slack) <= 1) return [p0, clampOff(off0 + delta / size * 100)];
+    const cur = (p0 / 100) * slack + (off0 / 100) * size + delta;
+    const lo = Math.min(0, slack), hi = Math.max(0, slack);
+    if (cur >= lo && cur <= hi) return [clamp(cur / slack * 100), 0];
+    if (cur < lo) return [slack < 0 ? 100 : 0, clampOff((cur - lo) / size * 100)];
+    return [slack < 0 ? 0 : 100, clampOff((cur - hi) / size * 100)];
+  };
   const src = new URL(b.image, new URL('../', document.baseURI)).href;
   const status = el('span', { textContent: '배경 이미지 불러오는 중…' });
-  box.style.cssText = 'position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #888;cursor:grab;touch-action:none;background:#000';
+  box.style.cssText = mobileBox
+    ? 'position:relative;width:100%;max-width:180px;aspect-ratio:375/667;margin:0 auto;overflow:hidden;border:1px solid #888;cursor:grab;touch-action:none;background:#000'
+    : 'position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #888;cursor:grab;touch-action:none;background:#000';
   status.style.cssText = 'position:absolute;inset:auto 8px 8px;padding:4px 8px;background:#000;color:#fff;pointer-events:none';
   const paint = () => {
-    const px = b.px ?? 50, py = b.py ?? 50;
-    inner.style.cssText = `position:absolute;inset:0;background:url(${JSON.stringify(src)}) ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit === 'size' ? `${b.bw || 100}% ${b.bh ? b.bh + '%' : 'auto'}` : b.fit || 'cover'} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
+    const px = b.px ?? 50, py = b.py ?? 50, ox = b.ox || 0, oy = b.oy || 0;
+    const tr = ox || oy ? `translate(${ox}%,${oy}%) ` : '';
+    inner.style.cssText = `position:absolute;inset:0;background:url(${JSON.stringify(src)}) ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit === 'size' ? `${b.bw || 100}% ${b.bh ? b.bh + '%' : 'auto'}` : b.fit || 'cover'} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:${tr}scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
   };
   im.onload = () => { status.hidden = true; };
   im.onerror = () => { status.textContent = '배경 이미지를 불러올 수 없어요.'; box.style.cursor = 'default'; };
@@ -232,16 +250,16 @@ function bgFocus(b) {
     const scale = b.fit === 'repeat' ? 1 : (b.fit === 'contain' ? Math.min : Math.max)(W / iw, H / ih);
     const drawnWidth = b.fit === 'size' ? W * (b.bw || 100) / 100 : iw * scale;
     const drawnHeight = b.fit === 'size' ? (b.bh ? H * b.bh / 100 : drawnWidth * ih / iw) : ih * scale;
-    const ox = W - drawnWidth * z, oy = H - drawnHeight * z;
+    const slackX = W - drawnWidth * z, slackY = H - drawnHeight * z;
     e.preventDefault(); box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing';
-    const sx = e.clientX, sy = e.clientY, x0 = b.px ?? 50, y0 = b.py ?? 50;
+    const sx = e.clientX, sy = e.clientY, x0 = b.px ?? 50, y0 = b.py ?? 50, ox0 = b.ox || 0, oy0 = b.oy || 0;
     let changed = false;
     const move = ev => {
       if (ev.pointerId !== e.pointerId) return;
-      const x = Math.abs(ox) > 1 ? clamp(x0 + (ev.clientX - sx) / ox * 100) : x0;
-      const y = Math.abs(oy) > 1 ? clamp(y0 + (ev.clientY - sy) / oy * 100) : y0;
-      if (x === (b.px ?? 50) && y === (b.py ?? 50)) return;
-      b.px = x; b.py = y; changed = true;
+      const [x, ox] = dragAxis(x0, ox0, ev.clientX - sx, W, slackX);
+      const [y, oy] = dragAxis(y0, oy0, ev.clientY - sy, H, slackY);
+      if (x === (b.px ?? 50) && y === (b.py ?? 50) && ox === (b.ox || 0) && oy === (b.oy || 0)) return;
+      b.px = x; b.py = y; b.ox = ox; b.oy = oy; changed = true;
       paint(); push();
     };
     const up = ev => {
@@ -514,7 +532,7 @@ function groupLayoutControls(G) {
       if (x !== 'free' && (!G.hMode || G.hMode === 'ratio')) G.hMode = 'auto';
     }, () => UI.props())),
     ...(layout !== 'free' ? [
-      row('요소 간격', ...range(() => G.gap ?? 12, set('gap'), 0, 80, 1, x => x + 'px')),
+      row('요소 간격', ...range(() => G.gap ?? 12, set('gap'), -80, 80, 1, x => x + 'px')),
       row('교차 정렬', pick([['stretch', '늘리기 (꽉 채움)'], ['start', '시작'], ['center', '가운데'], ['end', '끝']], () => G.gAlign || 'stretch', set('gAlign'))),
       ...(layout === 'grid' ? [
         row('열 개수', ...range(() => G.cols || 2, set('cols'), 1, 6, 1, x => x + '열')),
@@ -523,7 +541,7 @@ function groupLayoutControls(G) {
         row('줄 맞춤', pick([['start', '시작'], ['center', '가운데'], ['end', '끝'], ['between', '양끝 벌리기']], () => G.gJustify || 'start', set('gJustify'))),
         ...(layout === 'row' ? [check('공간 부족 시 줄바꿈', () => G.gWrap, set('gWrap'))] : []),
       ]),
-      check('모바일에서 1열 세로 쌓기', () => G.mStack !== false, set('mStack')),
+      ...(S.view === 'm' ? [check('모바일에서 1열 세로 쌓기', () => G.mStack !== false, set('mStack'))] : []),
     ] : []),
     groupShapeRow(() => G.groupShape || '', value => { G.groupShape = value; }),
     row('높이 방식', pick([['auto', '내용에 맞춤 (자동)'], ['ratio', '비율 고정'], ['fixed', '직접 지정 (px)']], () => hMode, set('hMode'), () => UI.props())),
@@ -635,9 +653,41 @@ function textIn(get, set, props = {}, after) {
 const btn = (text, fn, cls = '') => { const b = el('button', { type: 'button', textContent: text, className: cls }); b.onclick = e => { e.stopPropagation(); run(async () => fn()); }; return b; };
 const h3 = (t, ...right) => el('h3', {}, t, ...right);
 const hint = t => el('p', { className: 'hint', textContent: t });
-const fold = (title, open, ...kids) => el('details', { className: 'tm-fold', open }, el('summary', { textContent: title }), el('div', {}, ...kids));
+const fold = (title, open, ...kids) => {
+  const sum = Array.isArray(title)
+    ? el('summary', {}, ...title.map(t => typeof t === 'string' ? el('span', { className: 'tm-fold-title', textContent: t }) : t))
+    : el('summary', {}, el('span', { className: 'tm-fold-title', textContent: title }));
+  return el('details', { className: 'tm-fold', open }, sum, el('div', {}, ...kids));
+};
 // 요소 목록에서 접어 둔 카드·그룹 (이 창에서만 기억해요)
 const folded = new Set();
+const globalFoldOpen = new Set([
+  'bg-pc', 'bg-mobile', 'fx-bg', 'fx-screen',
+  'pal-dash', 'pal-frame', 'pal-site', 'pal-card',
+  'pg-body', 'pg-space',
+  'c-presets', 'c-common', 'c-card', 'c-planet', 'c-grad', 'c-star',
+]);
+function globalFold(key, title, ...kids) {
+  const f = fold(title, globalFoldOpen.has(key), ...kids);
+  f.dataset.foldKey = key;
+  f.ontoggle = () => { if (f.open) globalFoldOpen.add(key); else globalFoldOpen.delete(key); };
+  return f;
+}
+const devBadge = (mode, text) => el('span', { className: 'tm-dev-badge ' + (mode === 'm' ? 'is-m' : 'is-pc'), textContent: text || (mode === 'm' ? '모바일 CSS' : 'PC') });
+const devBox = (mode, scopeText, refText, ...kids) => el('div', { className: 'tm-dev-box ' + (mode === 'm' ? 'is-m' : 'is-pc') },
+  el('div', { className: 'tm-dev-box-head' },
+    el('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, devBadge(mode), scopeText),
+    ...(refText ? [el('span', { className: 'tm-dev-ref', textContent: refText })] : [])),
+  ...kids);
+function devSwitch(mCount = 0) {
+  const isM = S.view === 'm';
+  const pcBtn = btn('PC · 데스크톱', () => setView('d'));
+  pcBtn.dataset.dev = 'd'; pcBtn.setAttribute('aria-pressed', String(!isM));
+  const mBtn = btn('모바일 CSS', () => setView('m'));
+  mBtn.dataset.dev = 'm'; mBtn.setAttribute('aria-pressed', String(isM));
+  if (mCount > 0) mBtn.append(el('span', { className: 'tm-dev-cnt', textContent: String(mCount) }));
+  return el('div', { className: 'tm-dev-switch', role: 'group', 'aria-label': '편집 화면 기기 전환' }, pcBtn, mBtn);
+}
 function eventDisplayFields(get, set, limit, presetDefault = false) {
   return [
     row('일정 스타일', pick([...(presetDefault ? [['', '프리셋 기본']] : []), ['plain', '기본 목록'], ['highlight', '첫 일정 강조']], () => get('eventStyle') || (presetDefault ? '' : 'plain'), set('eventStyle'))),
@@ -720,7 +770,9 @@ function dashboardProps(layer) {
     if (kind === 'recent' || kind === 'banners') {
       fields.push(row(kind === 'recent' ? '보일 글 수' : '보일 배너 수', ...range(() => get('rows')() || (kind === 'recent' ? 5 : 6), set('rows'), 1, kind === 'recent' ? 10 : 6)));
     }
-    if (kind === 'banners') fields.push(row('배너 표시 줄', pick([[0, '기본'], [1, '1줄 표시'], [2, '2줄 표시']], () => get('bannerLines')() || 0, value => set('bannerLines')(Number(value)))));
+    if (kind === 'banners') fields.push(
+      row('배너 표시 줄', pick([[0, '기본'], [1, '1줄 표시'], [2, '2줄 표시']], () => get('bannerLines')() || 0, value => set('bannerLines')(Number(value)))),
+      check('최상위에 내 배너 표시', () => !!get('bannerOwn')(), set('bannerOwn')));
     if ((layer.copySource || element) === 'date-events') fields.push(...eventDisplayFields(key => get(key)(), set, S.draft.frame ? 3 : 1, true));
     if (kind === 'recent') fields.push(check('게시판 이름', () => get('board')() !== false, set('board')),
       check('날짜', () => get('date')() !== false, set('date')));
@@ -785,7 +837,7 @@ function dashboardProps(layer) {
 // DASHBOARD 왼쪽 메뉴 너비: 메인과 게시판 같은 하위 화면 모두 이 너비로 고정되고, 본문은 나머지를 채워요.
 function dashboardSideBlock() {
   const grid = S.draft.dashboard;
-  return settingsBlock('하위 화면 · 왼쪽 메뉴',
+  return globalFold('pal-dash', '하위 화면 · 왼쪽 메뉴',
     row('하위 화면 모양', pick([['', '1안 · 전체 화면, 메뉴 왼쪽 고정'], ['frame', '2안 · 메인 틀 유지, 오른쪽에 내용']], () => grid.subLayout || '', x => { if (x) grid.subLayout = x; else delete grid.subLayout; })),
     row('메뉴 너비', ...range(() => grid.side || 196, x => { grid.side = x; }, 120, 360, 4, x => x + 'px')),
     btn('기본 너비로', () => { delete grid.side; push(); UI.global(); }),
@@ -974,24 +1026,40 @@ function recentBoards() {
   return box;
 }
 
+function bannerPanelControls(getB, patchB, onReset) {
+  const ps = k => x => patchB({ [k]: x });
+  const auto = (k, label, max, step = 1) => row(label, ...range(() => getB()[k] || 0, ps(k), 0, max, step, x => x ? x + 'px' : '기본'));
+  return [
+    h3('배너 항목 표시'),
+    row('표시 형태', pick([['', '기본 (테두리 카드)'], ['image', '이미지만 (테두리·여백 없음)'], ['box', '박스형 (카드·배경)']], () => getB().bannerItemLook || '', ps('bannerItemLook'))),
+    row('배너 이름', pick([['', '이미지 아래 표시'], ['hover', '마우스 올릴 때 표시'], ['hide', '숨기기']], () => getB().bannerName || '', ps('bannerName'))),
+    row('배너 열 수', pick([[0, '자동'], [1, '1열'], [2, '2열'], [3, '3열'], [4, '4열'], [5, '5열'], [6, '6열']], () => getB().bannerColumns > 1 || getB().bannerColumnsFixed ? getB().bannerColumns : 0, x => {
+      patchB({ bannerColumns: +x, bannerColumnsFixed: +x > 0 });
+    })),
+    row('배너 간격', ...range(() => getB().bannerGap ?? 12, ps('bannerGap'), 0, 40, 1, x => x + 'px')),
+    row('이미지 비율', pick([['', '기본'], ['auto', '원본 비율 (auto)'], ['5/1', '5:1'], ['4/1', '4:1'], ['3/1', '3:1'], ['16/9', '16:9'], ['2/1', '2:1'], ['1/1', '1:1']], () => getB().bannerRatio || '', ps('bannerRatio'))),
+    auto('bannerImageHeight', '이미지 높이', 300),
+    row('이미지 맞춤', pick([['contain', '전체 보이기 (contain)'], ['cover', '칸 채우기 (cover)'], ['fill', '늘려 채움 (fill)']], () => getB().bannerFit || 'contain', ps('bannerFit'))),
+    auto('bannerRadius', '모서리 둥글기', 60),
+    row('항목 여백', ...range(() => getB().bannerItemPad ?? -1, ps('bannerItemPad'), -1, 40, 1, x => x < 0 ? '기본' : x + 'px')),
+    row('항목 테두리', ...range(() => getB().bannerItemBw ?? -1, ps('bannerItemBw'), -1, 12, 1, x => x < 0 ? '기본' : x + 'px')),
+    row('항목 테두리 색', ...color(() => getB().bannerItemBc || '', ps('bannerItemBc'), '#c9d3ea', '기본')),
+    row('항목 배경색', ...alphaColor(() => getB().bannerItemBg || '', ps('bannerItemBg'), '#ffffff')),
+    h3('패널 창 스타일'),
+    row('프리셋', pick([['', '기본'], ['minimal', '미니멀'], ['glass', '유리'], ['card', '라운드 카드'], ['neon', '네온'], ['retro', '레트로 창']], () => getB().bannerStyle || '', ps('bannerStyle'))),
+    auto('bannerWidth', '패널 너비', 1000, 10),
+    row('패널 배경', ...alphaColor(() => getB().bannerBg || '', ps('bannerBg'), '#f2f1ed')),
+    row('패널 글자', ...color(() => getB().bannerInk || '', ps('bannerInk'), '#111111')),
+    row('패널 테두리', ...color(() => getB().bannerBorder || '', ps('bannerBorder'), '#111111')),
+    ...(onReset ? [el('div', { className: 'tm-row2' }, btn('배너 패널 미리보기', () => fwin()?.WakkuBannerOpen?.()), btn('배너 패널 초기화', onReset))] : []),
+  ];
+}
+
 function bannerProps(L) {
-  const getB = () => L.banner || {}, ps = k => x => { L.banner = { ...getB(), [k]: x }; };
-  const auto = (k, max, step = 1) => row('', ...range(() => getB()[k] || 0, ps(k), 0, max, step, x => x ? x + 'px' : '기본'));
-  const lbl = (text, r) => { r.firstChild.textContent = text; return r; };
+  const getB = () => L.banner || {}, patchB = obj => { L.banner = { ...getB(), ...obj }; };
   return fold('배너 디자인', true,
-      hint('BANNER 버튼과 파도타기 패널을 꾸며요. 버튼은 바로 바뀌고, 패널은 아래 ‘배너 패널 미리보기’를 눌러 확인하세요.'),
-      row('프리셋', pick([['', '기본'], ['minimal', '미니멀'], ['glass', '유리'], ['card', '라운드 카드'], ['neon', '네온'], ['retro', '레트로 창']], () => getB().bannerStyle || '', ps('bannerStyle'))),
-      lbl('패널 너비', auto('bannerWidth', 1000, 10)),
-      lbl('이미지 모서리', auto('bannerRadius', 60)),
-      row('배너 열 수', pick([[0, '자동'], [1, '1열'], [2, '2열'], [3, '3열']], () => getB().bannerColumns > 1 || getB().bannerColumnsFixed ? getB().bannerColumns : 0, x => {
-        L.banner = { ...getB(), bannerColumns: +x, bannerColumnsFixed: +x > 0 };
-      })),
-      row('배너 간격', ...range(() => getB().bannerGap ?? 12, ps('bannerGap'), 0, 40, 1, x => x + 'px')),
-      lbl('이미지 높이', auto('bannerImageHeight', 300)),
-      row('이미지 맞춤', pick([['contain', '전체 보이기'], ['cover', '칸 채우기']], () => getB().bannerFit || 'contain', ps('bannerFit'))),
-      row('패널 배경', ...alphaColor(() => getB().bannerBg || '', ps('bannerBg'), '#f2f1ed')),
-      row('패널 글자', ...color(() => getB().bannerInk || '', ps('bannerInk'), '#111111')),
-      row('테두리', ...color(() => getB().bannerBorder || '', ps('bannerBorder'), '#111111')));
+      hint('이 버튼으로 여는 파도타기 패널과 버튼 모양을 따로 꾸며요. 버튼은 바로 바뀌고, 패널은 아래 ‘배너 패널 미리보기’를 눌러 확인하세요.'),
+      ...bannerPanelControls(getB, patchB));
 }
 
 const UI = {
@@ -1392,10 +1460,11 @@ const UI = {
     const inFlow = !!(parentLayout && parentLayout !== 'free');
     const locked = isLayerLocked(L);
 
-    // 1. 헤더 + 모바일 전용 편집 배너
+    // 1. 헤더 + 기기 전환 스위치 + 모바일 전용 편집 배너
     p.append(el('div', { className: 'tm-props-head' }, el('strong', { textContent: kind + ' 설정' }), el('span', { className: 'tm-row2' },
       btn('복제', () => duplicateLayer(L)), btn('삭제', () => deleteLayer(L.id), 'danger'))));
     const mCount = mobileOverrideCount(L);
+    p.append(devSwitch(mCount));
     if (v === 'm') {
       const mText = el('span', { id: 'tm-m-count', textContent: mCount ? `모바일 전용 설정 ${mCount}개 적용 중` : '모바일에서 바꾼 설정은 모바일에만 적용돼요' });
       const resetBtn = btn('PC 설정으로 초기화', () => resetMobileOverrides(L));
@@ -1408,7 +1477,7 @@ const UI = {
       p.append(el('div', { className: 'tm-m-pill' },
         el('span', { textContent: `모바일 전용 설정 ${mCount}개 적용 중` }),
         el('span', { className: 'tm-row2' },
-          btn('모바일에서 보기', () => setView('m')),
+          btn('모바일 편집', () => setView('m')),
           btn('초기화', () => resetMobileOverrides(L)))));
     }
     if (L.deco) p.append(hint('장식 요소입니다. 목록의 자물쇠를 풀면 자유롭게 옮기거나 수정할 수 있어요.'));
@@ -1421,7 +1490,27 @@ const UI = {
     if (L.kind === 'banner') basicTab.append(row('버튼 문구', textIn(() => L.text, val => { L.text = val; }, { maxLength: 60 })), bannerProps(E), btn('배너 패널 미리보기', () => fwin()?.NHRender?.openBanner(L.id)));
     if (L.kind === 'banner-list') basicTab.append(
       row('보일 배너 수', ...range(() => E.bannerCount || 4, set('bannerCount'), 1, 6)),
-      row('배너 표시 줄', pick([[1, '1줄 표시'], [2, '2줄 표시']], () => E.bannerLines || 1, lines => set('bannerLines')(Number(lines)))));
+      row('배너 표시 줄', pick([[1, '1줄 표시'], [2, '2줄 표시']], () => E.bannerLines || 1, lines => set('bannerLines')(Number(lines)))),
+      check('최상위에 내 배너 표시', () => !!E.bannerOwn, set('bannerOwn')),
+      hint(S.home?.own_banner?.image_url
+        ? '관리자 > 홈 꾸미기에 등록한 내 배너를 목록 맨 앞에 표시해요.'
+        : '관리자 > 홈 꾸미기에서 내 배너를 등록하면 목록 맨 앞에 표시돼요.'),
+      fold('배너 항목 스타일', true,
+        row('표시 형태', pick([['', '기본 (테마)'], ['image', '이미지만 (테두리·여백 없음)'], ['box', '박스형 (테두리·배경)']], () => E.bannerLook || '', set('bannerLook'))),
+        row('항목 비율', pick([['', '기본 (테마)'], ['5/1', '5:1 (기본)'], ['4/1', '4:1'], ['3/1', '3:1'], ['16/9', '16:9'], ['2/1', '2:1'], ['1/1', '1:1 (정사각)'], ['auto', '자동 (auto)']], () => E.bannerRatio || '', set('bannerRatio'))),
+        row('항목 높이', ...sizeRange(() => E.bannerH ?? 0, set('bannerH'), 0, 240, '배너 항목 높이', '자동')),
+        row('이미지 맞춤', pick([['', '전체 맞춤 (contain)'], ['cover', '꽉 채움 (cover)'], ['fill', '늘려 채움 (fill)']], () => E.bannerFit || '', set('bannerFit'))),
+        row('배너 간격', ...range(() => E.bannerGap ?? -1, set('bannerGap'), -1, 60, 1, x => x < 0 ? '기본' : x + 'px')),
+        row('안쪽 여백', ...range(() => E.bannerPad ?? -1, set('bannerPad'), -1, 40, 1, x => x < 0 ? '기본' : x + 'px')),
+        row('테두리 두께', ...range(() => E.bannerBw ?? -1, set('bannerBw'), -1, 12, 1, x => x < 0 ? '기본' : x + 'px')),
+        row('테두리 색', ...color(() => E.bannerBc || '', set('bannerBc'), inkNow(), '기본')),
+        row('모서리 둥글기', ...range(() => E.bannerRad ?? 0, set('bannerRad'), 0, 100, 1, x => x + 'px')),
+        row('항목 배경색', ...alphaColor(() => E.bannerBg || '', set('bannerBg'), '#ffffff')),
+        btn('항목 스타일 기본으로', () => {
+          Object.assign(E, { bannerLook: '', bannerGap: -1, bannerH: 0, bannerRatio: '', bannerFit: '', bannerPad: -1, bannerBw: -1, bannerBc: '', bannerRad: 0, bannerBg: '' });
+          push(); UI.props();
+        }),
+        hint('“이미지만”을 고르면 테두리·여백이 자동으로 사라지고 모서리 둥글기가 이미지 자체에 바로 적용돼요. “기본”으로 두면 현재 테마 스타일을 따라가요.')));
     if (L.type === 'text') {
       basicTab.append(
         row('연동', pick([['', '직접 입력'], ['site.title', '사이트 이름 자동'], ['site.initials', '사이트 이니셜 자동']], () => L.binding || '', val => { L.binding = val; }, () => UI.props())),
@@ -1581,7 +1670,8 @@ const UI = {
           el('div', { className: 'tm-row2' }, btn('가로 균등 분배', () => distribute(L, 'x', v)), btn('세로 균등 분배', () => distribute(L, 'y', v))),
           hint('그룹 안 자유 배치 요소가 3개 이상일 때 같은 간격으로 펼쳐요.'));
       }
-      layoutTab.append(parentRow(L), check('모바일에서 숨기기', () => !!L.mHidden, val => { L.mHidden = val; }));
+      layoutTab.append(parentRow(L));
+      if (v === 'm') layoutTab.append(check('모바일에서 숨기기', () => !!L.mHidden, val => { L.mHidden = val; }));
       if (!inFlow && v === 'm') {
         layoutTab.append(L.mobileIndependent
           ? btn('PC 배치를 따라가게 되돌리기', () => { L.m = null; L.mobileIndependent = false; push(); UI.props(); })
@@ -1605,12 +1695,12 @@ const UI = {
     const rng = (label, k, min, max, fmt = x => x) => row(label, ...range(() => b[k], x => { b[k] = x; }, min, max, 1, fmt));
     const presets = el('div', { className: 'tm-row2' });
     const [palette, scene] = categoryPanels(p, 'builtin', ['팔레트', '우주 효과']);
-    palette.append(settingsBlock('색상 프리셋', presets),
-      settingsBlock('공통 색', col('포인트', 'pt'), hint('뱃지·태그·선택한 페이지 번호에 쓰여요.'), col('보조 포인트', 'pt2'), col('글자', 'ink'), col('페이지 배경', 'bgc')),
-      settingsBlock('종이 카드', col('카드 배경', 'pbg'), col('카드 글자', 'pnk'), col('카드 포인트', 'pa')));
-    scene.append(settingsBlock('행성 (메인)', col('큰 행성', 'pl1'), col('중간 행성', 'pl2'), col('작은 행성', 'pl3'), rng('투명도', 'planet', 0, 100, x => x + '%')),
-      settingsBlock('배경 그라데이션', rng('색조', 'hue', -180, 180, x => x + '°'), rng('채도', 'sat', 0, 200, x => x + '%'), rng('밝기', 'bri', 0, 200, x => x + '%'), rng('투명도', 'op', 0, 100, x => x + '%')),
-      settingsBlock('별 · 혜성', rng('별 밝기', 'star', 0, 100, x => x + '%'), rng('별 개수', 'starn', 0, 100, x => x + '%'), rng('혜성 빈도', 'comet', 0, 200, x => x ? x + '%' : '없음')));
+    palette.append(globalFold('c-presets', '색상 프리셋', presets),
+      globalFold('c-common', '공통 색', col('포인트', 'pt'), hint('뱃지·태그·선택한 페이지 번호에 쓰여요.'), col('보조 포인트', 'pt2'), col('글자', 'ink'), col('페이지 배경', 'bgc')),
+      globalFold('c-card', '종이 카드', col('카드 배경', 'pbg'), col('카드 글자', 'pnk'), col('카드 포인트', 'pa')));
+    scene.append(globalFold('c-planet', '행성 (메인)', col('큰 행성', 'pl1'), col('중간 행성', 'pl2'), col('작은 행성', 'pl3'), rng('투명도', 'planet', 0, 100, x => x + '%')),
+      globalFold('c-grad', '배경 그라데이션', rng('색조', 'hue', -180, 180, x => x + '°'), rng('채도', 'sat', 0, 200, x => x + '%'), rng('밝기', 'bri', 0, 200, x => x + '%'), rng('투명도', 'op', 0, 100, x => x + '%')),
+      globalFold('c-star', '별 · 혜성', rng('별 밝기', 'star', 0, 100, x => x + '%'), rng('별 개수', 'starn', 0, 100, x => x + '%'), rng('혜성 빈도', 'comet', 0, 200, x => x ? x + '%' : '없음')));
     palette.append(el('div', { className: 'tm-row2' }, btn('전체 색감 초기화', () => { Object.assign(b, BG_RESET); push(); UI.global(); })));
     const K = Object.keys(BG_RESET);
     const same = v => K.every(k => v[k] === undefined || String(v[k]).toLowerCase() === String(b[k] === '' ? D[k] : b[k]).toLowerCase());
@@ -1666,23 +1756,90 @@ const UI = {
     const warn = legacyWarningBanner();
     if (warn) p.append(warn);
     const d = S.draft, b = d.bg, c = d.colors;
+    const isM = S.view === 'm';
     const [background, effects, palette, pages] = categoryPanels(p, 'custom', ['배경', '효과', '색 · 글꼴', '페이지']);
-    background.append(settingsBlock('배경',
-      row('색', ...color(() => b.color, x => { b.color = x || '#f2f1ed'; }, '#f2f1ed')),
-      row('그라데이션', ...color(() => b.grad, x => { b.grad = x; }, '#1a2a5a', '없음')),
-      row('각도', ...range(() => b.angle, x => { b.angle = x; }, 0, 360, 5, x => x + '°')),
-      row('이미지', btn(b.image ? '바꾸기' : '올리기', () => chooseStudioImage({ bg: '1' })),
-        ...(b.image ? [btn('지우기', () => { b.image = ''; push(); UI.global(); })] : [])),
-      row('맞춤', pick([['cover', '화면 채우기'], ['contain', '전체 보이기'], ['repeat', '바둑판'], ['size', '직접 크기']], () => b.fit, x => { b.fit = x; }, () => UI.global())),
-      ...(b.image ? [bgFocus(b),
-        el('div', { className: 'tm-row2' }, btn('가운데로', () => { b.px = 50; b.py = 50; b.zoom = 100; push(); UI.global(); })),
-        // 위치·크기 슬라이더: 끌기는 넘치는 방향으로만 움직여서, 어느 방향이든 정확히 맞출 수 있게 숫자로도 조정해요.
-        ...bgSliders(b),
-        hint('위 작은 화면은 실제 모양이에요. 끌거나 가로·세로 위치 슬라이더로 보일 부분을 옮기고, 확대로 더 가까이 볼 수 있어요. “직접 크기”를 고르면 너비·높이를 따로 정해요(높이 0 = 비율 유지).')] : []),
-      row('어둡게', ...range(() => b.dim, x => { b.dim = x; }, 0, 90, 1, x => x + '%')),
-      row('격자', pick([[0, '없음'], [1, '켜기']], () => (b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? 1 : 0, x => { b.grid = !!+x; }, () => UI.global())),
-      ...((b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? [row('격자 진하기', ...range(() => b.gridOp ?? 100, x => { b.gridOp = x; }, 10, 100, 5, x => x + '%'))] : [])));
-    effects.append(settingsBlock('배경 효과',
+    const ensureMCustom = () => {
+      if (b.mCustom) return;
+      b.mCustom = true;
+      if (!b.mFit) b.mFit = b.fit || 'cover';
+      if (b.mPx == null) b.mPx = b.px ?? 50;
+      if (b.mPy == null) b.mPy = b.py ?? 50;
+      if (b.mZoom == null) b.mZoom = b.zoom ?? 100;
+      if (b.mOx == null) b.mOx = b.ox || 0;
+      if (b.mOy == null) b.mOy = b.oy || 0;
+      if (b.mBw == null) b.mBw = b.bw ?? 100;
+      if (b.mBh == null) b.mBh = b.bh ?? 0;
+    };
+    const mb = {
+      get image() { return b.mImage || b.image || ''; },
+      get fit() { return b.mFit || b.fit || 'cover'; },
+      set fit(v) { ensureMCustom(); b.mFit = v; },
+      get px() { return b.mPx ?? (b.px ?? 50); },
+      set px(v) { ensureMCustom(); b.mPx = v; },
+      get py() { return b.mPy ?? (b.py ?? 50); },
+      set py(v) { ensureMCustom(); b.mPy = v; },
+      get zoom() { return b.mZoom ?? (b.zoom ?? 100); },
+      set zoom(v) { ensureMCustom(); b.mZoom = v; },
+      get ox() { return b.mOx ?? (b.ox || 0); },
+      set ox(v) { ensureMCustom(); b.mOx = v; },
+      get oy() { return b.mOy ?? (b.oy || 0); },
+      set oy(v) { ensureMCustom(); b.mOy = v; },
+      get bw() { return b.mBw ?? (b.bw ?? 100); },
+      set bw(v) { ensureMCustom(); b.mBw = v; },
+      get bh() { return b.mBh ?? (b.bh ?? 0); },
+      set bh(v) { ensureMCustom(); b.mBh = v; },
+    };
+    const mBgCount = (b.mCanvasH > 100 ? 1 : 0) + (b.mCustom ? 1 : 0);
+    const resetMobileBg = () => {
+      Object.assign(b, { mCanvasH: 0, mCustom: false, mImage: '', mFit: '', mPx: 50, mPy: 50, mOx: 0, mOy: 0, mZoom: 100, mBw: 100, mBh: 0 });
+      push(); UI.global();
+    };
+    background.append(devSwitch(mBgCount));
+    if (isM) {
+      const bgMobFold = globalFold('bg-mobile', ['모바일 배경 · 캔버스', devBadge('m', '모바일 CSS')],
+        devBox('m', '폭 740px 이하(모바일)에만 적용', '',
+          row('캔버스 높이', ...range(() => Math.max(100, b.mCanvasH || 100), x => { b.mCanvasH = x <= 100 ? 0 : x; }, 100, 500, 10, x => x <= 100 ? '기본 (1화면)' : `${x}% (${(x / 100).toFixed(1)}화면)`)),
+          hint('모바일(iPhone SE 375×667 기준) 메인 화면을 세로로 몇 화면 길이까지 늘릴지 정해요(예: 200% = 2화면 스크롤).'),
+          row('모바일 이미지',
+            btn(b.mImage ? '바꾸기' : '따로 올리기', () => chooseStudioImage({ bg: 'm' })),
+            ...(b.mImage ? [btn('PC 이미지 쓰기', () => { b.mImage = ''; push(); UI.global(); })] : [])),
+          row('맞춤 · 비율', pick([['cover', '화면 채우기'], ['contain', '전체 보이기'], ['repeat', '바둑판'], ['size', '직접 비율·크기']], () => mb.fit, x => { mb.fit = x; }, () => UI.global())),
+          ...(mb.image ? [
+            bgFocus(mb, true),
+            el('div', { className: 'tm-row2' }, btn('가운데로', () => { ensureMCustom(); mb.px = 50; mb.py = 50; mb.ox = 0; mb.oy = 0; mb.zoom = 100; push(); UI.global(); })),
+            ...bgSliders(mb),
+          ] : [hint('PC 배경 이미지가 없거나, 모바일 전용 이미지를 따로 올리면 세로 비율에 맞춰 조절할 수 있어요.')]),
+          ...(mBgCount ? [el('div', { className: 'tm-row2' }, btn('모바일 배경 초기화', resetMobileBg))] : [])));
+      bgMobFold.classList.add('is-m');
+      background.append(
+        el('div', { className: 'tm-m-bar' },
+          el('div', {}, el('strong', { textContent: '모바일 CSS 편집 중' }), ' · 폭 740px 이하(모바일) 화면에만 적용돼요.'),
+          ...(mBgCount ? [btn('모바일 초기화', resetMobileBg)] : [])),
+        bgMobFold);
+    } else {
+      if (mBgCount > 0) {
+        background.append(el('div', { className: 'tm-m-pill' },
+          el('span', { textContent: `모바일 전용 배경 설정 ${mBgCount}개 적용 중` }),
+          btn('모바일 편집', () => setView('m'))));
+      }
+      background.append(globalFold('bg-pc', ['PC 배경', devBadge('pc', 'PC')],
+        devBox('pc', 'PC 화면 적용', '',
+          row('색', ...color(() => b.color, x => { b.color = x || '#f2f1ed'; }, '#f2f1ed')),
+          row('그라데이션', ...color(() => b.grad, x => { b.grad = x; }, '#1a2a5a', '없음')),
+          row('각도', ...range(() => b.angle, x => { b.angle = x; }, 0, 360, 5, x => x + '°')),
+          row('이미지', btn(b.image ? '바꾸기' : '올리기', () => chooseStudioImage({ bg: '1' })),
+            ...(b.image ? [btn('지우기', () => { b.image = ''; push(); UI.global(); })] : [])),
+          row('맞춤', pick([['cover', '화면 채우기'], ['contain', '전체 보이기'], ['repeat', '바둑판'], ['size', '직접 크기']], () => b.fit, x => { b.fit = x; }, () => UI.global())),
+          ...(b.image ? [bgFocus(b),
+            el('div', { className: 'tm-row2' }, btn('가운데로', () => { b.px = 50; b.py = 50; b.ox = 0; b.oy = 0; b.zoom = 100; push(); UI.global(); })),
+            // 위치·크기 슬라이더: 끌기는 넘치는 방향으로만 움직여서, 어느 방향이든 정확히 맞출 수 있게 숫자로도 조정해요.
+            ...bgSliders(b),
+            hint('위 작은 화면을 끌거나 슬라이더로 위치·이동을 조절하세요. 끝에서 더 끌거나 세로 이동(-)을 줄이면 이미지가 위로 올라가며 위쪽이 크롭돼요.')] : []),
+          row('어둡게', ...range(() => b.dim, x => { b.dim = x; }, 0, 90, 1, x => x + '%')),
+          row('격자', pick([[0, '없음'], [1, '켜기']], () => (b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? 1 : 0, x => { b.grid = !!+x; }, () => UI.global())),
+          ...((b.grid ?? ['c-sky', 'c-orbit'].includes(b.module)) ? [row('격자 진하기', ...range(() => b.gridOp ?? 100, x => { b.gridOp = x; }, 10, 100, 5, x => x + '%'))] : []))));
+    }
+    effects.append(globalFold('fx-bg', '배경 효과',
       row('효과', pick(MODULES, () => b.module, x => {
         b.module = x;
         if (['c-sky', 'deep'].includes(x) && lum(b.color) > .45) {   // 우주·심해는 어두운 장면이라 → 어두운 배경과 밝은 글자색으로 바꿔요
@@ -1693,7 +1850,7 @@ const UI = {
       hint('선택한 장면은 메인과 공통 페이지의 배경에 표시돼요.'),
       ...(BG_OPTS[b.module] ? [bgOptsFold(b)] : [])));
     if (d.dashboard && !d.frame) palette.append(dashboardSideBlock());
-    if (d.frame) palette.append(settingsBlock('틀 색',
+    if (d.frame) palette.append(globalFold('pal-frame', '틀 색',
       ...(d.frame === 'w' ? [row('창 배경', ...color(() => c.win, x => { c.win = x; }, '#ffffff')),
         row('타이틀 글자', ...color(() => c.titleInk, x => { c.titleInk = x; }, '#111111')),
         row('창 안 글자', ...color(() => c.winInk, x => { c.winInk = x; }, '#111111'))] : []),
@@ -1703,63 +1860,174 @@ const UI = {
         : `그림은 “배경” 탭에서 이미지로 올려요(메인 전체에 깔려요). 지면은 게시판·띠지 같은 종이 면의 색이에요. 틀의 강조색(띠·리본·탭)은 아래 ${['s', 'g'].includes(d.frame) ? '“보조 포인트” 색을 따르고, “포인트” 색은 게시판 글자·배지에 쓰여요(밝은 형광색은 종이 위에서 안 읽혀서 나눠 두었어요)' : '“포인트” 색을 따르고, 게시판 버튼·배지·링크에도 같은 색이 쓰여요'}. 캐치프레이즈·크레딧 같은 장식 문구는 “요소” 탭에서 고쳐요.`)));
     if (d.frame === 'w') {
       const dots = v => () => { Object.assign(c, v); push(); UI.global(); };
-      palette.append(settingsBlock('창 버튼 색',
+      palette.append(globalFold('pal-dots', '창 버튼 색',
         ...[['dot1', '왼쪽 버튼', '#111111'], ['dot2', '가운데 버튼', '#77756f'], ['dot3', '오른쪽 버튼', '#ffffff']].map(([k, label, fallback]) => row(label, ...color(() => c[k], x => { c[k] = x; }, fallback))),
         el('div', { className: 'tm-row2' }, btn('Mac 신호등 색', dots({ dot1: '#ff5f57', dot2: '#febc2e', dot3: '#28c840' })), btn('기본 흑백', dots({ dot1: '', dot2: '', dot3: '' }))),
         hint('메인과 게시판의 모든 창에 적용돼요.')));
     }
-    palette.append(settingsBlock('사이트 색 · 글꼴',
+    palette.append(globalFold('pal-site', '사이트 색 · 글꼴',
       row('글자',...color(() => c.ink, x => { c.ink = x; }, '#111111')),
       row('포인트', ...color(() => c.pt, x => { c.pt = x; }, '#111111')),
       row('보조 포인트', ...color(() => c.pt2, x => { c.pt2 = x; }, '#555555')),
       row('기본 글꼴', fontPicker(() => d.font, x => { d.font = x; }))));
-    palette.append(settingsBlock('게시글 카드 · 페이지 제목',
+    palette.append(globalFold('pal-card', '게시글 카드 · 페이지 제목',
       row('카드 배경', ...color(() => c.pbg, x => { c.pbg = x; }, '#f5f7fc')),
       row('카드 글자', ...color(() => c.pnk, x => { c.pnk = x; }, '#10162e')),
       row('카드 포인트', ...color(() => c.pa, x => { c.pa = x; }, '#3556c9')),
       row('페이지 제목', ...color(() => c.title, x => { c.title = x; }, '#111111', '기본 그라데이션')),
       hint('게시판·방명록 같은 페이지 제목(h1)이에요. 비워 두면 SPACE ODDITY의 포인트색 그라데이션이 나오고, 색을 고르면 그 한 색으로 칠해요.'),
       hint('색·글꼴·배경·스크린 FX 효과는 게시판·방명록에도 적용돼요. 요소 배치는 메인 화면에만 있어요. (위 “보기”에서 다른 페이지를 미리볼 수 있어요)')));
-    palette.append(settingsBlock('모든 요소의 글자색 변경', row('전체 글자 색', ...color(() => c.ink, bulkTextColor, '#111111')), hint('모든 글자와 위젯의 개별 글자색을 함께 바꿔요.')));
+    palette.append(globalFold('pal-bulk', '모든 요소의 글자색 변경', row('전체 글자 색', ...color(() => c.ink, bulkTextColor, '#111111')), hint('모든 글자와 위젯의 개별 글자색을 함께 바꿔요.')));
     // 게시판·방명록·캘린더·앨범에 공통으로 쓰이는 요소 꾸미기. 비워 두면(0·기본) 건드리지 않아요. 위 “보기”에서 게시판·방명록으로 바꿔 보며 고쳐요.
     const pg = d.page = d.page || {}, ps = k => x => { pg[k] = x; };
-    const PAGE_RESET = { h1Font: '', h1Size: 0, h1Weight: 0, h1Color: '', h1Spacing: 0, h1Align: '', h1Hide: false, crumbColor: '', crumbSize: 0, crumbHide: false, lineColor: '', lineWidth: 0, lineHide: false, wrapWidth: 0, paperRadius: 0, paperShadow: 0, paperCorners: true, btnRadius: 0 };
-    const auto = (k, max, step = 1, unit = 'px') => row('', ...(['h1Size', 'crumbSize'].includes(k) ? sizeRange(() => pg[k] || 0, ps(k), 0, max, k === 'h1Size' ? '제목 글자 크기' : '경로 글자 크기', '기본') : range(() => pg[k] || 0, ps(k), 0, max, step, x => x ? x + unit : '기본')));
-    const lbl = (t, ...kids) => { const r = kids[0]; r.firstChild.textContent = t; return r; };
-    pages.append(settingsBlock('스크롤바 디자인',
-      row('프리셋', pick([['', '브라우저 기본'], ['grid', '격자 · 눈금자 (기존 스타일)'], ['slim', '얇은 선'], ['round', '라운드'], ['square', '사각'], ['neon', '네온'], ['stripe', '스트라이프']], () => pg.scrollStyle || '', ps('scrollStyle'))),
-      row('너비', ...range(() => pg.scrollWidth || 10, ps('scrollWidth'), 6, 20, 1, x => x + 'px')),
-      row('손잡이', ...color(() => pg.scrollThumb || '', ps('scrollThumb'), '#111111')),
-      row('트랙', ...color(() => pg.scrollTrack || '', ps('scrollTrack'), '#f2f1ed')),
-      hint('게시판·방명록과 배너 패널에도 적용돼요. 운영체제와 브라우저에 따라 표시 방식이 달라질 수 있어요.')));
-    pages.append(settingsBlock('게시판 · 공통 페이지 꾸미기',
-      hint('페이지 제목(예: “게시판”), 경로 표시, 머리 아래 선, 본문 폭, 종이 카드, 버튼을 게시판·방명록·캘린더·앨범에 한꺼번에 적용해요.'),
-      h3('페이지 제목 (h1)'),
-      row('글꼴', fontPicker(() => pg.h1Font || '', ps('h1Font'))),
-      lbl('크기', auto('h1Size', 120)),
-      row('굵기', pick([[0, '기본'], ...WEIGHTS], () => pg.h1Weight || 0, x => { pg.h1Weight = +x; })),
-      row('색', ...color(() => pg.h1Color, ps('h1Color'), inkNow(), '기본')),
-      lbl('자간', row('', ...range(() => pg.h1Spacing || 0, ps('h1Spacing'), -20, 60, 1, x => (x / 100).toFixed(2) + 'em'))),
-      row('정렬', pick([['', '기본'], ['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']], () => pg.h1Align || '', ps('h1Align'))),
-      check('제목 숨기기', () => pg.h1Hide, ps('h1Hide')),
-      h3('경로 표시 (BOARD 같은 작은 글자)'),
-      row('색', ...color(() => pg.crumbColor, ps('crumbColor'), inkNow(), '기본')),
-      lbl('크기', auto('crumbSize', 24)),
-      check('숨기기', () => pg.crumbHide, ps('crumbHide')),
-      h3('머리 아래 선'),
-      row('색', ...color(() => pg.lineColor, ps('lineColor'), inkNow(), '기본')),
-      lbl('굵기', auto('lineWidth', 8)),
-      check('선 없애기', () => pg.lineHide, ps('lineHide')),
-      h3('본문 영역 · 종이 카드 · 버튼'),
-      lbl('본문 최대 폭', auto('wrapWidth', 1800, 20)),
-      lbl('카드 모서리 둥글기', auto('paperRadius', 60)),
-      lbl('카드 그림자', auto('paperShadow', 100, 1, '')),
-      check('카드 모서리 장식(네모 표시) 보이기', () => pg.paperCorners !== false, ps('paperCorners')),
-      lbl('버튼 모서리 둥글기', auto('btnRadius', 60)),
-      h3('추가 CSS (고급)'),
-      textIn(() => pg.css || '', ps('css'), { rows: 6, maxLength: 4000, placeholder: '.head h1 { text-shadow: 0 0 12px #f0f; }  .wrap { padding-top: 140px; }', spellcheck: false }),
-      hint('위에 없는 요소는 직접 CSS로 고쳐요. 외부 주소(url(http…))·@import·스크립트성 구문은 저장할 때 지워져요.'),
-      btn('이 섹션 초기화', () => { Object.assign(pg, PAGE_RESET, { css: '' }); push(); UI.global(); })));
+    const mObj = () => (pg.m && typeof pg.m === 'object') ? pg.m : {};
+    const setM = (k, v) => { pg.m = mObj(); pg.m[k] = v; };
+    const getVal = (k, def) => (isM && k in mObj() ? mObj()[k] : (pg[k] !== undefined ? pg[k] : def));
+    const setVal = (k, dropEmpty = false) => x => {
+      if (isM) {
+        if (dropEmpty && (x === '' || x == null)) delete mObj()[k];
+        else setM(k, x);
+      } else {
+        pg[k] = x;
+      }
+    };
+    const PAGE_RESET = { h1Font: '', h1Size: 0, h1SizeM: 0, h1Weight: 0, h1Color: '', h1Spacing: 0, h1Align: '', h1Hide: false, crumbColor: '', crumbSize: 0, crumbHide: false, lineColor: '', lineWidth: 0, lineHide: false, wrapWidth: 0, paperRadius: 0, paperShadow: 0, paperCorners: true, btnRadius: 0,
+      bodySize: 0, bodySizeM: 0, bodyLh: 0, wrapMarginX: -1, wrapMarginXM: -1, wrapPadX: -1, wrapPadXM: -1, paperMarginX: null, paperMarginXM: null, paperPadX: -1, paperPadY: -1, paperPadXM: -1, paperPadYM: -1 };
+    // 0 = 기본(테마 CSS 그대로)인 슬라이더 / -1 = 기본인 여백 슬라이더
+    const auto = (label, k, max, step = 1, unit = 'px') => row(label, ...range(() => pg[k] || 0, ps(k), 0, max, step, x => x ? x + unit : '기본'));
+    const mAuto = (label, k, max, step = 1, unit = 'px') => row(label, ...range(() => getVal(k, 0) || 0, setVal(k), 0, max, step, x => x ? x + unit : '기본'));
+    const size = (label, k, max, fallback, emptyLabel = '기본') => row(label, ...sizeRange(() => pg[k] || 0, ps(k), 0, max, label, emptyLabel, () => fallback));
+    const mSize = (label, k, max, fallback, emptyLabel = '기본') => row(label, ...sizeRange(() => getVal(k, 0) || 0, setVal(k), 0, max, label, emptyLabel, () => fallback));
+    const pad = (label, k, max) => row(label, ...range(() => pg[k] ?? -1, ps(k), -1, max, 1, x => x < 0 ? '기본' : x + 'px'));
+    const mCheck = (label, k, def = false) => check(label, () => !!getVal(k, def), setVal(k), () => { if (isM) UI.global(); });
+    const mColor = (label, k, def, emptyLabel = '기본') => row(label, ...color(() => getVal(k, '') || '', setVal(k, true), def, emptyLabel));
+    const signedOpt = (label, k, min, max) => {
+      const inp = el('input', { type: 'range', min, max, step: 1, value: pg[k] ?? 0 });
+      const out = el('output', { textContent: pg[k] == null ? '기본' : pg[k] + 'px' });
+      const clr = el('button', { type: 'button', className: 'tm-x', textContent: '기본', hidden: pg[k] == null });
+      inp.oninput = () => { const v = +inp.value; pg[k] = v; out.textContent = v + 'px'; clr.hidden = false; push(); };
+      clr.onclick = () => { pg[k] = null; inp.value = 0; out.textContent = '기본'; clr.hidden = true; push(); };
+      return row(label, inp, out, clr);
+    };
+    const sub = t => el('p', { className: 'tm-sub', textContent: t });
+    const viewPage = pgName => { $('tm-page').value = pgName; loadFrame(); };
+    const BANNER_PANEL_RESET = { bannerStyle: '', bannerWidth: 0, bannerRadius: 0, bannerColumns: 0, bannerColumnsFixed: false, bannerGap: 12, bannerImageHeight: 0, bannerFit: 'contain', bannerItemLook: '', bannerName: '', bannerRatio: '', bannerItemPad: -1, bannerItemBw: -1, bannerItemBc: '', bannerItemBg: '', bannerBg: '', bannerInk: '', bannerBorder: '' };
+    const PG_FOLD_KEYS = ['pg-body', 'pg-space', 'pg-h1', 'pg-head', 'pg-card', 'pg-banner', 'pg-scroll', 'pg-css'];
+    const PAGE_M_RESET = { bodySizeM: 0, h1SizeM: 0, wrapMarginXM: -1, wrapPadXM: -1, paperMarginXM: null, paperPadYM: -1, paperPadXM: -1 };
+    const LEGACY_M_MAP = { bodySize: 'bodySizeM', h1Size: 'h1SizeM', wrapMarginX: 'wrapMarginXM', wrapPadX: 'wrapPadXM', paperMarginX: 'paperMarginXM', paperPadY: 'paperPadYM', paperPadX: 'paperPadXM' };
+    const mPageCount = (pg.bodySizeM > 0 ? 1 : 0) + (pg.h1SizeM > 0 ? 1 : 0)
+      + ((pg.wrapMarginXM ?? -1) >= 0 ? 1 : 0) + ((pg.wrapPadXM ?? -1) >= 0 ? 1 : 0)
+      + (pg.paperMarginXM != null ? 1 : 0)
+      + ((pg.paperPadYM ?? -1) >= 0 ? 1 : 0) + ((pg.paperPadXM ?? -1) >= 0 ? 1 : 0)
+      + Object.keys(mObj()).filter(k => !(k in LEGACY_M_MAP)).length;
+    const foldAllBtn = btn('모두 접기', () => {
+      const anyOpen = PG_FOLD_KEYS.some(k => globalFoldOpen.has(k));
+      PG_FOLD_KEYS.forEach(k => anyOpen ? globalFoldOpen.delete(k) : globalFoldOpen.add(k));
+      pages.querySelectorAll('details[data-fold-key]').forEach(f => { f.open = !anyOpen; });
+      syncFoldBtn();
+    });
+    const syncFoldBtn = () => {
+      foldAllBtn.textContent = PG_FOLD_KEYS.some(k => globalFoldOpen.has(k)) ? '모두 접기' : '모두 펼치기';
+    };
+    pages.addEventListener('toggle', syncFoldBtn, true);
+    syncFoldBtn();
+    const mFold = (key, title, ...kids) => {
+      const f = globalFold(key, [title, devBadge(isM ? 'm' : 'pc')], ...kids);
+      if (isM) f.classList.add('is-m');
+      return f;
+    };
+    const devWrap = (refText, ...kids) => devBox(isM ? 'm' : 'pc', isM ? '폭 740px 이하(모바일)에만 적용' : 'PC 화면 적용', refText, ...kids);
+    const getBannerM = () => ({ ...pg, ...mObj() });
+    const patchBannerM = obj => { pg.m = mObj(); Object.assign(pg.m, obj); };
+    const resetBanner = () => {
+      if (isM) {
+        const m = mObj();
+        Object.keys(BANNER_PANEL_RESET).forEach(k => { delete m[k]; });
+      } else {
+        Object.assign(pg, BANNER_PANEL_RESET);
+      }
+      push(); UI.global();
+    };
+    pages.append(
+      devSwitch(mPageCount),
+      ...(isM ? [el('div', { className: 'tm-m-bar' },
+        el('div', {}, el('strong', { textContent: '모바일 CSS 편집 중' }), ' · 폭 740px 이하(모바일) 화면에만 적용돼요.'),
+        ...(mPageCount ? [btn('모바일 초기화', () => { Object.assign(pg, PAGE_M_RESET); delete pg.m; push(); UI.global(); })] : []))]
+        : (mPageCount > 0 ? [el('div', { className: 'tm-m-pill' },
+          el('span', { textContent: `모바일 전용 CSS ${mPageCount}개 적용 중` }),
+          btn('모바일 편집', () => setView('m')))] : [])),
+      el('div', { className: 'tm-row2' },
+        btn('게시판 보기', () => viewPage('board')),
+        btn('방명록 보기', () => viewPage('guestbook')),
+        foldAllBtn),
+      hint('모바일 CSS 모드에서는 모든 페이지 설정이 모바일(폭 740px 이하) 전용으로 저장돼요. 비워 둔(기본) 항목은 PC/테마 원래 값을 따라요.'),
+      mFold('pg-body', '본문 글자',
+        devWrap(isM ? `PC: ${pg.bodySize ? pg.bodySize + 'px' : '기본 16px'}` : (pg.bodySizeM ? `모바일: ${pg.bodySizeM}px` : ''),
+          isM
+            ? size('본문 크기', 'bodySizeM', 30, pg.bodySize || 16, 'PC와 같음')
+            : size('본문 크기', 'bodySize', 30, 16),
+          row('줄 간격', ...range(() => Math.max(100, getVal('bodyLh', 0) || 100), x => setVal('bodyLh')(x <= 100 ? 0 : x), 100, 260, 5, x => x <= 100 ? '기본' : (x / 100).toFixed(2)))),
+        hint('게시글 본문·방명록 글·TRPG 개요에 적용돼요. 모바일(폭 740px 이하)은 비워 두면 PC 크기를 그대로 써요. 기본은 16px · 줄 간격 1.85예요.')),
+      mFold('pg-space', '여백 · 마진 · 본문 폭',
+        devWrap('',
+          ...(isM ? [
+            pad('틀 좌우 마진', 'wrapMarginXM', 80),
+            pad('틀 좌우 패딩', 'wrapPadXM', 60),
+            signedOpt('카드 좌우 마진', 'paperMarginXM', -60, 80),
+            pad('카드 안쪽 세로', 'paperPadYM', 60),
+            pad('카드 안쪽 가로', 'paperPadXM', 60),
+          ] : [
+            pad('틀 좌우 마진', 'wrapMarginX', 200),
+            pad('틀 좌우 패딩', 'wrapPadX', 160),
+            signedOpt('카드 좌우 마진', 'paperMarginX', -120, 200),
+            pad('카드 안쪽 세로', 'paperPadY', 120),
+            pad('카드 안쪽 가로', 'paperPadX', 120),
+          ]),
+          mAuto('본문 최대 폭', 'wrapWidth', 1800, 20)),
+        hint('틀 좌우 마진은 본문 영역(main.wrap) 바깥 여백(0px = 화면 꽉 채움, 틀 테마 모바일 기본 10px), 틀 좌우 패딩은 본문 안쪽 여백, 카드 항목은 게시글·방명록 카드예요.')),
+      mFold('pg-h1', '페이지 제목 (h1)',
+        devWrap(isM ? `PC: ${pg.h1Size ? pg.h1Size + 'px' : '기본'}` : (pg.h1SizeM ? `모바일: ${pg.h1SizeM}px` : ''),
+          isM
+            ? size('제목 크기', 'h1SizeM', 120, pg.h1Size ? Math.max(20, Math.round(pg.h1Size * .65)) : 30, '자동')
+            : size('제목 크기', 'h1Size', 120, 44),
+          row('글꼴', fontPicker(() => getVal('h1Font', '') || '', setVal('h1Font', true))),
+          row('굵기', pick([[0, '기본'], ...WEIGHTS], () => getVal('h1Weight', 0) || 0, x => setVal('h1Weight')(+x))),
+          mColor('색', 'h1Color', inkNow(), '기본'),
+          row('자간', ...range(() => getVal('h1Spacing', 0) || 0, setVal('h1Spacing'), -20, 60, 1, x => (x / 100).toFixed(2) + 'em')),
+          row('정렬', pick([['', '기본'], ['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']], () => getVal('h1Align', '') || '', setVal('h1Align', true))),
+          mCheck('제목 숨기기', 'h1Hide', false)),
+        hint('모바일 크기를 비워 두면(자동) PC 크기의 65%(최소 20px)로 줄어요.')),
+      mFold('pg-head', '경로 · 머리 아래 선',
+        devWrap('',
+          sub('경로 표시 (BOARD 같은 작은 글자)'),
+          mColor('색', 'crumbColor', inkNow(), '기본'),
+          mSize('크기', 'crumbSize', 24, 11),
+          mCheck('경로 숨기기', 'crumbHide', false),
+          sub('머리 아래 선'),
+          mColor('색', 'lineColor', inkNow(), '기본'),
+          mAuto('굵기', 'lineWidth', 8),
+          mCheck('선 없애기', 'lineHide', false))),
+      mFold('pg-card', '카드 · 버튼 모양',
+        devWrap('',
+          mAuto('카드 둥글기', 'paperRadius', 60),
+          mAuto('카드 그림자', 'paperShadow', 100, 1, ''),
+          mCheck('카드 모서리 장식(네모 표시) 보이기', 'paperCorners', true),
+          mAuto('버튼 둥글기', 'btnRadius', 60))),
+      mFold('pg-banner', '배너 패널 디자인',
+        hint('파도타기(BANNER ↑) 창 안의 배너 카드·이미지 표시 형태·이름·열 수·라운딩과 창 스타일을 설정해요.'),
+        devWrap('',
+          ...bannerPanelControls(isM ? getBannerM : () => pg, isM ? patchBannerM : obj => Object.assign(pg, obj), resetBanner))),
+      globalFold('pg-scroll', ['스크롤바 디자인', el('span', { className: 'tm-tree-tag', textContent: '공통' })],
+        row('프리셋', pick([['', '브라우저 기본'], ['grid', '격자 · 눈금자 (기존 스타일)'], ['slim', '얇은 선'], ['round', '라운드'], ['square', '사각'], ['neon', '네온'], ['stripe', '스트라이프']], () => pg.scrollStyle || '', ps('scrollStyle'))),
+        row('너비', ...range(() => pg.scrollWidth || 10, ps('scrollWidth'), 6, 20, 1, x => x + 'px')),
+        row('손잡이', ...color(() => pg.scrollThumb || '', ps('scrollThumb'), '#111111')),
+        row('트랙', ...color(() => pg.scrollTrack || '', ps('scrollTrack'), '#f2f1ed')),
+        hint('게시판·방명록과 배너 패널에도 적용돼요. 운영체제와 브라우저에 따라 표시 방식이 달라질 수 있어요.')),
+      mFold('pg-css', '추가 CSS (고급)',
+        devWrap('',
+          textIn(() => (isM ? mObj().css : pg.css) || '', setVal('css', true), { rows: 6, maxLength: 4000, placeholder: isM ? '.paper { box-shadow: none; }  .head h1 { text-align: center; }' : '.head h1 { text-shadow: 0 0 12px #f0f; }  .wrap { padding-top: 140px; }', spellcheck: false }),
+          hint(isM ? '여기에 적는 CSS는 모바일(폭 740px 이하) @media 규칙 안에만 적용돼요.' : '위에 없는 요소는 직접 CSS로 고쳐요. 외부 주소(url(http…))·@import·스크립트성 구문은 저장할 때 지워져요.'))),
+      el('div', { className: 'tm-row2' }, btn('페이지 설정 초기화', () => { Object.assign(pg, PAGE_RESET, { css: '' }); delete pg.m; push(); UI.global(); })));
     const fx = el('div', { style: 'display:grid;gap:8px' });
     d.fx.forEach((f, i) => {
       fx.append(el('div', { className: 'tm-fx' }, el('header', {}, pick(FX_TYPES, () => f.type, x => { f.type = x; }, () => UI.global()), btn('삭제', () => { d.fx.splice(i, 1); push(); UI.global(); }, 'danger')),
@@ -1776,7 +2044,7 @@ const UI = {
     });
     const add = btn('+ 효과 추가', () => { d.fx.push({ type: 'snow', count: 100, speed: 100, size: 100, angle: 65, thick: 10, color: '', colors: [], pages: 'all' }); push(); UI.global(); });
     add.disabled = d.fx.length >= 4;
-    effects.append(settingsBlock(`스크린 효과 · ${d.fx.length}개`, fx, add));
+    effects.append(globalFold('fx-screen', `스크린 효과 · ${d.fx.length}개`, fx, add));
   },
 };
 document.querySelectorAll('[data-pane]').forEach(t => t.onclick = () => UI.show(t.dataset.pane));
@@ -1788,6 +2056,7 @@ function validStudioImageUrl(value) {
 }
 function applyStudioImage(src, target, name = '이미지') {
   if (target.group) { const L = S.draft.layers.find(x => x.id === target.group); if (L) (S.view === 'm' ? mobileProxy(L) : L).gimg = src; }
+  else if (target.bg === 'm') { S.draft.bg.mImage = src; S.draft.bg.mCustom = true; }
   else if (target.bg) S.draft.bg.image = src;
   else if (target.replace) { const L = S.draft.layers.find(x => x.id === target.replace); if (L) L.src = src; }
   else {

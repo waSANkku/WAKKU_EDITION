@@ -19,19 +19,24 @@ html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:
 .ct.ct-banner-element #banner-open{display:none}
 .ly-banner{display:block;width:100%;padding:.5em .8em;border:1px solid currentColor;color:var(--ink);background:transparent;cursor:pointer;font:inherit;box-sizing:border-box}
 .ct-modular .ly-banner[data-borderless]{width:auto;padding:0;text-align:left}
-.ly-banner-inline{display:grid;grid-template-columns:repeat(var(--inline-banner-columns,1),minmax(0,1fr));gap:4px}
-.ly .ly-banner-inline a{display:grid;place-items:center;min-width:0;aspect-ratio:5/1;border:1px solid color-mix(in srgb,currentColor 40%,transparent);box-sizing:border-box;overflow:hidden}
-.ly-banner-inline img{width:100%;height:100%;object-fit:contain}
+.ly-banner-inline{display:grid;grid-template-columns:repeat(var(--inline-banner-columns,1),minmax(0,1fr));gap:var(--bi-gap,4px)}
+.ly .ly-banner-inline a{display:grid;place-items:center;min-width:0;aspect-ratio:var(--bi-ratio,5/1);height:var(--bi-h,auto);padding:var(--bi-pad,0);border:var(--bi-bw,1px) solid var(--bi-bc,color-mix(in srgb,currentColor 40%,transparent));border-radius:var(--bi-rad,0px);background:var(--bi-bg,transparent);box-sizing:border-box;overflow:hidden}
+.ly-banner-inline img{display:block;width:var(--bi-img-w,auto);height:var(--bi-img-h,auto);max-width:100%;max-height:100%;object-fit:var(--bi-fit,contain);border-radius:var(--bi-rad,0px)}
 .ly-banner-inline a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75em}
-.ct-modular .ly-banner-inline[data-banner-lines="1"]{display:flex;flex-wrap:wrap;gap:6px}
-.ct-modular .ly-banner-inline[data-banner-lines="1"] a{aspect-ratio:auto;min-width:0;height:auto;padding:4px 9px;flex:0 1 auto}
-.ct-modular .ly-banner-inline:not([data-banner-lines="1"]){display:grid;grid-template-columns:repeat(var(--inline-banner-columns,2),minmax(0,1fr));gap:8px}
-.ct-modular .ly-banner-inline:not([data-banner-lines="1"]) a{aspect-ratio:auto;min-width:0;height:36px;padding:4px 10px}
-.ct-modular .ly-banner-inline img{width:auto;max-width:100%;height:100%;object-fit:contain}
+.ct-modular .ly-banner-inline[data-banner-lines="1"]{display:flex;flex-wrap:wrap;gap:var(--bi-gap,6px)}
+.ct-modular .ly-banner-inline[data-banner-lines="1"] a{aspect-ratio:var(--bi-ratio,auto);min-width:0;height:var(--bi-h,auto);padding:var(--bi-pad,4px 9px);flex:0 1 auto}
+.ct-modular .ly-banner-inline:not([data-banner-lines="1"]){display:grid;grid-template-columns:repeat(var(--inline-banner-columns,2),minmax(0,1fr));gap:var(--bi-gap,8px)}
+.ct-modular .ly-banner-inline:not([data-banner-lines="1"]) a{aspect-ratio:var(--bi-ratio,auto);min-width:0;height:var(--bi-h,36px);padding:var(--bi-pad,4px 10px)}
+.ly .ly-banner-inline[data-banner-look="image"][data-banner-lines="1"]{display:flex;flex-wrap:wrap;align-items:center;gap:var(--bi-gap,8px)}
+.ly .ly-banner-inline[data-banner-look="image"]:not([data-banner-lines="1"]){display:grid;grid-template-columns:repeat(var(--inline-banner-columns,2),minmax(0,1fr));align-items:center;justify-items:var(--bi-align,center);gap:var(--bi-gap,8px)}
+.ly .ly-banner-inline[data-banner-look="image"] a{aspect-ratio:var(--bi-ratio,auto);height:var(--bi-h,auto);padding:var(--bi-pad,0);border:var(--bi-bw,0px) solid var(--bi-bc,transparent);background:var(--bi-bg,transparent);flex:0 1 auto}
+.ly .ly-banner-inline[data-banner-look="image"][data-bi-fill="1"] a{width:100%}
+.ly .ly-banner-inline[data-banner-look="image"] a:has(>span){padding:var(--bi-pad,4px 8px)}
+.ly .ly-banner-inline[data-banner-look="box"] a{aspect-ratio:var(--bi-ratio,5/1);height:var(--bi-h,auto);padding:var(--bi-pad,4px 8px);border:var(--bi-bw,1px) solid var(--bi-bc,color-mix(in srgb,currentColor 40%,transparent));background:var(--bi-bg,transparent)}
 .ly[data-sized-height] .ly-banner-inline{grid-auto-rows:minmax(0,1fr)}
-.ly[data-sized-height] .ly-banner-inline a{min-height:0;aspect-ratio:auto}
+.ly[data-sized-height] .ly-banner-inline a{min-height:0;aspect-ratio:var(--bi-ratio,auto)}
 .ly-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink,#e8ecff)}
-.ly a{color:inherit;text-decoration:none;display:block}
+.ly a{color:inherit;text-decoration:none;display:block;cursor:pointer}
 .ly-recent{color:var(--ink,#e8ecff)}
 .ly-recent a{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:.7em;align-items:baseline;padding:.5em 0;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .ly-recent a:hover .rc-label{color:var(--pt,#33fff8)}
@@ -54,6 +59,7 @@ html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:
 .ct-edit .ly:hover{outline:1px dashed #3b82f6;outline-offset:2px}
 .ct-edit .ly-sel{outline:2px solid #ff3b7a;outline-offset:2px}
 .ct-edit .ly a{pointer-events:none}
+.ct-edit .ly-btn,.ct-edit .ly-banner{cursor:move}
 .ly-h{display:none;position:absolute;width:12px;height:12px;background:#fff;border:2px solid #ff3b7a;z-index:2;touch-action:none}
 .ly-sel>.ly-h{display:block}
 .ly-hs{right:-8px;bottom:-8px;cursor:nwse-resize}
@@ -114,9 +120,9 @@ html body.dash-home .dash-frame [data-card="music"][data-music-layout]>.music-in
 .gs-window::before{content:'● ● ●';position:absolute;left:0;right:0;top:0;height:1.7em;line-height:1.7em;padding-left:.6em;font-size:.8em;letter-spacing:.2em;border-bottom:2px solid currentColor;background:color-mix(in srgb,currentColor 18%,transparent)}
 .gs-tape::before{content:'';position:absolute;left:50%;top:-1.1em;width:28%;height:2.2em;margin-left:-14%;background:rgba(255,236,170,.72);transform:rotate(-3deg);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 /* 버튼: 링크(게시판·글·페이지·주소)로 이동. look = ''(기본) · box(각짐) · round(알약) · outline(테두리만) */
-.ly-btn{display:block;text-align:center;padding:.7em 1.2em;border-radius:.35em;background:var(--pt,#33fff8);color:#05060f;box-sizing:border-box;transition:filter .15s}
+.ly-btn{display:block;text-align:center;padding:.7em 1.2em;border-radius:.35em;background:var(--pt,#33fff8);color:#05060f;box-sizing:border-box;cursor:pointer;user-select:none;transition:filter .15s}
 .ct-modular .ly-btn:not(.lk-round){border-radius:0}
-a:hover>.ly-btn{filter:brightness(1.15)}
+a:hover>.ly-btn,.ct-stage:not(.ct-edit) .ly-btn:hover{filter:brightness(1.15)}
 .ly-btn.lk-box{border-radius:0}.ly-btn.lk-round{border-radius:999px}
 .ly-btn.lk-outline{background:transparent;border:2px solid currentColor;color:var(--pt,#33fff8)}
 /* D-day · 전광판 · 구분선/도형 · 음악 미니 */
@@ -153,8 +159,6 @@ a:hover>.ly-btn{filter:brightness(1.15)}
 .custom-banner-dock{position:fixed;right:28px;bottom:28px;z-index:30;width:min(310px,calc(100vw - 40px));margin:0;pointer-events:none;--home-line:color-mix(in srgb,var(--ink,#e8ecff) 28%,transparent);--home-muted:color-mix(in srgb,var(--ink,#e8ecff) 70%,transparent)}
 .custom-banner-dock>button,.custom-banner-dock>.home-dialog{pointer-events:auto}
 .custom-banner-dock>.banner-trigger{display:flex;margin-left:auto;padding:10px 14px;border:1px solid var(--home-line);background:var(--bg,#05060f);font-size:18px;gap:12px}
-.custom-banner-dock>.home-dialog{background-color:var(--bg,#05060f)}
-.custom-banner-dock .own-banner :is(input,textarea),.custom-banner-dock .hud-form input,.custom-banner-dock .home-dialog button{background:var(--bg,#05060f)}
 @media(max-width:700px){.custom-banner-dock{right:20px;bottom:20px}}
 
 /* 선택 손잡이는 별도 화면 레이어에서 겹친 요소보다 먼저 클릭돼요. */
@@ -171,6 +175,9 @@ html.news body.ct.ct-modular .ct-stage{min-height:calc(100dvh - 150px)}
 .ct-modular .ly-group{overflow:visible}
 .ct-modular .ly-flow-item .ly-music.ms-layout-dashboard .ms-kicker{display:none}
 .ly-group.ly-layout-row,.ly-group.ly-layout-col,.ly-group.ly-layout-grid{min-height:24px}
+.ly-group.ly-neg-gap.ly-layout-col>.ly-flow-item+.ly-flow-item{margin-top:var(--ly-neg-gap,0px)}
+.ly-group.ly-neg-gap.ly-layout-row>.ly-flow-item+.ly-flow-item{margin-left:var(--ly-neg-gap,0px)}
+.ly-group.ly-neg-gap.ly-layout-grid>.ly-flow-item{margin:calc(var(--ly-neg-gap,0px) / 2)}
 .ly-flow-item{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;min-width:0}
 .ly-flow-item>.ly-p,.ly-flow-item>.ly-p>.ly-a{width:100%}
 .ly-group>.ly-flow-item{flex-shrink:0}
@@ -265,13 +272,17 @@ html:is(.f-kv,.f-grid) .ct-modular .ly-music.ms-layout-bar{display:flex;flex-dir
 .ly-shape.sh-letterbox{width:100%;height:100%;background:var(--sc,#000)}
 
 /* 인트로 팝업 (모듈형 테마에서도 동일하게 동작) */
-.ct .frame-intro-dialog{width:min(900px,calc(100% - 32px));height:min(800px,calc(100dvh - 32px));max-height:none;position:fixed;inset:0;margin:auto;padding:0;overflow:hidden;border:0}
+.ct .frame-intro-dialog{width:min(900px,calc(100% - 32px));height:min(800px,calc(100dvh - 32px));max-width:none;max-height:none;position:fixed;inset:0;margin:auto;padding:0;overflow:hidden;border:0;box-sizing:border-box}
 .ct .frame-intro-dialog[open]{display:flex;flex-direction:column}
 .ct .frame-intro-dialog .dialog-head{flex:none;margin:0;padding:12px clamp(14px,4vw,32px);border-bottom:1px solid var(--m-bd-dfe5f3,#dfe5f3)}
 .ct .frame-intro-dialog .dialog-head h2{font:650 14px/1.3 'Pretendard Variable',system-ui,sans-serif;margin:0}
 .ct .frame-intro-dialog iframe{display:block;width:100%;min-height:0;flex:1;border:0;background:var(--pbg,#f5f7fc)}
 
 @media(max-width:740px){
+  html:has(>body.ct){height:auto;min-height:100dvh;overflow-x:clip;overflow-y:auto}
+  body.ct{height:auto;min-height:100dvh;overflow:visible}
+  body.ct:not(.ct-modular):not(.ct-dashboard) .ct-stage{position:relative;inset:auto;width:100%;height:100dvh;min-height:100dvh;overflow-x:clip;overflow-y:visible}
+  .ct-dashboard .ct-stage{overflow-y:visible}
   .ct-modular .ct-stage{display:flex;flex-direction:column;gap:14px;width:100%;max-width:100%;padding:84px 14px 32px;box-sizing:border-box}
   .ct-nonav.ct-modular .ct-stage,html.news body.ct-modular .ct-stage{padding-top:16px}
   .ct-modular .ct-stage>.ly:not([data-deco]):not([data-m-indep]){position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
@@ -280,6 +291,9 @@ html:is(.f-kv,.f-grid) .ct-modular .ly-music.ms-layout-bar{display:flex;flex-dir
   .ly-group[data-m-stack="1"].ly-layout-row{flex-direction:column!important;align-items:stretch!important}
   .ly-group[data-m-stack="1"].ly-layout-grid{grid-template-columns:minmax(0,1fr)!important}
   .ly-group[data-m-stack="1"].ly-layout-grid>.ly-flow-item{grid-column:auto!important}
+  .ly-group[data-m-stack="1"].ly-neg-gap.ly-layout-row>.ly-flow-item+.ly-flow-item{margin-left:0;margin-top:var(--ly-neg-gap,0px)}
+  .ly-group[data-m-stack="1"].ly-neg-gap.ly-layout-grid>.ly-flow-item{margin:0}
+  .ly-group[data-m-stack="1"].ly-neg-gap.ly-layout-grid>.ly-flow-item+.ly-flow-item{margin-top:var(--ly-neg-gap,0px)}
   html.news .ct-modular .ly-group[data-m-stack="1"].ly-layout-grid>.ly-flow-item>.ly-p>.ly-a>.ly-group{border-left:0!important;border-right:0!important;padding-left:0!important;padding-right:0!important}
   .ct-modular .ly-music.ms-layout-bar,.ct-modular .ly-music.ms-layout-cover-row{grid-template-columns:minmax(0,1fr);row-gap:8px}
   .ct-modular .ly-music .ms-t,.ct-modular .ly-music .ms-t b{white-space:normal}

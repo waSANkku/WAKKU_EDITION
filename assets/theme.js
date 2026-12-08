@@ -28,6 +28,8 @@
   function pageCss(p, bannerOnly = false, dashboardDefaults = false) {
     if (!p) return '';
     const r = [], rule = (sel, decl) => { if (decl.length) r.push(`${sel}{${decl.join(';')}}`); };
+    const m = (p.m && typeof p.m === 'object') ? p.m : {};
+    const PAPER = 'main .paper', CARD = 'body:not(.intro-embedded) main .paper,.guest-card';
     const h1 = [];
     if (p.h1Font) { loadFont(p.h1Font); h1.push(`font-family:'${p.h1Font}','Pretendard Variable',sans-serif`); }
     if (p.h1Size) h1.push(`font-size:${p.h1Size}px`);
@@ -37,7 +39,6 @@
     if (p.h1Align) h1.push(`text-align:${p.h1Align}`, 'flex:1');
     if (p.h1Hide) h1.push('display:none');
     rule('.head h1', h1);
-    if (p.h1Size) r.push(`@media(max-width:700px){.head h1{font-size:${Math.max(20, Math.round(p.h1Size * .65))}px}}`);
     const cr = [];
     if (p.crumbColor) cr.push(`color:${p.crumbColor}`); if (p.crumbSize) cr.push(`font-size:${p.crumbSize}px`); if (p.crumbHide) cr.push('display:none');
     rule('.crumb', cr);
@@ -48,38 +49,126 @@
     const pp = [];
     if (p.paperRadius) pp.push(`border-radius:${p.paperRadius}px!important`);
     if (p.paperShadow) pp.push(`box-shadow:0 ${Math.round(p.paperShadow * .2)}px ${p.paperShadow}px rgba(0,0,0,.35)!important`);
-    rule('.paper', pp);
-    if (p.paperCorners === false) rule('.paper::before,.paper::after', ['display:none!important']);
+    rule(PAPER, pp);
+    if (p.paperCorners === false) rule(`${PAPER}::before,${PAPER}::after`, ['display:none!important']);
     if (p.btnRadius) rule('.btn', [`border-radius:${p.btnRadius}px!important`]);
-    const banner = [], trigger = [], accent = p.bannerBorder || 'var(--pt,#7aa5ff)';
-    const presets = {
-      minimal: ['background:var(--bg,#fff)', 'border:1px solid var(--line)', 'box-shadow:none', 'background-image:none', 'border-radius:0'],
-      glass: ['background:color-mix(in srgb,var(--bg,#101d35) 70%,transparent)', 'backdrop-filter:blur(18px)', 'border:1px solid ' + accent, 'border-radius:20px', 'background-image:none'],
-      card: ['background:var(--pbg,#fff)', 'color:var(--pnk,#111)', 'border:0', 'border-radius:24px', 'box-shadow:0 16px 50px #0003', 'background-image:none'],
-      neon: ['background:var(--bg,#05060f)', 'border:1px solid ' + accent, 'border-radius:12px', 'box-shadow:0 0 20px ' + accent, 'background-image:none'],
-      retro: ['background:var(--bg,#101d35)', 'border:3px solid ' + accent, 'border-radius:0', 'box-shadow:6px 6px 0 ' + accent, 'background-image:none'],
+    // 본문 글자: PC 값은 모든 화면에, 모바일 값(740px 이하)은 그 위에 덮어써요. 비워 두면 테마 기본(16px · 1.85).
+    const BODY = '.ql-snow .ql-editor.rich,.guest-message,.tp-syn';
+    const bodyDecl = [];
+    if (p.bodySize > 0) bodyDecl.push(`font-size:${Math.max(10, p.bodySize)}px!important`);
+    if (p.bodyLh > 100) bodyDecl.push(`line-height:${p.bodyLh / 100}!important`);
+    rule(BODY, bodyDecl);
+    // 여백: -1은 “기본”. PC(741px 이상)와 모바일(740px 이하)을 따로 정해서, 한쪽만 바꿔도 다른 쪽 기본 여백은 그대로예요.
+    const px = v => typeof v === 'number' && v >= 0 ? v : null;
+    const padDecl = (y, x) => [
+      ...(px(y) !== null ? [`padding-top:${y}px!important`, `padding-bottom:${y}px!important`] : []),
+      ...(px(x) !== null ? [`padding-left:${x}px!important`, `padding-right:${x}px!important`] : []),
+    ].join(';');
+    const media = (q, sel, decl) => { if (decl) r.push(`@media(${q}){${sel}{${decl}}}`); };
+    media('min-width:741px', CARD, padDecl(p.paperPadY, p.paperPadX));
+    const mPx = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+    if (mPx(p.paperMarginX) !== null) media('min-width:741px', CARD, `margin-left:${p.paperMarginX}px!important;margin-right:${p.paperMarginX}px!important`);
+    if (px(p.wrapPadX) !== null) media('min-width:741px', 'body:not(.intro-embedded) .wrap:not(.home-grid)', `padding-left:${p.wrapPadX}px!important;padding-right:${p.wrapPadX}px!important`);
+    if (px(p.wrapMarginX) !== null) media('min-width:741px', 'html:not(.dashboard) body:not(.intro-embedded) main.wrap:not(.home-grid)', `width:calc(100% - ${p.wrapMarginX * 2}px)!important;margin-left:auto!important;margin-right:auto!important`);
+    // 모바일(폭 740px 이하) 전용 덮어쓰기 (page.m + 하위 호환 *M 키)
+    const mr = [], mRule = (sel, decl) => { if (decl.length) mr.push(`${sel}{${decl.join(';')}}`); };
+    const mH1Size = m.h1Size > 0 ? m.h1Size : (p.h1SizeM > 0 ? p.h1SizeM : 0);
+    const mh1 = [];
+    if (m.h1Font) { loadFont(m.h1Font); mh1.push(`font-family:'${m.h1Font}','Pretendard Variable',sans-serif`); }
+    if (mH1Size > 0 || p.h1Size) mh1.push(`font-size:${mH1Size > 0 ? mH1Size : Math.max(20, Math.round(p.h1Size * .65))}px`);
+    if (m.h1Weight) mh1.push(`font-weight:${m.h1Weight}`);
+    if (m.h1Color) mh1.push(`color:${m.h1Color}`, '-webkit-text-fill-color:currentColor', 'background:none');
+    if ('h1Spacing' in m) mh1.push(`letter-spacing:${(m.h1Spacing || 0) / 100}em`);
+    if (m.h1Align) mh1.push(`text-align:${m.h1Align}`, 'flex:1');
+    if ('h1Hide' in m) mh1.push(`display:${m.h1Hide ? 'none' : 'block'}`);
+    mRule('.head h1', mh1);
+    const mcr = [];
+    if (m.crumbColor) mcr.push(`color:${m.crumbColor}`);
+    if (m.crumbSize) mcr.push(`font-size:${m.crumbSize}px`);
+    if ('crumbHide' in m) mcr.push(`display:${m.crumbHide ? 'none' : 'block'}`);
+    mRule('.crumb', mcr);
+    if (m.lineHide === true) mRule('.head', ['border-bottom:0']);
+    else if (m.lineHide === false || m.lineColor || m.lineWidth) mRule('.head', [`border-bottom:${m.lineWidth || p.lineWidth || 1}px solid ${m.lineColor || p.lineColor || 'var(--line)'}`]);
+    if (m.wrapWidth > 0) { mRule(':root', [`--wrap-w:${m.wrapWidth}px`]); mRule('.wrap:not(.home-grid)', [`max-width:${m.wrapWidth}px!important`]); }
+    const mpp = [];
+    if ('paperRadius' in m) mpp.push(`border-radius:${m.paperRadius || 0}px!important`);
+    if ('paperShadow' in m) mpp.push(`box-shadow:${m.paperShadow ? `0 ${Math.round(m.paperShadow * .2)}px ${m.paperShadow}px rgba(0,0,0,.35)` : 'none'}!important`);
+    mRule(PAPER, mpp);
+    if ('paperCorners' in m) mRule(`${PAPER}::before,${PAPER}::after`, [`display:${m.paperCorners === false ? 'none' : 'block'}!important`]);
+    if ('btnRadius' in m) mRule('.btn', [`border-radius:${m.btnRadius || 0}px!important`]);
+    const mBodySize = m.bodySize > 0 ? m.bodySize : (p.bodySizeM > 0 ? p.bodySizeM : 0);
+    const mBody = [];
+    if (mBodySize > 0) mBody.push(`font-size:${Math.max(10, mBodySize)}px!important`);
+    if (m.bodyLh > 100) mBody.push(`line-height:${m.bodyLh / 100}!important`);
+    mRule(BODY, mBody);
+    const mPaperPadD = padDecl('paperPadY' in m ? m.paperPadY : p.paperPadYM, 'paperPadX' in m ? m.paperPadX : p.paperPadXM);
+    if (mPaperPadD) mr.push(`${CARD}{${mPaperPadD}}`);
+    const mPaperMarginX = 'paperMarginX' in m ? m.paperMarginX : p.paperMarginXM;
+    if (mPx(mPaperMarginX) !== null) mr.push(`${CARD}{margin-left:${mPaperMarginX}px!important;margin-right:${mPaperMarginX}px!important}`);
+    const mWrapPadX = px('wrapPadX' in m ? m.wrapPadX : p.wrapPadXM);
+    if (mWrapPadX !== null) mr.push(`body:not(.intro-embedded) .wrap:not(.home-grid){padding-left:${mWrapPadX}px!important;padding-right:calc(${mWrapPadX}px + var(--ruler-space,0px))!important}`);
+    const mWrapMarginX = px('wrapMarginX' in m ? m.wrapMarginX : p.wrapMarginXM);
+    if (mWrapMarginX !== null) mr.push(`body:not(.intro-embedded) main.wrap:not(.home-grid){width:calc(100% - ${mWrapMarginX * 2}px)!important;margin-left:auto!important;margin-right:auto!important}`);
+    if (mr.length) r.push(`@media(max-width:740px){${mr.join(' ')}}`);
+
+    const bannerCss = src => {
+      const out = [], bRule = (sel, decl) => { if (decl.length) out.push(`${sel}{${decl.join(';')}}`); };
+      const banner = [], trigger = [], accent = src.bannerBorder || 'var(--pt,#7aa5ff)';
+      const presets = {
+        minimal: ['background:var(--bg,#fff)', 'border:1px solid var(--line)', 'box-shadow:none', 'background-image:none', 'border-radius:0'],
+        glass: ['background:color-mix(in srgb,var(--bg,#101d35) 70%,transparent)', 'backdrop-filter:blur(18px)', 'border:1px solid ' + accent, 'border-radius:20px', 'background-image:none'],
+        card: ['background:var(--pbg,#fff)', 'color:var(--pnk,#111)', 'border:0', 'border-radius:24px', 'box-shadow:0 16px 50px #0003', 'background-image:none'],
+        neon: ['background:var(--bg,#05060f)', 'border:1px solid ' + accent, 'border-radius:12px', 'box-shadow:0 0 20px ' + accent, 'background-image:none'],
+        retro: ['background:var(--bg,#101d35)', 'border:3px solid ' + accent, 'border-radius:0', 'box-shadow:6px 6px 0 ' + accent, 'background-image:none'],
+      };
+      if (presets[src.bannerStyle]) { banner.push(...presets[src.bannerStyle]); trigger.push(...presets[src.bannerStyle]); }
+      if (src.bannerWidth) banner.push(`width:min(${src.bannerWidth}px,calc(100vw - 32px))`, 'max-width:calc(100vw - 32px)');
+      if (src.bannerBg) { banner.push('background:' + src.bannerBg); trigger.push('background:' + src.bannerBg); }
+      if (src.bannerInk) { banner.push('color:' + src.bannerInk, '--ink:' + src.bannerInk, '--home-muted:' + src.bannerInk); trigger.push('color:' + src.bannerInk); }
+      if (src.bannerBorder) { banner.push('border-color:' + src.bannerBorder); trigger.push('border-color:' + src.bannerBorder); }
+      const nOpt = (v, min = 0) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= min ? Number(v) : null);
+      if (src.bannerItemLook === 'image') banner.push('--bp-item-pad:0px', '--bp-item-bw:0px', '--bp-item-bg:transparent');
+      else if (src.bannerItemLook === 'box') banner.push('--bp-item-pad:8px', '--bp-item-bw:1px');
+      const biPad = nOpt(src.bannerItemPad, 0), biBw = nOpt(src.bannerItemBw, 0);
+      if (biPad !== null) banner.push('--bp-item-pad:' + biPad + 'px');
+      if (biBw !== null) banner.push('--bp-item-bw:' + biBw + 'px');
+      if (src.bannerItemBc) banner.push('--bp-item-bc:' + src.bannerItemBc);
+      if (src.bannerItemBg) banner.push('--bp-item-bg:' + src.bannerItemBg);
+      if (src.bannerRadius) banner.push('--bp-rad:' + src.bannerRadius + 'px', '--bp-item-rad:' + src.bannerRadius + 'px');
+      if (src.bannerRatio) banner.push('--bp-ratio:' + src.bannerRatio);
+      if (src.bannerFit === 'cover' || src.bannerFit === 'fill') {
+        banner.push('--bp-fit:' + src.bannerFit, '--bp-img-w:100%', '--bp-img-h:' + (src.bannerImageHeight ? src.bannerImageHeight + 'px' : 'auto'));
+      } else if (src.bannerImageHeight) {
+        banner.push('--bp-fit:contain', `--bp-scale-h:${src.bannerImageHeight}px`, '--bp-img-h:auto', `--bp-img-maxh:${src.bannerImageHeight}px`);
+      } else if (src.bannerRatio && src.bannerRatio !== 'auto') {
+        banner.push('--bp-img-w:100%');
+      }
+      bRule('#banner-panel', banner);
+      // 스튜디오 요소(.ly-banner)도 같은 프리셋·색을 입어요. 기본 BANNER 버튼만 고정 여백·글자 크기를 더해요.
+      bRule('.ly-banner', trigger);
+      bRule('#banner-open.banner-trigger', presets[src.bannerStyle] ? [...trigger, 'padding:10px 16px', 'font-size:18px'] : trigger);
+      if (src.bannerStyle === 'card' && !src.bannerInk) bRule('#banner-panel', ['--ink:var(--pnk,#111)', '--home-muted:var(--pnk,#111)']);
+      // 옛 저장본의 1열은 당시 기본값이므로 자동 배치를 쓰고, 새로 지정한 1열만 유지해요.
+      const columns = src.bannerColumns > 1 || src.bannerColumnsFixed ? src.bannerColumns : 0;
+      if (columns) bRule('#banner-panel .banner-list', [`grid-template-columns:repeat(${columns},minmax(0,1fr))`]);
+      if (src.bannerGap !== undefined) bRule('#banner-panel .banner-list', [`gap:${src.bannerGap}px`]);
+      if (src.bannerName === 'hide') bRule('#banner-panel .banner-name', ['display:none']);
+      else if (src.bannerName === 'hover') {
+        bRule('#banner-panel .banner-name', ['position:absolute', 'inset:auto 0 0', 'padding:16px 8px 6px', 'background:linear-gradient(transparent,rgba(0,0,0,.84))', 'color:#fff', 'opacity:0', 'transform:translateY(6px)', 'transition:opacity .2s,transform .2s', 'pointer-events:none']);
+        bRule('#banner-panel .banner-entry a:is(:hover,:focus-visible) .banner-name', ['opacity:1', 'transform:none']);
+        out.push('@media(hover:none){#banner-panel .banner-name{opacity:1;transform:none}}');
+      }
+      if (columns >= 3) out.push('@media(max-width:480px){#banner-panel .banner-list{grid-template-columns:repeat(2,minmax(0,1fr))}}');
+      return out.join(' ');
     };
-    if (presets[p.bannerStyle]) { banner.push(...presets[p.bannerStyle]); trigger.push(...presets[p.bannerStyle]); }
-    if (p.bannerWidth) banner.push(`width:min(${p.bannerWidth}px,calc(100vw - 32px))`, 'max-width:calc(100vw - 32px)');
-    if (p.bannerBg) { banner.push('background:' + p.bannerBg); trigger.push('background:' + p.bannerBg); }
-    if (p.bannerInk) { banner.push('color:' + p.bannerInk, '--ink:' + p.bannerInk, '--home-muted:' + p.bannerInk); trigger.push('color:' + p.bannerInk); }
-    if (p.bannerBorder) { banner.push('border-color:' + p.bannerBorder); trigger.push('border-color:' + p.bannerBorder); }
-    rule('#banner-panel', banner);
-    // 스튜디오 요소(.ly-banner)도 같은 프리셋·색을 입어요. 기본 BANNER 버튼만 고정 여백·글자 크기를 더해요.
-    rule('.ly-banner', trigger);
-    rule('#banner-open.banner-trigger', presets[p.bannerStyle] ? [...trigger, 'padding:10px 16px', 'font-size:18px'] : trigger);
-    if (p.bannerStyle === 'card' && !p.bannerInk) rule('#banner-panel', ['--ink:var(--pnk,#111)', '--home-muted:var(--pnk,#111)']);
-    // 옛 저장본의 1열은 당시 기본값이므로 자동 배치를 쓰고, 새로 지정한 1열만 유지해요.
-    const columns = p.bannerColumns > 1 || p.bannerColumnsFixed ? p.bannerColumns : 0;
-    if (columns) rule('#banner-panel .banner-list', [`grid-template-columns:repeat(${columns},minmax(0,1fr))`]);
-    if (p.bannerGap !== undefined) rule('#banner-panel .banner-list', [`gap:${p.bannerGap}px`]);
-    const images = [];
-    if (p.bannerRadius) images.push(`border-radius:${p.bannerRadius}px`);
-    if (p.bannerImageHeight) images.push(`height:${p.bannerImageHeight}px`, `object-fit:${p.bannerFit || 'contain'}`);
-    rule('#banner-panel .banner-entry img,#banner-panel .own-banner img', images);
-    if (columns === 3) r.push('@media(max-width:480px){#banner-panel .banner-list{grid-template-columns:repeat(2,minmax(0,1fr))}}');
+    const topBannerCss = bannerCss(p);
+    if (topBannerCss) r.push(topBannerCss);
+    if (Object.keys(m).some(k => k.startsWith('banner'))) {
+      const mBannerCss = bannerCss({ ...p, ...m });
+      if (mBannerCss) r.push(`@media(max-width:740px){${mBannerCss}}`);
+    }
     if (bannerOnly) return r.join(' ');
-    if (dashboardDefaults && !p.scrollStyle) return r.join(' ') + (p.css ? ' ' + p.css : '');
+    if (dashboardDefaults && !p.scrollStyle) return r.join(' ') + (p.css ? ' ' + p.css : '') + (m.css ? ` @media(max-width:740px){${m.css}}` : '');
     rule(':root', [`--ruler-space:${p.scrollStyle === 'grid' ? 34 : 0}px`]);
     if (p.scrollStyle === 'grid') {
       rule('#ruler', ['display:block', ...(p.scrollTrack ? ['background-color:' + p.scrollTrack] : [])]);
@@ -99,7 +188,7 @@
       rule('::-webkit-scrollbar-track', ['background:' + track]);
       rule('::-webkit-scrollbar-thumb', ['background:' + (p.scrollStyle === 'stripe' ? `repeating-linear-gradient(45deg,${thumb} 0 4px,${track} 4px 8px)` : thumb), `border-radius:${p.scrollStyle === 'square' ? 0 : 20}px`, ...(p.scrollStyle === 'neon' ? [`box-shadow:inset 0 0 5px ${thumb}`] : [])]);
     }
-    return r.join(' ') + (p.css ? ' ' + p.css : '');
+    return r.join(' ') + (p.css ? ' ' + p.css : '') + (m.css ? ` @media(max-width:740px){${m.css}}` : '');
   }
   const root = () => window.WakkuRoot || new URL('../', location.href);
   function rulerPreset(p) {
@@ -221,15 +310,32 @@
     }
     const bannerLayer = t.layers?.find(L => L.kind === 'banner' && !L.hidden);
     css += menuCss(c) + pageCss({ ...(t.page || {}), ...(bannerLayer?.banner || {}) }, false, !!t.dashboard);
+    const bgImgCss = (src, fit, px, py, zoom, bw, bh, ox = 0, oy = 0) => {
+      const sz = fit === 'repeat' ? 'auto' : fit === 'size' ? `${bw || 100}% ${bh ? bh + '%' : 'auto'}` : fit || 'cover';
+      const rep = fit === 'repeat' ? 'repeat' : 'no-repeat';
+      const tr = ox || oy ? `translate(${ox}%,${oy}%) ` : '';
+      return `background:url("${new URL(src, root())}") ${px}% ${py}%/${sz} ${rep};transform:${tr}scale(${(zoom || 100) / 100});transform-origin:${px}% ${py}%`;
+    };
+    const hasBgImg = !!(b.image || (b.mCustom && b.mImage));
+    if (hasBgImg) {
+      css += `.wakku-bg-img{${b.image ? bgImgCss(b.image, b.fit || 'cover', b.px ?? 50, b.py ?? 50, b.zoom || 100, b.bw || 100, b.bh || 0, b.ox || 0, b.oy || 0) : 'background:none'}}`;
+      if (b.mCustom && (b.mImage || b.image)) {
+        css += `@media(max-width:740px){.wakku-bg-img{${bgImgCss(b.mImage || b.image, b.mFit || b.fit || 'cover', b.mPx ?? (b.px ?? 50), b.mPy ?? (b.py ?? 50), b.mZoom ?? (b.zoom || 100), b.mBw ?? (b.bw || 100), b.mBh ?? (b.bh || 0), b.mOx ?? (b.ox || 0), b.mOy ?? (b.oy || 0))}}}`;
+      }
+    }
+    if ((b.mCanvasH || 0) > 100) {
+      css += `@media(max-width:740px){:root{--mobile-canvas-h:${b.mCanvasH}dvh}body.ct{min-height:${b.mCanvasH}dvh}body.ct:not(.ct-modular):not(.ct-dashboard) .ct-stage{height:${b.mCanvasH}dvh;min-height:${b.mCanvasH}dvh}.ct-modular .ct-stage{min-height:${b.mCanvasH}dvh}.ct-dashboard .ct-stage{aspect-ratio:auto;min-height:${b.mCanvasH}dvh;height:${b.mCanvasH}dvh}}`;
+    }
     rulerPreset(t.page);
     styleEl.textContent = css;
     // 배경은 본문 뒤(z-index:-1)에 고정된 판 하나로 그려요. 루트 배경색은 그 아래 깔려요.
     // 이미지는 따로 깔고(px·py = 보일 위치 %, zoom = 확대), 어둡게는 그 위에 덮어요. 확대는 이미지 위치 기준점을 고정한 채 키워요.
     bgEl = Object.assign(document.createElement('div'), { ariaHidden: 'true' });
     bgEl.style.cssText = `position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background-color:${b.color || '#f2f1ed'};background-image:${b.grad ? `linear-gradient(${b.angle ?? 180}deg,${b.color || '#05060f'},${b.grad})` : 'none'}`;
-    if (b.image) {
-      const px = b.px ?? 50, py = b.py ?? 50, img = document.createElement('div');
-      img.style.cssText = `position:absolute;inset:0;background:url("${new URL(b.image, root())}") ${px}% ${py}%/${b.fit === 'repeat' ? 'auto' : b.fit === 'size' ? `${b.bw || 100}% ${b.bh ? b.bh + '%' : 'auto'}` : b.fit} ${b.fit === 'repeat' ? 'repeat' : 'no-repeat'};transform:scale(${(b.zoom || 100) / 100});transform-origin:${px}% ${py}%`;
+    if (hasBgImg) {
+      const img = document.createElement('div');
+      img.className = 'wakku-bg-img';
+      img.style.cssText = 'position:absolute;inset:0';
       bgEl.append(img);
     }
     if (b.dim) { const dim = document.createElement('div'); dim.style.cssText = `position:absolute;inset:0;background:rgba(0,0,0,${b.dim / 100})`; bgEl.append(dim); }
@@ -387,18 +493,18 @@
   function stop() { cancelAnimationFrame(raf); raf = 0; cvF?.remove(); cvB?.remove(); cvF = cvB = ctxF = ctxB = ctx = null; parts = []; }
   function fx(list) {
     stop();
-    const home = !!document.querySelector('.poster, .dash-home, .frame-home');
+    const home = !!document.querySelector('.poster, .dash-home, .frame-home, body.ct, #ct-stage');
     layers = (list || []).filter(c => c.count && BASE[c.type] && (c.pages !== 'home' || home));
     if (!layers.length || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     const dpr = Math.min(2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
-    // 앞: 화면 맨 위(z 4). 뒤: 배경 위·내용 아래(z -1, 배경판보다 나중에 붙어서 그 위에 그려져요).
+    // 앞: 화면(무대 z 5 · 카드 z 6) 위(z 9), 메뉴(z 10~21) 아래. 뒤: 배경 위·내용 아래(z -1, 배경판보다 나중에 붙어서 그 위에 그려져요).
     const canvas = z => {
       const c = Object.assign(document.createElement('canvas'), { ariaHidden: 'true', width: W * dpr, height: H * dpr });
       c.style.cssText = `position:fixed;inset:0;width:100%;height:100%;z-index:${z};pointer-events:none`;
       document.body.append(c); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, x];
     };
-    if (layers.some(c => !c.back)) [cvF, ctxF] = canvas(4);
+    if (layers.some(c => !c.back)) [cvF, ctxF] = canvas(9);
     if (layers.some(c => c.back)) [cvB, ctxB] = canvas(-1);
     ctx = ctxF || ctxB;
     const area = Math.max(.4, Math.min(2, W * H / 9.2e5));

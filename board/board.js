@@ -105,14 +105,22 @@ async function showList(page) {
 
 // one sandboxed iframe, re-renderable. auto=true -> grows to its content (post view); false -> fills its pane (editor preview)
 // excerpt = 파일 이름(문자열)을 주면 드래그 → "발췌" 버튼 → PNG 저장이 켜져요(TRPG 세션 로그만 사용)
-function liveFrame(auto, excerpt) {
+function liveFrame(auto, excerpt, opts = {}) {
   let cur = '';
+  const fullHeight = !!(auto && opts.fullHeight);
   const f = h('iframe', { class: 'html-frame', sandbox: 'allow-scripts', title: 'HTML 글' });
+  if (fullHeight) f.setAttribute('scrolling', 'no');
   const editorCss = new URL('../assets/editor.css?v=20261120-rpg-fx', location.href).href;
   const head = '<meta charset="utf-8"><base target="_blank"><style>html{color:#10162e;font:16px/1.7 "Pretendard Variable",Pretendard,sans-serif}a{color:#1d4ed8}html,body{max-width:100%;overflow-x:hidden!important}body{overflow-wrap:anywhere}img,video,canvas,svg,iframe,table{max-width:100%}img,video{height:auto}pre{white-space:pre-wrap}</style>';
   const on = e => {
     if (e.source !== f.contentWindow || !e.data) return;
-    if (auto && e.data.nhFrame === cur) f.style.height = Math.min(Math.max(+e.data.h || 0, 120) + (f.offsetHeight - f.clientHeight), excerpt ? 60000 : 8000) + 'px';   // + 테두리(border-box라 위아래 1px씩): 안 더하면 2px 모자라 안쪽 스크롤바가 생겨요
+    if (auto && e.data.nhFrame === cur) {
+      const rawH = Math.ceil(+e.data.h || 0);
+      if (rawH > 0) {
+        const target = Math.max(rawH, 120) + (f.offsetHeight - f.clientHeight);   // + 테두리(border-box라 위아래 1px씩): 안 더하면 2px 모자라 안쪽 스크롤바가 생겨요
+        f.style.height = (fullHeight ? target : Math.min(target, excerpt ? 60000 : 8000)) + 'px';
+      }
+    }
     else if (excerpt && e.data.nhExcerptSel === cur) fl.show(e.data.rect);
     else if (excerpt && e.data.nhExcerpt === cur) NHExcerpt.capture(e.data, excerpt);
   };
@@ -123,13 +131,19 @@ function liveFrame(auto, excerpt) {
     el: f,
     set(body) {                                    // owner-authored HTML: isolated (scripts allowed, no same-origin access)
       cur = Math.random().toString(36).slice(2);
-      const tail = auto ? `<script>(function(){function send(){parent.postMessage({nhFrame:'${cur}',h:document.documentElement.scrollHeight},'*')}addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.documentElement)})()<\/script>` : '';
-      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + head + body + tail + (excerpt ? NHExcerpt.inject(cur) : '');
+      const fullStyle = fullHeight ? '<style>html,body{max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}</style>' : '';
+      const tail = auto ? `<script>(function(){var timer=0,lastH=-1;function measure(){var d=document.documentElement,b=document.body,h=Math.max(d.offsetHeight,d.scrollHeight>innerHeight?d.scrollHeight:0);if(b){var cs=getComputedStyle(b),mt=Math.max(0,parseFloat(cs.marginTop)||0),mb=Math.max(0,parseFloat(cs.marginBottom)||0);h=Math.max(h,b.scrollHeight+mt+mb,b.offsetHeight+mt+mb,b.getBoundingClientRect().height+mt+mb)}h=Math.ceil(h);if(h>0&&h!==lastH){lastH=h;parent.postMessage({nhFrame:'${cur}',h:h},'*')}}function ping(){clearTimeout(timer);timer=setTimeout(measure,16)}addEventListener('DOMContentLoaded',measure);addEventListener('load',measure);addEventListener('load',ping,true);document.fonts&&document.fonts.ready&&document.fonts.ready.then(measure);if(window.ResizeObserver){var ro=new ResizeObserver(measure);ro.observe(document.documentElement);if(document.body)ro.observe(document.body)}if(window.MutationObserver&&document.body){new MutationObserver(ping).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','open','hidden']})}measure()})()<\/script>` : '';
+      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + head + body + fullStyle + tail + (excerpt ? NHExcerpt.inject(cur) : '');
     }
   };
 }
 let EXCERPT_ON = false;
-const htmlFrame = (body, excerpt) => { const lf = liveFrame(true, EXCERPT_ON && excerpt); lf.set(body); return lf.el; };
+const htmlFrame = (body, excerpt, opts = {}) => {
+  const fullHeight = opts.fullHeight ?? document.body.dataset.skin === 'trpg';
+  const lf = liveFrame(true, EXCERPT_ON && excerpt, { ...opts, fullHeight });
+  lf.set(body);
+  return lf.el;
+};
 
 async function pdfViewer(url) {
   const info = h('span', { class: 'pgi' }, '…'), cvs = h('canvas');

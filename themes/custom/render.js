@@ -25,7 +25,7 @@
   const view = () => mobile() ? 'm' : 'd';
   const posOf = L => mobile() && L.mobileIndependent && L.m ? L.m : L.d;
   const eff = L => mobile() && L && L.mo && typeof L.mo === 'object' ? { ...L, ...L.mo } : L;
-  const scale = () => modular() ? 1 : dashboard() ? stage.clientWidth / (mobile() ? 390 : 1130) : innerWidth / (mobile() ? 390 : 1280);
+  const scale = () => modular() ? 1 : dashboard() ? stage.clientWidth / (mobile() ? 390 : 1130) : innerWidth / (mobile() ? 375 : 1280);
   const TOKEN_CSS = {
     'token:pt': 'var(--pt,#111111)',
     'token:pt2': 'var(--pt2,#555555)',
@@ -57,7 +57,7 @@
     return L.text || '';
   }
   const imageReferenceWidth = () => {
-    if (mobile()) return 390;
+    if (mobile()) return 375;
     if (dashboard()) return 1130;
     if (data?.frame === 'w') return 1120;
     if (data?.frame === 'n') return 1240;
@@ -234,20 +234,54 @@
     box.replaceChildren(ul);
   }
   async function fillInlineBanners(box, L) {
-    const rows = ((await loadHomeData()).banners || []).slice(0, L.bannerCount || 4);
+    const home = await loadHomeData();
+    const norm = u => (u || '').trim().replace(/\/+$/, '');
+    const ownRaw = L.bannerOwn && home.own_banner && (home.own_banner.image_url || home.own_banner.name)
+      ? { ...home.own_banner, _own: true } : null;
+    const base = (home.banners || []).filter(r => !(ownRaw && ownRaw.image_url && norm(r.image_url) === norm(ownRaw.image_url) && norm(r.site_url) === norm(ownRaw.site_url)));
+    const rows = (ownRaw ? [ownRaw, ...base] : base).slice(0, L.bannerCount || 4);
+    box.replaceChildren();
     if (!rows.length) {
       box.append(Object.assign(mk('span'), { textContent: '아직 연결된 배너가 없어요.' }));
       return;
     }
     box.dataset.bannerLines = String(L.bannerLines || 1);
+    if (L.bannerLook) box.dataset.bannerLook = L.bannerLook;
+    else delete box.dataset.bannerLook;
+    const fillBox = L.bannerFit === 'cover' || L.bannerFit === 'fill' || (!!L.bannerRatio && L.bannerRatio !== 'auto');
+    if (fillBox) box.dataset.biFill = '1';
+    else delete box.dataset.biFill;
     box.style.setProperty('--inline-banner-columns', Math.ceil(rows.length / (L.bannerLines || 1)));
+    const nOpt = (v, min = 0) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) >= min ? Number(v) : null);
+    const gap = nOpt(L.bannerGap, 0), h = nOpt(L.bannerH, 1), pad = nOpt(L.bannerPad, 0), bw = nOpt(L.bannerBw, 0), rad = nOpt(L.bannerRad, 1);
+    const imgFill = L.bannerFit === 'cover' || L.bannerFit === 'fill';
+    const imgScaleH = !imgFill && h !== null && (L.bannerLines || 1) === 1 && (!L.bannerRatio || L.bannerRatio === 'auto');
+    const biVars = {
+      '--bi-gap': gap !== null ? gap + 'px' : '',
+      '--bi-h': h !== null ? h + 'px' : '',
+      '--bi-ratio': L.bannerRatio || '',
+      '--bi-fit': L.bannerFit || '',
+      '--bi-img-w': imgFill ? '100%' : '',
+      '--bi-img-h': imgFill || imgScaleH ? '100%' : '',
+      '--bi-align': fillBox ? 'stretch' : '',
+      '--bi-pad': pad !== null ? pad + 'px' : '',
+      '--bi-bw': bw !== null ? bw + 'px' : '',
+      '--bi-bc': resolveColor(L.bannerBc || ''),
+      '--bi-rad': rad !== null ? rad + 'px' : '',
+      '--bi-bg': resolveColor(L.bannerBg || ''),
+    };
+    for (const [k, val] of Object.entries(biVars)) val ? box.style.setProperty(k, val) : box.style.removeProperty(k);
     for (const row of rows) {
-      const link = mk('a');
-      link.href = row.site_url;
-      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.title = row.name;
+      const link = mk('a', row._own ? 'ly-banner-own' : '');
+      if (row._own) link.dataset.ownBanner = '1';
+      if (row.site_url) {
+        link.href = row.site_url;
+        link.target = '_blank'; link.rel = 'noopener noreferrer';
+      }
+      link.title = row._own ? `${row.name || '내 배너'} (내 배너)` : (row.name || 'BANNER');
       const image = mk('img');
-      image.alt = row.name; image.referrerPolicy = 'no-referrer';
-      const fallback = () => link.replaceChildren(Object.assign(mk('span'), { textContent: row.name }));
+      image.alt = row.name || '내 배너'; image.referrerPolicy = 'no-referrer';
+      const fallback = () => link.replaceChildren(Object.assign(mk('span'), { textContent: row.name || '내 배너' }));
       image.onerror = fallback;
       if (row.image_url) { link.append(image); image.src = row.image_url; }
       else fallback();
@@ -380,12 +414,21 @@
     }
     if (hMode === 'ratio') s.aspectRatio = `100 / ${posOf(L).ar || L.ar || 60}`;
     if (L.gs) g.classList.add('gs-' + L.gs);
+    const gap = L.gap ?? 12;
+    const cssGap = Math.max(0, gap) + 'px';
+    if (gap < 0) {
+      g.classList.add('ly-neg-gap');
+      s.setProperty('--ly-neg-gap', gap + 'px');
+    } else {
+      g.classList.remove('ly-neg-gap');
+      s.removeProperty('--ly-neg-gap');
+    }
     if (layout === 'row') {
-      Object.assign(s, { display: 'flex', flexDirection: 'row', gap: (L.gap ?? 12) + 'px', alignItems: L.gAlign || 'stretch', justifyContent: JUSTIFY_MAP[L.gJustify || 'start'], flexWrap: L.gWrap ? 'wrap' : 'nowrap' });
+      Object.assign(s, { display: 'flex', flexDirection: 'row', gap: cssGap, alignItems: L.gAlign || 'stretch', justifyContent: JUSTIFY_MAP[L.gJustify || 'start'], flexWrap: L.gWrap ? 'wrap' : 'nowrap' });
     } else if (layout === 'col') {
-      Object.assign(s, { display: 'flex', flexDirection: 'column', gap: (L.gap ?? 12) + 'px', alignItems: L.gAlign || 'stretch', justifyContent: JUSTIFY_MAP[L.gJustify || 'start'] });
+      Object.assign(s, { display: 'flex', flexDirection: 'column', gap: cssGap, alignItems: L.gAlign || 'stretch', justifyContent: JUSTIFY_MAP[L.gJustify || 'start'] });
     } else if (layout === 'grid') {
-      Object.assign(s, { display: 'grid', gridTemplateColumns: L.colTemplate || `repeat(${L.cols || 2}, minmax(0, 1fr))`, gap: (L.gap ?? 12) + 'px', alignItems: L.gAlign || 'stretch' });
+      Object.assign(s, { display: 'grid', gridTemplateColumns: L.colTemplate || `repeat(${L.cols || 2}, minmax(0, 1fr))`, gap: cssGap, alignItems: L.gAlign || 'stretch', alignContent: 'start' });
     }
     const paint = [];
     const img = L.gimg ? `url("${new URL(L.gimg, root)}") center/${L.gfit === 'contain' ? 'contain' : 'cover'} no-repeat` : '';
@@ -428,11 +471,24 @@
       }
       else if (L.kind === 'button') {
         inner.textContent = L.text || '버튼';
-        if (L.openMode === 'popup') inner.addEventListener('click', e => {
-          if (opts.edit) return;
-          e.preventDefault(); e.stopPropagation();
-          window.WakkuIntroOpen?.(L.link);
-        });
+        if (L.openMode === 'popup') {
+          if (!opts.edit) {
+            inner.setAttribute('role', 'button');
+            inner.tabIndex = 0;
+            inner.addEventListener('keydown', e => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault(); e.stopPropagation();
+              ensureIntroPopup();
+              window.WakkuIntroOpen?.(L.link);
+            });
+          }
+          inner.addEventListener('click', e => {
+            if (opts.edit) return;
+            e.preventDefault(); e.stopPropagation();
+            ensureIntroPopup();
+            window.WakkuIntroOpen?.(L.link);
+          });
+        }
       }
       else if (L.kind === 'banner') {
         const button = mk('button', 'ly-banner'); button.type = 'button'; button.textContent = L.text || 'BANNER ↑';
@@ -550,9 +606,10 @@
     } else if (anchor === 'center') {
       left = '50%'; top = '50%'; baseTransform = 'translate(-50%,-50%)';
     } else if (o.hasAttribute('data-viewport-image')) {
-      const referenceViewport = mobile() ? 390 : 1280;
-      const referenceHeight = mobile() ? 760 : 720;
-      const referenceSceneHeight = dashboard() ? (mobile() ? 1050 : 1130 * 9 / 16) : referenceHeight;
+      const referenceViewport = mobile() ? 375 : 1280;
+      const referenceHeight = mobile() ? 667 : 720;
+      const mCanvasScale = mobile() && !dashboard() && (data?.bg?.mCanvasH || 0) > 100 ? data.bg.mCanvasH / 100 : 1;
+      const referenceSceneHeight = dashboard() ? (mobile() ? 1050 : 1130 * 9 / 16) : referenceHeight * mCanvasScale;
       const stageRect = stage.getBoundingClientRect();
       const stageLeft = stageRect.left + stage.clientLeft, stageTop = stageRect.top + scrollY + stage.clientTop;
       const extra = mobile() ? 0 : Math.max(0, referenceViewport - innerWidth);
@@ -807,6 +864,14 @@
     }
   });
 
+  function ensureIntroPopup() {
+    if (overlay || window.WakkuIntroOpen || !window.WakkuBindIntroPopup) return;
+    if (document.getElementById('intro-panel')) {
+      window.WakkuBindIntroPopup(root, document.createElement('a'), () => ({ openMode: 'popup' }));
+    }
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ensureIntroPopup, { once: true });
+
   function render(d, o = {}) {
     data = d; opts = o;
     timers.splice(0).forEach(clearInterval);
@@ -818,10 +883,7 @@
     document.body.classList.toggle('ct-nonav', d.nav === false);
     document.body.classList.toggle('ct-banner-element', !!d.bannerElement || d.layers.some(L => L.kind === 'banner'));
     if (!overlay && d.bannerElement && !d.layers.some(L => L.kind === 'banner' && !L.hidden)) document.getElementById('banner-panel')?.close();
-    const introDialog = !overlay && document.getElementById('intro-panel');
-    if (introDialog && window.WakkuBindIntroPopup) {
-      window.WakkuBindIntroPopup(root, document.createElement('a'), () => ({ openMode: 'popup' }));
-    }
+    ensureIntroPopup();
     // 그룹은 안쪽에 자식을 재귀로 붙여요. 부모가 없거나 그룹이 아니면 맨 위(무대)에 둬요. 숨긴 그룹은 자식까지 숨겨요.
     const gids = new Set(d.layers.filter(x => x.type === 'group').map(x => x.id));
     const roots = d.layers.filter(L => !L.parent || !gids.has(L.parent));

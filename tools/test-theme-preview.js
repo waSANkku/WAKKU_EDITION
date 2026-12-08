@@ -35,7 +35,7 @@ assert.match(styles.textContent, /backdrop-filter:blur\(18px\)/);
 assert.match(styles.textContent, /repeating-linear-gradient/);
 draft.page = {bannerStyle:'card', bannerColumns:3, bannerImageHeight:80, bannerBg:'#aabbcc', scrollStyle:'round', scrollWidth:12};
 window.WakkuTheme.apply(null);
-assert.match(styles.textContent, /height:80px/);
+assert.match(styles.textContent, /--bp-img-maxh:80px/);
 assert.match(styles.textContent, /background:#aabbcc/);
 assert.match(styles.textContent, /width:12px/);
 console.log('PASS: draft navigation, subfolder home, target containment, stale theme isolation, banner/scroll CSS');

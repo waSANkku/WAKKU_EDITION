@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../../assets/style.css?v=7edb35e0">
 <link rel="stylesheet" href="poster.css?v=40b1937b">
 <link rel="stylesheet" href="../../assets/board-components.css?v=1">
+<link rel="stylesheet" href="../../assets/banner-panel.css?v=20261208-2">
 <link rel="stylesheet" href="home.css?v=daf31c15">
 <link rel="stylesheet" href="../../assets/mono.css?v=794e3125">
 <link rel="stylesheet" href="../../assets/editor.css?v=d8db3186">
@@ -38,26 +39,28 @@
   </section>
   <aside class="recent" aria-labelledby="recent-title">
     <div class="banner-dock">
-<dialog id="banner-panel" class="home-dialog paper" aria-labelledby="banner-title">
-  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn sm" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>
-  <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
-  <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
-  <div id="banner-list" class="banner-list"></div>
-  <form id="banner-form" class="hud-form" hidden>
-    <h3>배너 추가</h3>
-    <label>배너 이미지 링크<input name="image_url" type="url" placeholder="https://…/banner.png" maxlength="2048" required></label>
-    <label>홈페이지 링크<input name="site_url" type="url" placeholder="https://…" maxlength="2048" required></label>
-    <label>배너 유저 이름<input name="name" maxlength="80" required></label>
-    <button type="submit" class="btn">배너 추가</button>
-  </form>
-  <p id="banner-status" role="status"></p>
-</dialog>
       <button id="banner-open" class="intro-link banner-trigger" type="button" aria-haspopup="dialog" aria-controls="banner-panel" aria-expanded="false"><span>BANNER</span><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V8M10 30 32 8l22 22"/></svg></button>
     </div>
     <h2 id="recent-title">RECENT SIGNALS <span>최근 글</span></h2>
     <div id="recent-list"><p class="home-muted">최근 글을 불러오는 중…</p></div>
   </aside>
 </div>
+<dialog id="banner-panel" class="home-dialog banner-modal paper" aria-labelledby="banner-title">
+  <div class="dialog-head"><h2 id="banner-title">BANNER <span>파도타기</span></h2><button type="button" class="btn" data-close="banner-panel" aria-label="배너 닫기">닫기 <span aria-hidden="true">×</span></button></div>
+  <div class="banner-modal-body">
+    <section id="banner-notice" class="banner-notice" hidden aria-label="배너 공지"></section>
+    <section id="own-banner" class="own-banner" hidden aria-label="이 홈페이지 배너"></section>
+    <div id="banner-list" class="banner-list"></div>
+    <form id="banner-form" class="hud-form" hidden>
+      <h3>배너 추가</h3>
+      <label>배너 이미지 링크<input name="image_url" type="url" placeholder="https://…/banner.png" maxlength="2048" required></label>
+      <label>홈페이지 링크<input name="site_url" type="url" placeholder="https://…" maxlength="2048" required></label>
+      <label>배너 유저 이름<input name="name" maxlength="80" required></label>
+      <button type="submit" class="btn">배너 추가</button>
+    </form>
+    <p id="banner-status" role="status"></p>
+  </div>
+</dialog>
 <dialog id="intro-panel" class="home-dialog intro-panel paper" aria-labelledby="intro-dialog-title">
   <div class="dialog-head"><h2>INTRO <span>자기소개</span></h2><button type="button" class="btn sm" data-close-intro aria-label="소개 닫기">닫기 <span aria-hidden="true">×</span></button></div>
   <div class="paper"><article class="post">
@@ -84,7 +87,8 @@
 </section>
 
 <script src="../space-oddity/poster.js?v=e8678d5d"></script>
-<script src="../../assets/site.js?v=e9767091"></script>
-<script src="home.js?v=3ee458a4"></script>
+<script src="../../assets/site.js?v=20261208-5"></script>
+<script src="../../assets/banners.js?v=20261208-1"></script>
+<script src="home.js?v=20261208-1"></script>
 </body>
 </html>

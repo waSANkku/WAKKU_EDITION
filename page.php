@@ -60,7 +60,7 @@ try {
     }
 } catch (Throwable $e) { /* 원본 그대로 */ }
 // 로컬 js/css에 수정 시각을 붙여서, 파일을 고치면 브라우저가 옛 캐시(예: 위젯 종류를 모르는 옛 render.js)를 쓰지 않게 해요.
-$html = preg_replace_callback('~(<script src|<link rel="stylesheet" href)="((?!https?:|//)[^"?]+\.(?:js|css))"~', function ($m) use ($file) {
+$html = preg_replace_callback('~(<script src|<link rel="stylesheet" href)="((?!https?:|//)[^"?]+\.(?:js|css))(?:\?[^"]*)?"~', function ($m) use ($file) {
     $p = realpath(dirname($file) . '/' . $m[2]);
     if (!$p || strpos($p, __DIR__) !== 0) { return $m[0]; }
     $version = filemtime($p);

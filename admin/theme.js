@@ -51,10 +51,11 @@ function stageImage(file, host = '') {
   const src = URL.createObjectURL(file);
   pendingImages.set(src, { file, host, uploaded: '' }); return src;
 }
-const allImageSrcs = d => [...new Set([d?.bg?.image, ...(d?.layers || []).flatMap(L => [L.type === 'image' ? L.src : '', L.gimg])].filter(Boolean))];
+const allImageSrcs = d => [...new Set([d?.bg?.image, d?.bg?.mImage, ...(d?.layers || []).flatMap(L => [L.type === 'image' ? L.src : '', L.gimg])].filter(Boolean))];
 function replaceImageSrcs(d, map) {
   if (!d) return;
   if (d.bg && map[d.bg.image]) d.bg.image = map[d.bg.image];
+  if (d.bg && map[d.bg.mImage]) d.bg.mImage = map[d.bg.mImage];
   for (const L of d.layers || []) { if (map[L.src]) L.src = map[L.src]; if (map[L.gimg]) L.gimg = map[L.gimg]; }
 }
 async function prepareSavedImages(data) {
@@ -88,7 +89,7 @@ const menuLayer = o => textLayer('', { type: 'widget', kind: 'menu', name: '사�
 const buttonLayer = o => textLayer('버튼', { type: 'widget', kind: 'button', name: '버튼', size: 18, weight: 700, align: 'center', look: '',
   d: { x: 40, y: 80, w: 20, r: 0 }, m: { x: 25, y: 80, w: 50, r: 0 }, ...o });
 const bannerLayer = o => textLayer('BANNER ↑', { type: 'widget', kind: 'banner', name: '배너 전체 보기', size: 18, align: 'center', d: { x: 78, y: 88, w: 18, r: 0 }, banner: {}, ...o });
-const bannerListLayer = () => textLayer('', { type: 'widget', kind: 'banner-list', name: '배너 목록', size: 14, d: { x: 55, y: 74, w: 40, r: 0 }, bannerCount: 4, bannerLines: 1 });
+const bannerListLayer = () => textLayer('', { type: 'widget', kind: 'banner-list', name: '배너 목록', size: 14, d: { x: 55, y: 74, w: 40, r: 0 }, bannerCount: 4, bannerLines: 1, bannerOwn: false, bannerLook: '', bannerGap: -1, bannerH: 0, bannerRatio: '', bannerFit: '', bannerPad: -1, bannerBw: -1, bannerBc: '', bannerRad: 0, bannerBg: '' });
 const layerPos = (L, view) => view === 'm' && L.mobileIndependent && L.m ? L.m : L.d;
 const MOBILE_SHARED_KEYS = new Set(['id', 'parent', 'type', 'kind', 'name', 'hidden', 'locked', 'deco', 'cardSlot', 'd', 'm', 'mo', 'mobileIndependent', 'mHidden', 'link', 'openMode', 'binding', 'src', 'due', 'text']);
 const mobileOverrideCount = L => (L?.mo ? Object.keys(L.mo).length : 0) + (L?.ms > 0 ? 1 : 0) + (L?.mobileIndependent && L?.m ? 1 : 0);
@@ -294,6 +295,37 @@ const frame = $('tm-frame');
 const EDITOR_GRID_STEP = 16;
 let editorGridOn = false;
 let editorClickAllowed = false;
+let editorMusicOn = true;
+const MUSIC_PREVIEW_MINI_H = 53;
+const MUSIC_PREVIEW_VARS = ['--pt', '--pt-rgb', '--pt2', '--ink', '--bg'];
+function previewMusicTrack() {
+  const pls = Array.isArray(S.site?.music) ? S.site.music : [];
+  const pl = pls.find(p => p?.default && p.items?.length) || pls.find(p => p?.items?.length);
+  return pl?.items?.[0] || null;
+}
+function syncMusicPreview() {
+  const titleEl = $('tm-mp-title'), artistEl = $('tm-mp-artist'), artEl = $('tm-mp-art');
+  if (!titleEl || !artistEl || !artEl) return;
+  const track = previewMusicTrack();
+  titleEl.textContent = track ? (track.title || track.id || 'MUSIC') : '곡 없음';
+  artistEl.textContent = track ? (track.artist || '') : '플레이리스트에 곡을 추가해 보세요';
+  if (track) {
+    const thumb = track.thumb ? (/^(?:https?:|data:|\/|\.\.)/i.test(track.thumb) ? track.thumb : '../' + track.thumb)
+      : (track.id ? `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg` : '');
+    artEl.style.backgroundImage = thumb ? `url("${thumb}")` : '';
+  } else artEl.style.backgroundImage = '';
+}
+function syncMusicPreviewTheme(w = fwin()) {
+  const vp = $('tm-viewport');
+  if (!vp?.style || !w?.document?.documentElement) return;
+  const docEl = w.document.documentElement;
+  const cs = typeof w.getComputedStyle === 'function' ? w.getComputedStyle(docEl) : null;
+  for (const k of MUSIC_PREVIEW_VARS) {
+    const val = docEl.style?.getPropertyValue?.(k)?.trim() || cs?.getPropertyValue?.(k)?.trim() || '';
+    if (val) vp.style.setProperty(k, val);
+    else vp.style.removeProperty(k);
+  }
+}
 const guardedPreviewDocuments = new WeakSet();
 function guardPreviewNavigation(e) {
   if (editorClickAllowed) return;
@@ -335,6 +367,17 @@ $('tm-editor-click').onclick = e => {
   e.currentTarget.setAttribute('aria-pressed', String(editorClickAllowed));
   syncPreviewInput(fwin());
 };
+if ($('tm-editor-music')) {
+  $('tm-editor-music').onclick = e => {
+    editorMusicOn = !editorMusicOn;
+    e.currentTarget.setAttribute('aria-pressed', String(editorMusicOn));
+    fit();
+    if (S.draft && !S.builtin) { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); }
+  };
+}
+addEventListener('message', e => {
+  if (e.source === frame.contentWindow && e.data && typeof e.data.wakkuNav === 'string') syncMusicPreviewTheme(frame.contentWindow);
+});
 function createGridSnap(node, moving = [node]) {
   const rect = node.getBoundingClientRect();
   const axes = rect => [[rect.left, rect.left + rect.width / 2, rect.right], [rect.top, rect.top + rect.height / 2, rect.bottom]];
@@ -411,6 +454,7 @@ function previewLoaded(token) {
   if (token !== frameLoad) return;
   clearInterval(frameReadyTimer); clearTimeout(frameLoadTimeout);
   $('tm-wrap').setAttribute('aria-busy', 'false'); $('tm-loading').hidden = true;
+  syncMusicPreviewTheme(fwin());
 }
 $('tm-loading-retry').onclick = () => loadFrame(true);
 frame.onerror = () => previewLoadFailed();
@@ -442,6 +486,7 @@ function preview() {
   if (isBuiltinV2()) {
     if (w.NHRender) w.NHRender.render(S.draft, { edit: false });
     else w.WakkuTheme?.apply(S.draft);
+    syncMusicPreviewTheme(w);
     return;
   }
   if (S.draft.dashboard && S.draft.homeMode !== 'layers') {
@@ -468,6 +513,7 @@ function preview() {
       onDetachToRoot: detachLayerToRoot,
     });
   } else w.WakkuTheme?.apply(S.draft);
+  syncMusicPreviewTheme(w);
   syncLayerSelection(w);
 }
 // 편집 기록은 현재 테마에서만 유지하며 서버 저장·적용은 되돌리지 않아요.
@@ -541,7 +587,7 @@ $('tm-undo').onclick = () => historyRestore(-1);
 $('tm-redo').onclick = () => historyRestore(1);
 function push() {   // 값이 바뀔 때마다: 표시 갱신 + 다음 프레임에 미리보기 다시 그리기
   historyRecord(); S.dirty = true; UI.foot(); UI.mobileSync?.();
-  if (S.builtin && !S.draft) { fwin()?.WakkuBg?.apply(S.bg, true); return; }   // SPACE ODDITY 색감: 실제 화면에 바로 입혀 봐요
+  if (S.builtin && !S.draft) { fwin()?.WakkuBg?.apply(S.bg, true); syncMusicPreviewTheme(); return; }   // SPACE ODDITY 색감: 실제 화면에 바로 입혀 봐요
   cancelAnimationFrame(raf); raf = requestAnimationFrame(preview);
 }
 function deleteLayer(id) {   // 요소 삭제 (그룹이면 안에 든 요소도 함께). Delete/Backspace·목록 ×·설정 패널 공통
@@ -690,7 +736,7 @@ function groupSelectedLayers(ids = selectedIds()) {
         t.parent = grp.id; t.anchor = '';
       });
     } else {
-      const refH = v === 'm' ? 760 : 720;
+      const refH = v === 'm' ? 667 : 720;
       const boxes = targets.map(t => {
         const q = layerPos(t, v);
         const hPct = q.h ? (q.h / refH * 100) : 14;
@@ -742,7 +788,7 @@ function ungroupLayer(group) {
         const cW = hostEl.clientWidth || hostRect.width, cH = hostEl.clientHeight || hostRect.height;
         np = { x: r2((chRect.left - cLeft) / cW * 100), y: r2((chRect.top - cTop) / cH * 100), w: Math.max(1, r2(chRect.width / cW * 100)), r: cur.r || 0, ...(cur.h ? { h: cur.h } : {}) };
       } else {
-        const refH = v === 'm' ? 760 : 720, ghPct = gp.h ? gp.h / refH * 100 : (gp.w || 50) * (group.ar || 60) / 100;
+        const refH = v === 'm' ? 667 : 720, ghPct = gp.h ? gp.h / refH * 100 : (gp.w || 50) * (group.ar || 60) / 100;
         np = { x: r2((gp.x || 0) + (cur.x || 0) * (gp.w || 50) / 100), y: r2((gp.y || 0) + (cur.y || 0) * ghPct / 100), w: Math.max(1, r2((cur.w || 20) * (gp.w || 50) / 100)), r: cur.r || 0, ...(cur.h ? { h: cur.h } : {}) };
       }
       if (v === 'm') { ch.m = np; ch.mobileIndependent = true; }
@@ -755,6 +801,139 @@ function ungroupLayer(group) {
   S.sel = children[0]?.id || null;
   push(); UI.list(); UI.props(); syncLayerSelection();
   notice('그룹을 해제했어요.');
+}
+const CONVERTIBLE_TYPES = [
+  ['text', 'T', '글자', () => textLayer('새 글자'), 'core'],
+  ['button', '▭', '버튼', () => buttonLayer({}), 'core'],
+  ['group', '▢', '그룹', () => groupLayer({ gc: S.draft?.colors?.ink || '#ffffff', bc: S.draft?.colors?.ink || '#ffffff' }), 'core'],
+  ['recent', '≡', '최근 글', () => recentLayer({}), 'widget'],
+  ['clock', '◷', '현재 시간', () => clockLayer({}), 'widget'],
+  ['date', '◫', '날짜', () => dateLayer({}), 'widget'],
+  ['calendar', '▦', '캘린더', () => calendarLayer({}), 'widget'],
+  ['events', '≡', '오늘 일정', () => textLayer('', { type: 'widget', kind: 'events', name: '오늘 일정', size: 14 }), 'widget'],
+  ['menu', '☰', '사이트 메뉴', () => menuLayer({}), 'widget'],
+  ['dday', '⏳', 'D-day', () => ddayLayer({}), 'widget'],
+  ['ticker', '⇆', '전광판', () => tickerLayer({}), 'widget'],
+  ['shape', '◇', '구분선·도형', () => shapeLayer({}), 'widget'],
+  ['music', '♪', '음악 미니', () => musicLayer({}), 'widget'],
+  ['banner', '↗', '배너 전체 보기', () => bannerLayer({}), 'widget'],
+  ['banner-list', '≡', '배너 목록', () => bannerListLayer(), 'widget'],
+];
+const DEFAULT_TYPE_NAMES = new Set(['글자', '새 글자', '버튼', '그룹', '이미지', '최근 글', '현재 시간', '날짜', '캘린더', '오늘 일정', '사이트 메뉴', 'D-day', '전광판', '구분선', '구분선·도형', '음악 미니', '배너 전체 보기', '배너 목록']);
+const layerTypeKey = L => !L ? '' : L.type === 'widget' ? (L.kind || 'recent') : L.type;
+const hasGroupChildren = L => !!(L && L.type === 'group' && S.draft?.layers?.some(c => c.parent === L.id));
+const canConvertLayer = L => !!L && !L.card && !isLayerLocked(L) && !hasGroupChildren(L);
+function buildConvertedLayer(layer, targetKey) {
+  const entry = CONVERTIBLE_TYPES.find(([key]) => key === targetKey);
+  if (!entry) return layer;
+  const next = entry[3]();
+  const customName = layer.name && !DEFAULT_TYPE_NAMES.has(layer.name) ? layer.name : '';
+  next.id = layer.id;
+  if (Object.prototype.hasOwnProperty.call(layer, 'parent') || layer.parent) next.parent = layer.parent || '';
+  if (Object.prototype.hasOwnProperty.call(layer, 'cardSlot') && layer.cardSlot !== undefined) next.cardSlot = layer.cardSlot;
+  next.locked = !!layer.locked;
+  next.hidden = !!layer.hidden;
+  next.d = layer.d ? { ...layer.d } : next.d;
+  next.m = layer.m ? { ...layer.m } : null;
+  next.mobileIndependent = !!layer.mobileIndependent;
+  next.mHidden = !!layer.mHidden;
+  next.deco = !!layer.deco;
+  next.anchor = layer.anchor || '';
+  next.grow = layer.grow || 0;
+  next.maxW = layer.maxW || 0;
+  next.opacity = layer.opacity ?? 100;
+  next.anim = layer.anim || 'none';
+  next.amp = layer.amp ?? 30;
+  next.speed = layer.speed ?? 100;
+  next.depth = layer.depth ?? 0;
+  next.link = layer.link || '';
+  next.openMode = layer.openMode || 'page';
+  next.pad = Array.isArray(layer.pad) ? [...layer.pad] : [0, 0, 0, 0];
+  next.bstyle = layer.bstyle || 'solid';
+  next.bsides = Array.isArray(layer.bsides) ? [...layer.bsides] : null;
+  next.shd = layer.shd || 0;
+  next.shx = layer.shx || 0;
+  next.shy = layer.shy || 0;
+  next.shc = layer.shc || '';
+  next.blur = layer.blur || 0;
+  next.clip = layer.clip || '';
+  next.clipSize = layer.clipSize ?? 18;
+  if (customName) next.name = customName;
+  if (targetKey === 'group') {
+    if (layer.bgc) { next.gc = layer.bgc; next.ga = layer.bga ?? 100; }
+    if (layer.bw > 0) { next.bw = layer.bw; next.bc = layer.bc || ''; }
+    if (layer.rad > 0) next.rad = layer.rad;
+    next.hMode = next.d?.h ? 'fixed' : 'ratio';
+  } else {
+    next.bw = layer.bw || 0;
+    next.bc = layer.bc || '';
+    next.rad = layer.rad || 0;
+    if (layer.type === 'group') {
+      if (layer.gc) { next.bgc = layer.gc; next.bga = layer.ga ?? 100; }
+    } else {
+      next.bgc = layer.bgc || '';
+      next.bga = layer.bga ?? 100;
+    }
+    if (layer.type !== 'group' && layer.type !== 'image') {
+      if (layer.size > 0) next.size = layer.size;
+      next.ms = layer.ms || 0;
+      next.color = layer.color || '';
+      next.font = layer.font || '';
+      if (layer.weight) next.weight = layer.weight;
+      if (layer.align) next.align = layer.align;
+      next.spacing = layer.spacing ?? 0;
+      if (layer.lh) next.lh = layer.lh;
+      next.glow = layer.glow || '';
+      next.italic = !!layer.italic;
+      next.vertical = !!layer.vertical;
+      next.strokeW = layer.strokeW || 0;
+      next.strokeC = layer.strokeC || '';
+      next.skewX = layer.skewX || 0;
+      next.binding = layer.binding || '';
+      if (targetKey === 'text') next.text = layer.text || customName || '새 글자';
+      else if (targetKey === 'button') next.text = layer.text || customName || '버튼';
+      else if (targetKey === 'ticker') next.text = layer.text || '소식을 여기에 적어 주세요.';
+      else if (targetKey === 'banner') next.text = layer.text || 'BANNER ↑';
+      else next.text = layer.text || '';
+    } else if (customName && ['text', 'button', 'ticker', 'banner'].includes(targetKey)) {
+      next.text = customName;
+    }
+  }
+  if (layer.mo && typeof layer.mo === 'object') {
+    const nextMo = {};
+    for (const [k, val] of Object.entries(layer.mo)) {
+      const cloned = Array.isArray(val) ? [...val] : val;
+      if (targetKey === 'group' && (k === 'bgc' || k === 'bga')) {
+        nextMo[k === 'bgc' ? 'gc' : 'ga'] = cloned;
+      } else if (layer.type === 'group' && targetKey !== 'group' && (k === 'gc' || k === 'ga')) {
+        nextMo[k === 'gc' ? 'bgc' : 'bga'] = cloned;
+      } else if (Object.prototype.hasOwnProperty.call(next, k) && !MOBILE_SHARED_KEYS.has(k)) {
+        nextMo[k] = cloned;
+      }
+    }
+    if (Object.keys(nextMo).length) next.mo = nextMo;
+  }
+  return next;
+}
+function convertLayersType(layers, targetKey) {
+  const entry = CONVERTIBLE_TYPES.find(([key]) => key === targetKey);
+  if (!entry || !S.draft?.layers) return false;
+  const list = (Array.isArray(layers) ? layers : [layers]).filter(Boolean);
+  if (list.length === 1 && hasGroupChildren(list[0])) {
+    notice('안에 요소가 들어 있는 그룹은 먼저 그룹 해제한 뒤 변경해 주세요.', true);
+    return false;
+  }
+  const targets = list.filter(L => canConvertLayer(L) && layerTypeKey(L) !== targetKey);
+  if (!targets.length) return false;
+  const targetSet = new Set(targets.map(x => x.id));
+  for (let i = 0; i < S.draft.layers.length; i++) {
+    if (targetSet.has(S.draft.layers[i].id)) S.draft.layers[i] = buildConvertedLayer(S.draft.layers[i], targetKey);
+  }
+  S.sel = targets[0].id;
+  S.multi = new Set(list.map(x => x.id));
+  push(); UI.list(); UI.props(); syncLayerSelection();
+  notice(targets.length > 1 ? `${targets.length}개 요소를 “${entry[2]}”(으)로 변경했어요.` : `요소를 “${entry[2]}”(으)로 변경했어요.`);
+  return true;
 }
 let closeLayerActions = () => {};
 function openLayerActions(event, id) {
@@ -771,29 +950,106 @@ function openLayerActions(event, id) {
   const doc = event.target.ownerDocument, w = doc.defaultView;
   const menu = doc.createElement('div');
   menu.setAttribute('aria-label', layer.name + ' 메뉴');
-  menu.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483647;padding:4px;min-width:116px;border:1px solid #aebbd0;border-radius:6px;background:#fff;color:#182849;box-shadow:0 5px 18px #18284930';
+  menu.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483647;padding:4px;min-width:128px;border:1px solid #aebbd0;border-radius:6px;background:#fff;color:#182849;box-shadow:0 5px 18px #18284930';
   const controller = new w.AbortController(), options = { capture: true, signal: controller.signal };
   closeLayerActions = () => { controller.abort(); menu.remove(); closeLayerActions = () => {}; };
   const duplicate = !layer.card ? () => duplicateLayer(layer) : () => duplicatePresetLayer(layer);
   const ids = selectedIds();
   const multiHit = ids.length >= 2 && ids.includes(id);
   const groupTargets = multiHit ? groupableSelection(ids) : [];
+  const rawConvertTargets = multiHit ? ids.map(i => S.draft.layers.find(x => x.id === i)).filter(Boolean) : (!layer.card ? [layer] : []);
+  const showConvert = rawConvertTargets.length > 0 && rawConvertTargets.some(L => !L.card && !isLayerLocked(L));
+  const convertible = showConvert ? rawConvertTargets.filter(canConvertLayer) : [];
+  const hasBlockedGroup = showConvert && rawConvertTargets.some(hasGroupChildren);
+  let sub = null;
+  const hideSub = () => { if (sub) { sub.remove(); sub = null; } };
+  const openSub = trigger => {
+    if (sub) return;
+    const keys = new Set(convertible.map(layerTypeKey));
+    const sameKey = keys.size === 1 ? [...keys][0] : '';
+    sub = doc.createElement('div');
+    sub.setAttribute('role', 'menu');
+    sub.setAttribute('aria-label', '요소 변경');
+    sub.style.cssText = 'position:fixed;inset:auto;margin:0;z-index:2147483647;padding:4px;min-width:154px;max-height:calc(100vh - 8px);overflow-y:auto;border:1px solid #aebbd0;border-radius:6px;background:#fff;color:#182849;box-shadow:0 5px 18px #18284930';
+    let lastSection = '';
+    for (const [key, icon, label, , section] of CONVERTIBLE_TYPES) {
+      if (lastSection && lastSection !== section) {
+        const sep = doc.createElement('div');
+        sep.style.cssText = 'height:1px;margin:4px 6px;background:#e2e8f2';
+        sub.append(sep);
+      }
+      lastSection = section;
+      const isCurrent = sameKey === key;
+      const opt = doc.createElement('button');
+      opt.type = 'button';
+      opt.disabled = isCurrent;
+      opt.style.cssText = 'display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:3px 10px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-radius:4px;cursor:pointer';
+      if (isCurrent) opt.style.opacity = '.48';
+      const icSpan = doc.createElement('span');
+      icSpan.textContent = icon;
+      icSpan.style.cssText = 'width:16px;text-align:center;opacity:.75;flex:none';
+      const txtSpan = doc.createElement('span');
+      txtSpan.textContent = label;
+      txtSpan.style.cssText = 'flex:1';
+      opt.append(icSpan, txtSpan);
+      if (isCurrent) {
+        const mark = doc.createElement('span');
+        mark.textContent = '✓';
+        mark.style.cssText = 'margin-left:8px;font-weight:700';
+        opt.append(mark);
+      } else {
+        opt.onpointerenter = () => { opt.style.backgroundColor = '#eaf0fa'; };
+        opt.onpointerleave = () => { opt.style.backgroundColor = ''; };
+        opt.onclick = e => {
+          e.stopPropagation();
+          closeLayerActions();
+          convertLayersType(convertible, key);
+        };
+      }
+      sub.append(opt);
+    }
+    menu.append(sub);
+    const menuRect = menu.getBoundingClientRect();
+    const trigRect = trigger.getBoundingClientRect();
+    const subW = sub.offsetWidth, subH = sub.offsetHeight;
+    let left = menuRect.right - 2;
+    if (left + subW > w.innerWidth - 4) left = Math.max(4, menuRect.left - subW + 2);
+    const top = Math.max(4, Math.min(trigRect.top - 4, w.innerHeight - subH - 4));
+    sub.style.left = left + 'px';
+    sub.style.top = top + 'px';
+  };
   const actions = [
     ...(multiHit ? [[`그룹화 (${groupTargets.length}개)`, groupTargets.length >= 2 ? () => groupSelectedLayers(ids) : null, '잠기지 않은 커스텀 요소 2개 이상을 선택해야 그룹화할 수 있어요.']] : []),
     ...(!multiHit && !layer.card && layer.type === 'group' && !isLayerLocked(layer) ? [['그룹 해제', () => ungroupLayer(layer), '']] : []),
+    ...(showConvert ? [['요소 변경', convertible.length ? 'submenu' : null, hasBlockedGroup ? '안에 요소가 들어 있는 그룹은 먼저 그룹 해제한 뒤 변경해 주세요.' : '잠기지 않은 커스텀 요소만 변경할 수 있어요.']] : []),
     ['복제', duplicate, '이 프리셋 항목은 개별 복제를 지원하지 않아요.'],
     ['삭제', () => deleteLayer(id), ''],
   ];
   for (const [label, action, tip] of actions) {
     const button = doc.createElement('button');
-    button.type = 'button'; button.textContent = label; button.disabled = !action;
-    if (!action && tip) button.title = tip;
-    button.style.cssText = 'display:block;width:100%;min-height:30px;padding:3px 10px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer';
-    if (action) {
-      button.onpointerenter = () => { button.style.backgroundColor = '#eaf0fa'; };
-      button.onpointerleave = () => { button.style.backgroundColor = ''; };
-      button.onclick = () => { closeLayerActions(); action(); };
-    } else button.style.opacity = '.45';
+    button.type = 'button'; button.disabled = !action;
+    if (action === 'submenu') {
+      const txt = doc.createElement('span'); txt.textContent = label;
+      const arr = doc.createElement('span'); arr.textContent = '▸'; arr.style.cssText = 'opacity:.7;margin-left:12px';
+      button.append(txt, arr);
+      button.setAttribute('aria-haspopup', 'menu');
+      button.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;min-height:30px;padding:3px 10px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer';
+      button.onpointerenter = () => { button.style.backgroundColor = '#eaf0fa'; openSub(button); };
+      button.onpointerleave = e => { if (!sub || !sub.contains(e.relatedTarget)) button.style.backgroundColor = ''; };
+      button.onclick = e => { e.stopPropagation(); openSub(button); };
+    } else {
+      button.textContent = label;
+      if (!action && tip) button.title = tip;
+      button.style.cssText = 'display:block;width:100%;min-height:30px;padding:3px 10px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer';
+      if (action) {
+        button.onpointerenter = () => { hideSub(); button.style.backgroundColor = '#eaf0fa'; };
+        button.onpointerleave = () => { button.style.backgroundColor = ''; };
+        button.onclick = () => { closeLayerActions(); action(); };
+      } else {
+        button.onpointerenter = hideSub;
+        button.style.opacity = '.45';
+      }
+    }
     menu.append(button);
   }
   doc.documentElement.append(menu);
@@ -1166,15 +1422,21 @@ frame.onload = () => {
 };
 let previewView = 'd';
 function fit() {
-  const [W, H] = previewView === 'm' ? [390, 760] : [innerWidth, innerHeight];
+  const [W, H] = previewView === 'm' ? [375, 667] : [innerWidth, innerHeight];
   const framed = S.draft?.frame || S.draft?.dashboard || S.draft?.layout === 'dashboard' || BUILTIN[S.builtin]?.frame || S.builtin === 'd';
   const nextView = (framed ? W <= 740 : W < 700) ? 'm' : 'd';
   const changed = S.view !== nextView;
   S.view = nextView;
-  const wrap = $('tm-wrap');
+  const wrap = $('tm-wrap'), vp = $('tm-viewport'), tab = $('tm-mp-tab'), mini = $('tm-mp-mini');
+  const showMini = editorMusicOn && previewView === 'm', showTab = editorMusicOn && previewView !== 'm';
+  const miniH = showMini ? MUSIC_PREVIEW_MINI_H : 0;
   const s = Math.min(1, wrap.clientWidth / W, wrap.clientHeight / H);
-  Object.assign(frame.style, { width: W + 'px', height: H + 'px', transform: `scale(${s})`, left: (wrap.clientWidth - W * s) / 2 + 'px', top: (wrap.clientHeight - H * s) / 2 + 'px' });
-  if (changed) UI.props();
+  Object.assign((vp || frame).style, { width: W + 'px', height: H + 'px', transform: `scale(${s})`, left: (wrap.clientWidth - W * s) / 2 + 'px', top: (wrap.clientHeight - H * s) / 2 + 'px' });
+  if (vp) Object.assign(frame.style, { width: W + 'px', height: (H - miniH) + 'px', transform: '', left: '0', top: '0' });
+  if (tab) tab.hidden = !showTab;
+  if (mini) mini.hidden = !showMini;
+  syncMusicPreview();
+  if (changed) { UI.props(); if (!S.builtin && S.draft) UI.global(); }
 }
 addEventListener('resize', fit);
 function setView(v) {
@@ -1366,6 +1628,7 @@ function migrateLegacyTheme(src) {
     } else if (L.kind === 'banner-list') {
       if (Number(ov.rows) > 0) L.bannerCount = Number(ov.rows);
       if (Number(ov.bannerLines) > 0) L.bannerLines = Number(ov.bannerLines);
+      if (ov.bannerOwn === true) L.bannerOwn = true;
     } else if (L.kind === 'events') {
       if (Number(ov.eventLimit) > 0) L.eventLimit = Number(ov.eventLimit);
       if (ov.eventLayout) L.eventLayout = ov.eventLayout;
@@ -1735,6 +1998,7 @@ const bootStudio = () => run(async () => {
   if (!me.admin) { $('tm-login').hidden = false; return; }
   $('tm-app').hidden = false; fit();
   [S.site, S.home] = await Promise.all([api('site'), api('home'), refreshLib()]);
+  syncMusicPreview();
   S.bg = { ...S.home.bg };
   $('tm-links').replaceChildren(
     ...studioPages().map(page => el('option', { value: page.url, label: '페이지: ' + page.title })),

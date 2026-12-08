@@ -1,36 +1,46 @@
-/* 게시판 카드와 버튼을 쓰는 배너 모달의 배치. */
+/* 게시판 카드와 버튼을 쓰는 배너 모달의 배치. 인트로 팝업(.frame-intro-dialog)과 동일한 모달 디자인을 씁니다. */
 #banner-panel:where(.banner-modal){
   --banner-edge:var(--m-bd-c9d3ea,#c9d3ea);
   position:fixed;inset:0;
-  box-sizing:border-box;width:min(680px,calc(100% - 28px));max-width:none;
-  max-height:calc(100dvh - 32px);margin:auto;padding:clamp(16px,4vw,26px);
-  border:0;scrollbar-width:thin;
+  box-sizing:border-box;width:min(900px,calc(100% - 32px));max-width:none;
+  max-height:min(800px,calc(100dvh - 32px));margin:auto;padding:0;
+  border:0;overflow:hidden;
 }
-#banner-panel:where(.banner-modal)::backdrop{background:#080c18a6}
-#banner-panel:where(.banner-modal) .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--banner-edge) 28%,transparent)}
-#banner-panel:where(.banner-modal) .dialog-head h2{margin:0;font:600 21px/1.1 var(--mono,monospace);letter-spacing:.04em;color:inherit}
-#banner-panel:where(.banner-modal) .dialog-head h2 span{display:block;margin-top:6px;font:400 12px/1.4 system-ui,sans-serif;color:inherit;opacity:.72}
-#banner-panel:where(.banner-modal) .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#banner-panel:where(.banner-modal)[open]{display:flex;flex-direction:column;animation:none}
+#banner-panel:where(.banner-modal)::backdrop{background:#080c18a6;pointer-events:auto}
+#banner-panel:where(.banner-modal) .dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px clamp(14px,4vw,32px);border-bottom:1px solid var(--m-bd-dfe5f3,#dfe5f3)}
+#banner-panel:where(.banner-modal) .dialog-head h2{margin:0;display:flex;align-items:baseline;gap:8px;font:650 14px/1.3 'Pretendard Variable',system-ui,sans-serif;letter-spacing:0;color:inherit}
+#banner-panel:where(.banner-modal) .dialog-head h2 span{display:inline;margin:0;font:400 12px/1.3 'Pretendard Variable',system-ui,sans-serif;color:inherit;opacity:.68}
+#banner-panel:where(.banner-modal) .dialog-head .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#banner-panel:where(.banner-modal) .dialog-head .btn span{font-size:16px;line-height:1}
+#banner-panel:where(.banner-modal) .banner-modal-body{flex:1;min-height:0;overflow:auto;padding:clamp(18px,3vw,28px) clamp(14px,4vw,32px);scrollbar-width:thin}
 #banner-notice iframe{display:block;width:100%;height:220px;border:0;background:transparent}
-#banner-panel:where(.banner-modal) :is(.banner-notice,.own-banner,.banner-list){min-width:0;width:100%;margin:0 0 16px}
-#banner-panel:where(.banner-modal) .own-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px;border:1px solid color-mix(in srgb,var(--banner-edge) 25%,transparent);background:color-mix(in srgb,var(--banner-edge) 5%,transparent)}
-#banner-panel:where(.banner-modal) .own-banner h3{grid-column:1/-1;margin:0;font-size:12px;font-weight:650}
+#banner-panel:where(.banner-modal) :is(.banner-notice,.own-banner,.banner-list){min-width:0;width:100%;margin:0 0 18px}
+#banner-panel:where(.banner-modal) .own-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--banner-edge) 55%,transparent);background:color-mix(in srgb,var(--banner-edge) 8%,transparent)}
+#banner-panel:where(.banner-modal) .own-banner h3{grid-column:1/-1;margin:0;font-size:12px;font-weight:700}
 #banner-panel:where(.banner-modal) .own-banner[hidden],#banner-panel:where(.banner-modal) .banner-notice[hidden]{display:none}
-#banner-panel:where(.banner-modal) .own-banner :is(textarea,input){width:100%;min-width:0;padding:8px;border:1px solid color-mix(in srgb,var(--banner-edge) 35%,transparent);border-radius:0;background:transparent;color:inherit;font:12px/1.5 var(--mono,monospace)}
-#banner-panel:where(.banner-modal) .own-banner .own-banner-copy{justify-self:start;width:min(100%,200px);padding:0;border:0}
-#banner-panel:where(.banner-modal) .own-banner-copy img{display:block;width:100%;height:auto}
+#banner-panel:where(.banner-modal) .own-banner :is(textarea,input){box-sizing:border-box;width:100%;min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--banner-edge) 60%,transparent);border-radius:0;background:var(--pbg,#fff);color:inherit;font:12px/1.55 var(--mono,monospace)}
+#banner-panel:where(.banner-modal) .own-banner .own-banner-copy{justify-self:start;width:auto;max-width:min(100%,240px);padding:0;border:0;background:transparent;cursor:pointer}
+#banner-panel:where(.banner-modal) .own-banner-copy img{display:block;width:auto;max-width:100%;height:auto;border-radius:var(--bp-rad,0px)}
 #banner-panel:where(.banner-modal) .own-banner-actions{display:flex;flex-wrap:wrap;gap:6px}
 #banner-panel:where(.banner-modal) .own-banner-details{grid-column:1/-1;font-size:12px}
-#banner-panel:where(.banner-modal) .own-banner-details summary{cursor:pointer}
-#banner-panel:where(.banner-modal) .own-banner-details label{display:grid;gap:4px;margin-top:8px}
+#banner-panel:where(.banner-modal) .own-banner-details summary{cursor:pointer;font-weight:600;user-select:none}
+#banner-panel:where(.banner-modal) .own-banner-details label{display:grid;gap:4px;margin-top:10px;font-weight:600}
 #banner-panel:where(.banner-modal) .banner-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(106px,calc((100% - 24px)/3))),1fr));gap:12px;align-items:start}
 #banner-panel:where(.banner-modal) .banner-list>.home-muted{grid-column:1/-1}
-#banner-panel:where(.banner-modal) .banner-entry{min-width:0;padding:6px;border:1px solid color-mix(in srgb,var(--banner-edge) 22%,transparent)}
-#banner-panel:where(.banner-modal) .banner-entry a{position:relative;display:grid;gap:4px;overflow:hidden;color:inherit}
+#banner-panel:where(.banner-modal) .banner-entry{min-width:0;padding:var(--bp-item-pad,6px);border:var(--bp-item-bw,1px) solid var(--bp-item-bc,color-mix(in srgb,var(--banner-edge) 45%,transparent));border-radius:var(--bp-item-rad,0px);background:var(--bp-item-bg,transparent);box-sizing:border-box}
+#banner-panel:where(.banner-modal) .banner-entry a{position:relative;display:grid;justify-items:center;align-items:center;gap:6px;overflow:hidden;color:inherit;text-decoration:none}
 #banner-panel:where(.banner-modal) .banner-entry a:is(:hover,:focus-visible) .banner-name{text-decoration:underline}
-#banner-panel:where(.banner-modal) .banner-entry img{display:block;width:100%;aspect-ratio:5/1;height:auto;border-radius:0;object-fit:contain}
-#banner-panel:where(.banner-modal) .banner-entry>button{display:flex;min-height:24px;margin:4px 0 0 auto;padding:2px 6px;font-size:11px}
-#banner-panel:where(.banner-modal) .banner-name{display:block;text-align:center;font-size:12px;overflow-wrap:anywhere}
+#banner-panel:where(.banner-modal) .banner-entry img{display:block;width:var(--bp-img-w,min(100%,calc(var(--bp-scale-h) * var(--img-ar))));height:var(--bp-img-h,auto);max-width:100%;max-height:var(--bp-img-maxh,none);aspect-ratio:var(--bp-ratio,auto);border-radius:var(--bp-rad,0px);object-fit:var(--bp-fit,contain)}
+#banner-panel:where(.banner-modal) .banner-entry>button{display:flex;width:auto;min-height:24px;margin:6px 0 0 auto;padding:2px 8px;font-size:11px}
+#banner-panel:where(.banner-modal) .banner-name{position:static;inset:auto;display:block;padding:2px 0 0;background:none;color:inherit;text-align:center;font-size:12px;line-height:1.4;overflow-wrap:anywhere;pointer-events:auto;opacity:1;transform:none;transition:none}
+#banner-panel:where(.banner-modal) .hud-form{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--banner-edge) 45%,transparent)}
+#banner-panel:where(.banner-modal) .hud-form[hidden]{display:none}
+#banner-panel:where(.banner-modal) .hud-form h3{margin:0;font-size:13px;font-weight:700}
+#banner-panel:where(.banner-modal) .hud-form label{display:grid;gap:4px;font-size:12px}
+#banner-panel:where(.banner-modal) .hud-form input{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid color-mix(in srgb,var(--banner-edge) 60%,transparent);border-radius:0;background:transparent;color:inherit;font:inherit}
+#banner-panel:where(.banner-modal) .hud-form button[type="submit"]{justify-self:start}
+#banner-panel:where(.banner-modal) #banner-status{margin:10px 0 0;min-height:1.4em;font-size:12px;opacity:.82}
 @media(max-width:460px){
   #banner-panel:where(.banner-modal) .own-banner{grid-template-columns:minmax(0,1fr)}
 }

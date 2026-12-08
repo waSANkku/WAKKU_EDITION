@@ -170,7 +170,17 @@
   // 유동형 프리셋의 열기 버튼. 다른 프리셋에서는 CSS가 숨겨요.
   const fab = document.createElement('button'); fab.type = 'button'; fab.className = 'nav-fab'; fab.setAttribute('aria-label', '메뉴 열기'); fab.setAttribute('aria-expanded', 'false');
   fab.textContent = '☰';
-  const fabSet = open => { header.classList.toggle('fab-open', open); fab.setAttribute('aria-expanded', String(open)); fab.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기'); fab.textContent = open ? '✕' : '☰'; };
+  const fabSet = open => {
+    header.classList.toggle('fab-open', open);
+    fab.setAttribute('aria-expanded', String(open));
+    fab.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    fab.textContent = open ? '✕' : '☰';
+    header.querySelectorAll('.nav-group').forEach(g => {
+      const active = open && !!g.querySelector('.nav-group-btn.cur');
+      g.classList.toggle('open', active);
+      g.querySelector('.nav-group-btn')?.setAttribute('aria-expanded', String(active));
+    });
+  };
   fab.addEventListener('click', () => { if (document.documentElement.dataset.nav === 'command') cmdOpen(); else fabSet(!header.classList.contains('fab-open')); });
   document.addEventListener('click', e => { if (!header.contains(e.target) || e.target === header) fabSet(false); });
   document.addEventListener('keydown', e => {
@@ -273,13 +283,30 @@
         const sub = document.createElement('div'); sub.className = 'nav-sub';
         sub.append(...children);
         if (children.some(a => a.classList.contains('cur'))) btn.classList.add('cur');
+        let hoverAt = 0;
         const set = open => { wrap.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
-        btn.addEventListener('click', () => set(!wrap.classList.contains('open')));
-        wrap.addEventListener('mouseenter', () => set(true));
-        wrap.addEventListener('mouseleave', () => set(false));
-        wrap.addEventListener('focusout', e => { if (!wrap.contains(e.relatedTarget)) set(false); });
+        const canHover = e => e.pointerType === 'mouse'
+          && matchMedia('(hover: hover) and (pointer: fine)').matches
+          && !header.classList.contains('fab-open');
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          if (e.pointerType === 'mouse' && wrap.classList.contains('open') && Date.now() - hoverAt < 350) return;
+          const next = !wrap.classList.contains('open');
+          if (next) nav.querySelectorAll('.nav-group.open').forEach(g => {
+            if (g !== wrap) { g.classList.remove('open'); g.querySelector('.nav-group-btn')?.setAttribute('aria-expanded', 'false'); }
+          });
+          set(next);
+        });
+        wrap.addEventListener('pointerenter', e => {
+          if (!canHover(e)) return;
+          if (!wrap.classList.contains('open')) hoverAt = Date.now();
+          set(true);
+        });
+        wrap.addEventListener('pointerleave', e => { if (canHover(e)) set(false); });
+        wrap.addEventListener('focusout', e => { if (e.relatedTarget && !wrap.contains(e.relatedTarget)) set(false); });
         wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); btn.focus(); } });
         document.addEventListener('click', e => { if (!wrap.contains(e.target)) set(false); });
+        document.addEventListener('pointerdown', e => { if (!header.classList.contains('fab-open') && !wrap.contains(e.target)) set(false); });
         wrap.append(btn, sub);
         return wrap;
       };

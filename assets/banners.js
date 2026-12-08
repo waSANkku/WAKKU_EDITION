@@ -34,7 +34,7 @@ window.NHBanners = {
   const message = (id, text) => { $(id).textContent = text; };
   async function run(id, fn) { try { await fn(); } catch (e) { message(id, e.message || '요청을 처리하지 못했어요.'); } }
   function button(text, fn) { const b = el('button', text, 'btn sm'); b.type = 'button'; b.onclick = fn; return b; }
-  async function copyBanner(text, field, details) {
+  async function copyBanner(text, field, details, okMsg = '복사했어요. 원하는 곳에 붙여넣어 주세요.') {
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
       else {
@@ -46,7 +46,7 @@ window.NHBanners = {
         if (!field) input.remove();
         if (!copied) throw new Error();
       }
-      message('banner-status', '복사했어요. 원하는 곳에 붙여넣어 주세요.');
+      message('banner-status', okMsg);
     } catch {
       details.open = true;
       field.focus(); field.select();
@@ -59,20 +59,25 @@ window.NHBanners = {
     if (box.hidden) return;
     const escape = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const label = el('label', 'HTML 코드'), html = el('textarea');
-    html.readOnly = true; html.rows = 3; html.setAttribute('aria-label', '내 배너 HTML 코드');
+    html.readOnly = true; html.rows = 2; html.setAttribute('aria-label', '내 배너 HTML 코드');
     html.value = `<a href="${escape(row.site_url)}" target="_blank" rel="noopener noreferrer"><img src="${escape(row.image_url)}" alt="${escape(row.name)}"></a>`;
     html.onclick = () => { html.select(); }; label.append(html);
     const address = el('input'); address.readOnly = true; address.value = row.image_url; address.setAttribute('aria-label', '배너 이미지 주소');
     address.onclick = () => { address.select(); };
-    const image = el('img'); image.src = row.image_url; image.alt = row.name + ' 배너'; image.referrerPolicy = 'no-referrer';
+    const syncAr = elImg => { if (elImg.naturalWidth && elImg.naturalHeight) elImg.style.setProperty('--img-ar', String(elImg.naturalWidth / elImg.naturalHeight)); };
+    const image = el('img'); image.alt = row.name + ' 배너'; image.referrerPolicy = 'no-referrer';
+    image.addEventListener('load', () => syncAr(image));
+    image.src = row.image_url;
+    if (image.complete) syncAr(image);
     image.onerror = () => image.replaceWith(el('span', '배너 이미지를 불러올 수 없어요.', 'banner-failed'));
     const details = el('details', undefined, 'own-banner-details');
+    details.open = true;
     const addressLabel = el('label', '이미지 주소');
     addressLabel.append(address);
     details.append(el('summary', '코드와 주소 보기'), label, addressLabel);
-    const preview = button('', () => copyBanner(row.image_url, address, details)); preview.classList.add('own-banner-copy'); preview.setAttribute('aria-label', row.name + ' 배너 이미지 주소 복사'); preview.append(image);
+    const preview = button('', () => copyBanner(row.image_url, address, details, '이미지 주소를 복사했어요. 원하는 곳에 붙여넣어 주세요.')); preview.classList.add('own-banner-copy'); preview.setAttribute('aria-label', row.name + ' 배너 이미지 주소 복사'); preview.append(image);
     const actions = el('div', undefined, 'own-banner-actions');
-    actions.append(button('HTML 복사', () => copyBanner(html.value, html, details)), button('이미지 주소 복사', () => copyBanner(row.image_url, address, details)));
+    actions.append(button('HTML 복사', () => copyBanner(html.value, html, details, 'HTML 코드를 복사했어요. 원하는 곳에 붙여넣어 주세요.')), button('이미지 주소 복사', () => copyBanner(row.image_url, address, details, '이미지 주소를 복사했어요. 원하는 곳에 붙여넣어 주세요.')));
     box.append(el('h3', '내 배너'), preview, actions, details);
   }
   function banners() {
@@ -82,7 +87,10 @@ window.NHBanners = {
     for (const row of data.banners) {
       const entry = el('article', undefined, 'banner-entry'), a = el('a');
       a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', row.name + ' 홈페이지 (새 창)');
-      const img = el('img'); img.src = row.image_url; img.alt = row.name + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      const img = el('img'); img.alt = row.name + ' 배너'; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', () => { if (img.naturalWidth && img.naturalHeight) img.style.setProperty('--img-ar', String(img.naturalWidth / img.naturalHeight)); });
+      img.src = row.image_url;
+      if (img.complete && img.naturalWidth && img.naturalHeight) img.style.setProperty('--img-ar', String(img.naturalWidth / img.naturalHeight));
       img.onerror = () => img.replaceWith(el('span', '배너 이미지를 불러올 수 없어요.', 'banner-failed'));
       a.append(img, el('span', row.name, 'banner-name')); entry.append(a);
       if (user.admin) entry.append(button('삭제', () => run('banner-status', async () => {
