@@ -58,7 +58,7 @@
       if (file && (!TYPES.includes(file.type) || file.size > MAX)) throw new Error('JPG, PNG, GIF, WEBP 이미지를 2MB 이하로 선택해 주세요.');
       if (!f.id.value && !file) throw new Error('이모티콘 이미지를 선택해 주세요.');
       const fd = new FormData();
-      fd.append('id', f.id.value); fd.append('code', f.code.value.trim()); fd.append('label', f.label.value.trim());
+      fd.append('id', f.id.value || '0'); fd.append('code', f.code.value.trim()); fd.append('label', f.label.value.trim());
       fd.append('enabled', f.enabled.checked ? '1' : '0');
       if (file) fd.append('image', file, file.name);
       const editing = !!f.id.value;
