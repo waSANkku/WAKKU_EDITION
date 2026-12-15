@@ -1,5 +1,6 @@
 /* 뮤직 플레이어 — 각진 HUD, 푸른 톤, 둥근 모서리 없음 */
-:root{--ink:#e8ecff;--line:color-mix(in srgb,var(--ink) 16%,transparent);--mono:'Chakra Petch','Pretendard Variable','Malgun Gothic',ui-monospace,monospace}
+:root{--ink:#e8ecff;--line:color-mix(in srgb,var(--ink) 16%,transparent);--mono:'Chakra Petch','Pretendard Variable','Malgun Gothic',ui-monospace,monospace;--mp-site-point:var(--pt,#33fff8);--mp-badge-ink:var(--bg,#05060f)}
+.mp-panel,.mp-mini{--line:color-mix(in srgb,var(--ink) 16%,transparent)}
 .mp-tab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:30;width:30px;height:64px;align-items:center;justify-content:center;
   font:600 16px var(--mono);color:var(--bg,#05060f);background:var(--pt,#33fff8);border:1px solid var(--pt,#33fff8);border-left:0;cursor:pointer;box-shadow:0 0 14px rgba(var(--pt-rgb,51,255,248),.45);transition:left .25s}
 .mp-tab:hover{filter:brightness(1.15)}
@@ -9,8 +10,6 @@
 .mp-panel.open{left:0}
 .mp-headrow{display:flex;align-items:center;justify-content:space-between}
 .mp-head{font:600 11px var(--mono);letter-spacing:.2em;color:var(--pt,#33fff8)}
-.mp-skins{display:flex;gap:3px}
-.mp-panel .mp-skins button{padding:1px 6px;font-size:10px;letter-spacing:.08em}
 /* 앨범아트 — 스킨별로 하나만 보여요. --art = 곡 썸네일, .on = 실제 재생 중 */
 .mp-art{flex:none;height:170px;position:relative}
 .mp-art>*{display:none}
@@ -63,8 +62,15 @@
 .mp-empty{padding:12px 4px;color:color-mix(in srgb,var(--ink) 55%,transparent);font-size:12px}
 .mp-panel [hidden]{display:none!important}
 .mp-sub{font:600 10px var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--ink) 55%,transparent);margin-top:4px}
-.mp-pls{display:flex;gap:4px}
-.mp-pls select{flex:1;min-width:0;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--bg,#080c22) 80%,#fff 4%);border:1px solid var(--line);padding:4px 6px;border-radius:0}
+.mp-pls{display:flex;gap:4px;flex:none}
+.mp-pl-select{flex:1;min-width:0;position:relative}
+.mp-pl-select summary,.mp-panel .mp-pl-options button{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:5px 7px;text-align:left;cursor:pointer}
+.mp-pl-select summary{list-style:none;border:1px solid var(--line)}
+.mp-pl-select summary::-webkit-details-marker{display:none}
+.mp-pl-select summary::after{content:'';width:5px;height:5px;flex:none;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:-3px 2px 0 0}
+.mp-pl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-pl-options{position:absolute;z-index:2;inset:100% 0 auto;min-width:min(220px,75vw);max-height:min(190px,28dvh);overflow:auto;list-style:none;margin:2px 0 0;padding:3px;background:var(--bg,#080c22);border:1px solid var(--line);box-shadow:0 8px 18px #0004}
+.mp-panel .mp-pl-options button:is([aria-current=true],:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .mp-addbtn{flex:none}
 .mp-nameform{display:flex;gap:4px}.mp-nameform[hidden]{display:none}
 .mp-nameform input{flex:1;min-width:0;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);padding:4px 6px;border-radius:0}
@@ -101,16 +107,22 @@
 
 /* ---- 버튼: 기본은 테두리 없는 아이콘, 재생 버튼만 강조 */
 .mp-panel button{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;padding:3px 8px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
-.mp-panel button:hover{color:var(--pt,#33fff8)}
+.mp-panel button:where(:not(.mp-play)):hover{color:var(--pt,#33fff8)}
 .mp-panel button.on{color:var(--pt,#33fff8)}
 .mp-ctl{display:flex;align-items:center;justify-content:center;gap:4px}
 .mp-ctl button{font-size:15px;width:34px;height:30px;padding:0;color:color-mix(in srgb,var(--ink) 70%,transparent)}
-.mp-ctl .mp-play{width:42px;height:34px;color:var(--bg,#05060f);background:var(--ink);border-color:var(--ink)}
-.mp-ctl .mp-play:hover{background:var(--pt,#33fff8);border-color:var(--pt,#33fff8);color:var(--bg,#05060f)}
+.mp-ctl .mp-play{width:42px;height:34px;background:var(--pt,#33fff8);border-color:transparent;color:var(--mp-control-ink,var(--bg,#05060f))}
+.mp-ctl .mp-play:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--pt,#33fff8) 32%,transparent)}
 .mp-tools{display:flex}
 .mp-tools button{width:26px;padding:0;color:color-mix(in srgb,var(--ink) 55%,transparent)}
-.mp-panel .mp-skins button{border-color:var(--line)}
-.mp-panel .mp-skins button.on{border-color:var(--pt,#33fff8)}
+.mp-default{
+  display:inline-flex;align-items:center;flex:none;white-space:nowrap;
+  font:700 10px/1.4 'Pretendard Variable',sans-serif;
+  border-radius:999px;padding:2px 7px;color:var(--mp-badge-ink);background:var(--mp-site-point)
+}
+.mp-panel .mp-tools .mp-set-default.on{color:var(--mp-site-point,var(--pt,#33fff8))}
+.mp-tools .mp-set-default:disabled{cursor:default}
+.mp-tools .mp-set-default:disabled:not(.on){opacity:.4}
 .mp-addbtn{color:color-mix(in srgb,var(--ink) 60%,transparent)!important;border:1px dashed var(--line)!important;padding:6px!important}
 .mp-addbtn:hover{color:var(--pt,#33fff8)!important;border-color:var(--pt,#33fff8)!important}
 /* ---- 곡 목록: 게시판 목록처럼 줄 + 구분선, 지나가면 살짝 밝아지고 들어가요 */
@@ -173,7 +185,6 @@
   .mp-headrow{position:relative;justify-content:center;min-height:36px}
   .mp-head{margin:0 auto}
   .mp-panel .mp-close{display:block;position:absolute;right:-10px;top:0;width:44px;height:36px;font-size:22px;padding:0}
-  .mp-skins{position:absolute;left:0;top:6px}
   .mp-art{height:min(210px,15vh);display:flex;align-items:center;justify-content:center}
   .mp-art>*{zoom:1.05}
   .mp-now{align-items:flex-start;text-align:left;min-height:0}
@@ -189,3 +200,65 @@
 }
 
 .mp-ctl sup{font-size:9px;margin-left:1px}
+
+.mp-studio-preview,.mp-studio-preview body{margin:0;overflow:hidden;background:transparent}
+.mp-studio-preview .mp-panel{transition:none}
+.mp-studio-preview .mp-panel,.mp-studio-preview .mp-list{min-height:0}
+.mp-studio-preview .mp-list{overflow:auto}
+.mp-studio-preview .mp-play:disabled{cursor:default}
+.mp-studio-preview .mp-close{display:block}
+
+.mp-tab[data-tab-shape=half]{width:32px;height:64px;padding:0 5px 0 0;border-radius:0 32px 32px 0;box-sizing:border-box}
+.mp-tab[data-tab-shape=soft]{border-radius:0 12px 12px 0}
+.mp-tab[data-tab-shape=round]{width:42px;height:42px;left:10px;border-radius:50%}
+.mp-tab[data-tab-shape=round].open{left:310px}
+.mp-panel{--play-size:42px;--play-offset:0px}
+.mp-panel[data-button-size=small]{--play-offset:-6px}
+.mp-panel[data-button-size=large]{--play-offset:8px}
+.mp-panel:is([data-shape]:not([data-shape=""]),[data-button-size]:not([data-button-size=""])) .mp-ctl .mp-play{
+  width:calc(var(--play-size) + var(--play-offset));height:calc(var(--play-size) + var(--play-offset))}
+.mp-panel[data-shape=square] .mp-play{border-radius:0}
+.mp-panel[data-shape=soft] .mp-play{border-radius:26%}
+.mp-panel[data-shape=round] .mp-play{border-radius:50%}
+.mp-art{--highlight:var(--pt,#33fff8);--surface:var(--bg,#080c22)}
+.mp-art[data-skin=wide] .mp-wide,.mp-art[data-skin=cd] .mp-cd,.mp-art[data-skin=radio] .mp-radio{display:flex}
+.mp-panel[data-skin=wide] .mp-now{display:none}
+.mp-wide,.mp-radio,.mp-art .mp-card{width:100%;height:100%;box-sizing:border-box;overflow:hidden;border-radius:14px}
+.mp-wide{flex-direction:column;justify-content:flex-end;padding:16px;color:white;
+  background:linear-gradient(transparent 18%,#000d),var(--art) center/cover,color-mix(in srgb,var(--highlight) 40%,#222)}
+.mp-wide b,.mp-wide small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-wide b{font-size:19px;line-height:1.3}
+.mp-wide small{font-size:12px;opacity:.85}
+.mp-wide::before{content:'';width:26px;height:3px;background:var(--highlight);margin-bottom:8px}
+.mp-cd{position:relative;align-items:center;justify-content:center;width:100%;height:100%;isolation:isolate}
+.mp-cd span,.mp-cd i{position:absolute;height:85%;aspect-ratio:1;box-shadow:0 7px 16px #0004}
+.mp-cd span{transform:translateX(-24%);border-radius:4px;background:var(--art) center/cover,linear-gradient(135deg,var(--highlight),var(--surface))}
+.mp-cd i{transform:translateX(27%);border-radius:50%;overflow:hidden;background:#ccc}
+.mp-cd i::before{content:'';display:block;height:100%;border-radius:50%;animation:mp-spin 8s linear infinite paused;
+  background:radial-gradient(circle,var(--surface) 7%,#fff 8%,#999 10%,#ddd 14%,transparent 15% 67%,#fff9 68%),
+    repeating-radial-gradient(circle,#fff3 0 1px,transparent 1px 3px),conic-gradient(#aaa,#dcfff9,#efcdf6,#fff,#aaa,#fff6be,#c4dcff,#aaa)}
+.mp-art.on .mp-cd i::before{animation-play-state:running}
+.mp-radio{flex-direction:column;gap:12px;padding:15px;background:linear-gradient(145deg,#ffffff21,transparent),color-mix(in srgb,var(--surface) 90%,var(--ink));box-shadow:inset 0 1px 1px #fff4,0 6px 14px #0002}
+.mp-dial{position:relative;display:flex;justify-content:space-between;align-items:flex-end;padding:0 7px 4px;height:42px;flex:none;color:#fff;font:11px monospace;
+  background:repeating-linear-gradient(90deg,#fff9 0 1px,transparent 1px 5px) center 8px/94% 12px no-repeat,#15181b;border-radius:5px}
+.mp-dial::after{content:'';position:absolute;top:3px;bottom:3px;width:2px;left:calc(96% - var(--rem,1) * 92%);background:var(--highlight);box-shadow:0 0 6px var(--highlight)}
+.mp-grille{flex:1;border-radius:5px;background:radial-gradient(circle,#0009 1.4px,transparent 1.8px) 0 0/6px 6px,color-mix(in srgb,var(--highlight) 25%,var(--surface))}
+.mp-art[data-skin=player] .mp-card{display:grid;grid-template-columns:32% minmax(0,1fr);grid-template-rows:1fr auto 1fr auto;gap:4px 13px;text-align:left;padding:16px;border:0;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--highlight) 17%,var(--surface)),color-mix(in srgb,var(--ink) 6%,var(--surface)))}
+.mp-card::before{content:'';grid-row:1/4;width:100%;aspect-ratio:1;border-radius:9px;background:var(--art) center/cover,linear-gradient(135deg,var(--highlight),var(--surface));box-shadow:0 4px 12px #0003}
+.mp-card-kicker{align-self:end;letter-spacing:.12em;color:var(--highlight)}
+.mp-card-title{font-size:16px;text-transform:none;letter-spacing:0}
+.mp-card-artist{align-self:start;letter-spacing:0}
+.mp-card-progress{grid-area:4/1/5/3}
+.mp-tape{filter:none;background:linear-gradient(150deg,#fff2,transparent 44%),color-mix(in srgb,var(--highlight) 14%,#202125);box-shadow:inset 0 0 0 2px #fff2,inset 0 -5px 10px #0004,0 7px 12px #0003}
+.tp-label{background:linear-gradient(transparent 43px,var(--highlight) 43px 51px,#252525 51px 54px,transparent 54px),#f4efe1}
+.tp-win{background:#18191b;box-shadow:inset 0 2px 6px #0009,0 0 0 3px #f4efe1}
+.mp-art.on .mp-reel{animation-duration:3s}
+@media(max-width:640px){
+  .mp-panel{--play-size:64px}
+  .mp-art[data-skin]:not([data-skin=lp]):not([data-skin=cover]){height:clamp(135px,23vh,195px)}
+  .mp-art:is([data-skin=player],[data-skin=wide],[data-skin=radio])>*{zoom:1}
+  .mp-art[data-skin=tape] .mp-tape{zoom:.86}
+  .mp-panel{overflow-y:auto}
+  .mp-panel .mp-list{min-height:60px}
+}

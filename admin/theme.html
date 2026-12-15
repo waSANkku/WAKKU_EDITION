@@ -6,7 +6,7 @@
 <title>테마 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="admin.css">
-<link rel="stylesheet" href="theme.css?v=20261208-17">
+<link rel="stylesheet" href="theme.css?v=player-style-5">
 </head>
 <body class="tm">
 <section id="tm-login" class="login-panel" hidden>
@@ -34,12 +34,30 @@
       <button type="button" role="tab" data-pane="layers" aria-selected="false">요소</button>
       <button type="button" role="tab" data-pane="global" aria-selected="false">배경 · 색</button>
       <button type="button" role="tab" data-pane="menus" aria-selected="false">메뉴</button>
+      <button type="button" role="tab" data-pane="player" aria-selected="false">플레이어</button>
     </div>
     <div class="tm-panes">
       <section id="pane-lib" role="tabpanel"></section>
       <section id="pane-layers" role="tabpanel" hidden></section>
       <section id="pane-global" role="tabpanel" hidden></section>
       <section id="pane-menus" role="tabpanel" hidden></section>
+      <section id="pane-player" role="tabpanel" hidden>
+        <form id="tm-player-form">
+          <h2>뮤직 플레이어 스킨</h2>
+          <p class="hint">선택한 스킨을 사이트에 적용합니다. 비워 둔 색은 사이트 테마색을 따릅니다.</p>
+          <label>스킨<select name="skin"><option value="lp">LP</option><option value="cover">ALBUM</option><option value="tape">TAPE</option><option value="player">PLAYER</option><option value="wide">WIDE</option><option value="cd">CD</option><option value="radio">RADIO</option></select></label>
+          <label>재생 버튼 모양<select name="shape"><option value="">기기 기본</option><option value="square">정사각형</option><option value="soft">둥근 사각형</option><option value="round">원형</option></select></label>
+          <label>재생 버튼 크기<select name="buttonSize"><option value="">기본</option><option value="small">작게</option><option value="large">크게</option></select></label>
+          <label>PC 열기 버튼<select name="tabShape"><option value="">직사각형</option><option value="soft">둥근 사각형</option><option value="round">원형</option><option value="half">반원</option></select></label>
+          <label for="tm-player-background">배경색</label>
+          <div class="tm-player-color"><input type="color" data-color="background" aria-label="배경색 선택"><input id="tm-player-background" name="background" pattern="#[0-9A-Fa-f]{6}" maxlength="7" placeholder="테마색 사용"></div>
+          <label for="tm-player-text">글자색</label>
+          <div class="tm-player-color"><input type="color" data-color="text" aria-label="글자색 선택"><input id="tm-player-text" name="text" pattern="#[0-9A-Fa-f]{6}" maxlength="7" placeholder="테마색 사용"></div>
+          <label for="tm-player-accent">포인트색</label>
+          <div class="tm-player-color"><input type="color" data-color="accent" aria-label="포인트색 선택"><input id="tm-player-accent" name="accent" pattern="#[0-9A-Fa-f]{6}" maxlength="7" placeholder="테마색 사용"></div>
+          <div class="actions"><button type="submit" class="primary">스킨 적용</button><button id="tm-player-reset" type="button">테마색으로 되돌리기</button></div>
+        </form>
+      </section>
     </div>
     <div class="tm-foot"><span id="tm-state" class="tm-state"></span><button type="button" id="tm-save">저장</button><button type="button" id="tm-apply" class="primary">적용</button></div>
   </aside>
@@ -48,11 +66,11 @@
 <input id="tm-import" type="file" accept="application/json,.json" hidden>
 <datalist id="tm-links"></datalist>
 <p id="status" class="status" role="status" aria-live="polite"></p>
-<script src="../themes/dashboard/elements.js?v=5895eef6"></script>
-<script src="../themes/mono/frame-elements.js?v=2778093d"></script>
-<script src="theme-presets.js?v=20261208-17"></script>
-<script src="theme.js?v=20261208-17"></script>
-<script src="theme-ui.js?v=20261208-17"></script>
+<script src="../themes/dashboard/elements.js?v=c88d62a3"></script>
+<script src="../themes/mono/frame-elements.js?v=c04a4020"></script>
+<script src="theme-presets.js?v=ce00b0dc"></script>
+<script src="theme.js?v=player-style-5"></script>
+<script src="theme-ui.js?v=player-style-5"></script>
 <script src="theme-menu.js?v=78699ee6"></script>
 </body>
 </html>

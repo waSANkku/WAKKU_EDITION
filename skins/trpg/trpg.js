@@ -251,7 +251,8 @@
       cover.classList.toggle('sp-blur', hidI(p) && !shown);
       if (p.synopsis && hidS(p)) { synEl.textContent = shown ? p.synopsis : mask(p.synopsis); synEl.classList.toggle('sp-text', !shown); }
     });
-    const frame = p.body ? htmlFrame(p.body, p.title || '세션 로그', { fullHeight: true }) : h('p', { class: 'dim' }, '본문이 비어 있어요.');
+    const frameBody = p.body && window.NHActivity ? await NHActivity.emoticonHtml(p.body) : p.body;
+    const frame = frameBody ? htmlFrame(frameBody, p.title || '세션 로그', { fullHeight: true }) : h('p', { class: 'dim' }, '본문이 비어 있어요.');
     const paper = h('div', { class: 'paper tp-paper' }, h('article', { class: 'post' }, frame));
     const comments = document.createElement('section');
     comments.setAttribute('aria-label', '게시글 댓글');
@@ -310,6 +311,7 @@
     function reviewItem(r) {
       const body = h('div', { class: 'ql-editor rich' });
       body.innerHTML = r.body;                                    // 서버가 허용 목록으로 걸러 둔 HTML
+      if (window.NHActivity) NHActivity.emoticonize(body);        // @{이모티콘명} → 이미지
       const del = h('button', { type: 'button', class: 'tp-btn danger', onclick: async () => {
         const password = S.admin ? '' : prompt('삭제 비밀번호를 입력해 주세요.');
         if (!S.admin && !password) return;

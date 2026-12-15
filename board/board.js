@@ -112,6 +112,14 @@ function liveFrame(auto, excerpt, opts = {}) {
   if (fullHeight) f.setAttribute('scrolling', 'no');
   const editorCss = new URL('../assets/editor.css?v=20261120-rpg-fx', location.href).href;
   const head = '<meta charset="utf-8"><base target="_blank"><style>html{color:#10162e;font:16px/1.7 "Pretendard Variable",Pretendard,sans-serif}a{color:#1d4ed8}html,body{max-width:100%;overflow-x:hidden!important}body{overflow-wrap:anywhere}img,video,canvas,svg,iframe,table{max-width:100%}img,video{height:auto}pre{white-space:pre-wrap}</style>';
+  // 샌드박스 iframe은 부모의 CSS 변수를 물려받지 못해서, 글 안에서만 포인트 컬러가 기본(청록)으로 돌아갔어요. 현재 테마 색을 그대로 넘겨 줘요.
+  const themeVars = () => {
+    const cs = getComputedStyle(document.documentElement), out = [];
+    ['--pt', '--pt-rgb', '--pt-d', '--pt-l', '--pt2', '--pt2-rgb', '--pt2-l', '--pa', '--pa-rgb', '--pa-d', '--pbg', '--pnk', '--pnk-rgb', '--pnk2'].forEach(k => {
+      const v = cs.getPropertyValue(k).trim(); if (v) out.push(k + ':' + v);
+    });
+    return out.length ? '<style>html{' + out.join(';') + '}</style>' : '';
+  };
   const on = e => {
     if (e.source !== f.contentWindow || !e.data) return;
     if (auto && e.data.nhFrame === cur) {
@@ -133,7 +141,7 @@ function liveFrame(auto, excerpt, opts = {}) {
       cur = Math.random().toString(36).slice(2);
       const fullStyle = fullHeight ? '<style>html,body{max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important}</style>' : '';
       const tail = auto ? `<script>(function(){var timer=0,lastH=-1;function measure(){var d=document.documentElement,b=document.body,h=Math.max(d.offsetHeight,d.scrollHeight>innerHeight?d.scrollHeight:0);if(b){var cs=getComputedStyle(b),mt=Math.max(0,parseFloat(cs.marginTop)||0),mb=Math.max(0,parseFloat(cs.marginBottom)||0);h=Math.max(h,b.scrollHeight+mt+mb,b.offsetHeight+mt+mb,b.getBoundingClientRect().height+mt+mb)}h=Math.ceil(h);if(h>0&&h!==lastH){lastH=h;parent.postMessage({nhFrame:'${cur}',h:h},'*')}}function ping(){clearTimeout(timer);timer=setTimeout(measure,16)}addEventListener('DOMContentLoaded',measure);addEventListener('load',measure);addEventListener('load',ping,true);document.fonts&&document.fonts.ready&&document.fonts.ready.then(measure);if(window.ResizeObserver){var ro=new ResizeObserver(measure);ro.observe(document.documentElement);if(document.body)ro.observe(document.body)}if(window.MutationObserver&&document.body){new MutationObserver(ping).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','open','hidden']})}measure()})()<\/script>` : '';
-      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + head + body + fullStyle + tail + (excerpt ? NHExcerpt.inject(cur) : '');
+      f.srcdoc = '<link rel="stylesheet" href="' + editorCss + '">' + themeVars() + head + body + fullStyle + tail + (excerpt ? NHExcerpt.inject(cur) : '');
     }
   };
 }
@@ -178,9 +186,10 @@ async function postBody(p) {
     await loadCss(QUILL + 'quill.snow.css').catch(() => {});
     const inner = h('div', { class: 'ql-editor rich' });
     inner.innerHTML = p.body;                                   // server-sanitized allow-list HTML
+    if (window.NHActivity) NHActivity.emoticonize(inner);       // @{이모티콘명} → 이미지
     return h('div', { class: 'ql-snow' }, inner);
   }
-  if (p.kind === 'html') return htmlFrame(p.body, p.title || '발췌');
+  if (p.kind === 'html') return htmlFrame(window.NHActivity ? await NHActivity.emoticonHtml(p.body) : p.body, p.title || '발췌');
   return h('div', null, p.body ? h('p', { class: 'note' }, p.body) : null, await pdfViewer(p.file_url));
 }
 

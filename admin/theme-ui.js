@@ -1063,7 +1063,14 @@ function bannerProps(L) {
 }
 
 const UI = {
-  show(name) { document.querySelectorAll('[data-pane]').forEach(t => { const on = t.dataset.pane === name; t.setAttribute('aria-selected', String(on)); $('pane-' + t.dataset.pane).hidden = !on; }); },
+  show(name) {
+    document.querySelectorAll('[data-pane]').forEach(t => {
+      const on = t.dataset.pane === name;
+      t.setAttribute('aria-selected', String(on));
+      $('pane-' + t.dataset.pane).hidden = !on;
+    });
+    setStudioPlayerPane(name === 'player');
+  },
   all() { UI.head(); UI.lib(); UI.layers(); UI.global(); UI.foot(); },
 
   // ---- 위 막대: 이름 ----

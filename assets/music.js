@@ -3,15 +3,27 @@
 // 껍데기(index.php)에서 돌기 때문에 페이지를 옮겨도 끊기지 않고, 새로고침에 대비해 곡·위치·옵션은 localStorage에 저장해요.
 (() => {
   const root = window.WakkuRoot, KEY = 'wakku-music';
+  const studioPreview = window.WakkuBoot?.musicPreview === true;
+  function contrastInk(sitePoint) {
+    const [r, g, b] = sitePoint.slice(1).match(/../g).map(hex => {
+      const s = parseInt(hex, 16) / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.179 ? '#000' : '#fff';
+  }
   const api = (r, opt) => fetch(new URL('api/index.php?r=' + r, root), { credentials: 'same-origin', ...opt }).then(x => x.json()).then(o => { if (!o.success) throw new Error(o.error); return o.data; });
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   // pl: 재생 중인 플레이리스트, i: 그 안의 곡. repeat: off | all | one
-  const S = { pl: 0, i: 0, t: 0, playing: true, shuffle: false, repeat: 'all', open: false, ...load() };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 */ } };
+  const S = { pl: 0, i: 0, t: 0, playing: !studioPreview, shuffle: false, repeat: 'all', open: studioPreview, ...(studioPreview ? {} : load()) };
+  const save = () => { if (!studioPreview) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 */ } };
   let pls = [], view = 0, admin = null, yt = null, ready = false, apiReady = false, editing = null, isPlaying = false, retried = null, skin = 'lp';   // view: 패널에서 보고 있는 플레이리스트
   let loadingTrack = false;
   const songs = n => (pls[n] || { items: [] }).items;
   const cur = () => songs(S.pl)[S.i];
+  function siteDefault() {
+    const explicit = pls.findIndex(p => p.default && p.items.length);
+    return explicit >= 0 ? explicit : pls.findIndex(p => p.items.length);
+  }
 
   const parseId = s => { s = s.trim(); if (/^[\w-]{11}$/.test(s)) return s; try { const u = new URL(s); return u.hostname === 'youtu.be' ? u.pathname.slice(1, 12) : u.searchParams.get('v') || (u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || ''; } catch (e) { return ''; } };
   const thumb = it => it.thumb ? new URL(it.thumb, root).href : 'https://i.ytimg.com/vi/' + it.id + '/hqdefault.jpg';
@@ -26,20 +38,22 @@
   const panel = el('aside', 'mp-panel'); panel.setAttribute('aria-label', '뮤직 플레이어');
   // 앨범아트: 스킨(LP / 앨범 커버 / 카세트)마다 모양만 다르고, 곡 썸네일(--art)과 재생 상태(.on)는 같이 써요.
   // 애니메이션은 유튜브가 실제로 '재생 중'이라고 알려줄 때만 움직여요.
-  const SKINS = { lp: 'LP', cover: 'ALBUM', tape: 'TAPE', player: 'PLAYER' };
+  const SKINS = ['lp', 'cover', 'tape', 'player', 'wide', 'cd', 'radio'];
   const art = el('div', 'mp-art');
   art.innerHTML = '<div class="mp-lp"><div class="mp-disc"><div class="mp-label"></div></div><div class="mp-arm"></div></div>'
     + '<div class="mp-cover"><span class="mp-eq"><i></i><i></i><i></i><i></i></span></div>'
     + '<div class="mp-tape"><div class="tp-label"><div class="tp-top"><i class="tp-art"></i><span class="tp-txt"><b></b><small></small></span><em>A</em></div>'
     + '<div class="tp-win"><span class="tp-spool l"><b class="mp-reel"></b></span><span class="tp-spool r"><b class="mp-reel"></b></span></div></div>'
     + '<div class="tp-bottom"><i></i><i></i><i></i><i></i></div></div>'
+    + '<div class="mp-wide"><b></b><small></small></div>'
+    + '<div class="mp-cd"><i></i><span></span></div>'
+    + '<div class="mp-radio"><div class="mp-dial"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div><div class="mp-grille"></div></div>'
     + '<div class="mp-card"><span class="mp-card-kicker">NOW PLAYING</span><div class="mp-card-progress"><span class="mp-elapsed"></span><div class="mp-card-bar"><i></i></div><span class="mp-duration"></span></div><b class="mp-card-title"></b><small class="mp-card-artist"></small></div>';
   const [tapeTitle, tapeArtist] = art.querySelectorAll('.tp-txt b, .tp-txt small');
   const [cardTitle, cardArtist] = art.querySelectorAll('.mp-card-title, .mp-card-artist');
   const cardBar = art.querySelector('.mp-card-bar'), cardFill = cardBar.firstElementChild;
-  const headRow = el('div', 'mp-headrow'), skinBtns = el('span', 'mp-skins');
-  for (const [k, name] of Object.entries(SKINS)) skinBtns.append(btn(name, '플레이어 스킨: ' + name, () => setSkin(k)));
-  headRow.append(el('span', 'mp-head', 'MUSIC'), skinBtns, btn('@chevron-down', '닫기', () => setOpen(false), 'mp-close'));   // 모바일 바텀시트 닫기(넓은 화면에서는 CSS로 숨겨요)
+  const headRow = el('div', 'mp-headrow');
+  headRow.append(el('span', 'mp-head', 'MUSIC'), btn('@chevron-down', '닫기', () => setOpen(false), 'mp-close'));
   const now = el('div', 'mp-now'), nowTitle = el('b', 'mp-title'), nowArtist = el('span', 'mp-artist'); now.append(nowTitle, nowArtist);
   const bar = el('div', 'mp-bar'), fill = el('i'); bar.append(fill);
   const progress = el('div', 'mp-progress'), times = el('div', 'mp-times');
@@ -50,15 +64,29 @@
   const bRep = btn('@repeat', '반복', () => { S.repeat = { off: 'all', all: 'one', one: 'off' }[S.repeat]; save(); paint(); });
   ctl.append(bShuf, bPrev, bPlay, bNext, bRep);
   // 플레이리스트 고르기(+ 관리자: 새로 만들기·이름 바꾸기·삭제)
-  const plRow = el('div', 'mp-pls'), sel = el('select'); sel.setAttribute('aria-label', '플레이리스트');
-  sel.onchange = () => { view = +sel.value; editing = null; paint(); };
-  const plTools = el('span', 'mp-tools');
-  const defaultBtn = btn('☆', '기본 플레이리스트로 설정', () => {
-    const a = copy(); a.forEach((p, n) => { p.default = n === view; }); commit(a);
+  const plRow = el('div', 'mp-pls'), select = el('details', 'mp-pl-select');
+  const selected = el('summary');
+  const options = el('ul', 'mp-pl-options');
+  select.append(selected, options);
+  select.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && select.open) { e.preventDefault(); select.open = false; selected.focus(); }
   });
+  select.addEventListener('focusout', e => {
+    if (e.relatedTarget && !select.contains(e.relatedTarget)) select.open = false;
+  });
+  document.addEventListener('pointerdown', e => { if (!select.contains(e.target)) select.open = false; });
+  const plTools = el('span', 'mp-tools');
+  let settingDefault = false;
+  const defaultBtn = btn('@star', '사이트 기본 플레이리스트로 지정', async () => {
+    const a = copy();
+    a.forEach((p, n) => { p.default = n === view; });
+    settingDefault = defaultBtn.disabled = true;
+    try { await commit(a); }
+    finally { settingDefault = false; paint(); }
+  }, 'mp-set-default');
   plTools.append(defaultBtn);
   plTools.append(btn('＋', '새 플레이리스트', () => plNew()), btn('✎', '플레이리스트 이름 바꾸기', () => plRename()), btn('✕', '플레이리스트 삭제', () => plDelete()));
-  plRow.append(sel, plTools);
+  plRow.append(select, plTools);
   const ul = el('ul', 'mp-list'), msg = el('div', 'mp-msg');
   const addBtn = btn('＋ 곡 추가', '곡 추가', () => openEditor(-1), 'mp-addbtn');
   const ed = buildEditor();
@@ -84,6 +112,7 @@
   document.body.append(tab, panel, mini, holder);
 
   function setOpen(o) {
+    if (studioPreview) { parent.postMessage({ wakkuStudioMusicClose: true }, location.origin); return; }
     S.open = o; save(); panel.classList.toggle('open', o); tab.classList.toggle('open', o); tab.title = o ? '음악 닫기' : '음악 열기';
     if (o) paintProgress();
   }
@@ -144,31 +173,95 @@
     };
   }
 
+  let playlistDisplay = '';
+  function paintPlaylists() {
+    plTools.hidden = !admin;
+    defaultBtn.disabled = settingDefault || !songs(view).length || !!pls[view]?.default;
+    const defaultIndex = siteDefault();
+    // 채운 별 = 지금 사이트 기본 목록, 빈 별 = 누르면 기본으로 지정
+    const starred = view === defaultIndex;
+    defaultBtn.classList.toggle('on', starred);
+    defaultBtn.innerHTML = '<i class="fa-' + (starred ? 'solid' : 'regular') + ' fa-star"></i>';
+    defaultBtn.title = starred ? '사이트 기본 플레이리스트' : '사이트 기본 플레이리스트로 지정';
+    defaultBtn.setAttribute('aria-label', defaultBtn.title);
+    const display = JSON.stringify([view, S.pl, defaultIndex, pls.map(p => p.name)]);
+    if (display === playlistDisplay) return;
+    playlistDisplay = display;
+    // 기본 배지는 펼친 목록에만: 접힌 상태에서는 옆의 별이 알려줘요
+    const label = (p, n, badge) => [
+      el('span', 'mp-pl-name', p.name + (n === S.pl ? ' ♪' : '')),
+      ...(badge && n === defaultIndex ?[Object.assign(el('span', 'mp-default', '기본'), { title: '사이트 기본 플레이리스트' })] : [])
+    ];
+    selected.replaceChildren(...(pls[view] ? label(pls[view], view) : [el('span', 'mp-pl-name', '플레이리스트 없음')]));
+    selected.setAttribute('aria-label', '플레이리스트: ' + [...selected.children].map(child => child.textContent).join(' · '));
+    options.replaceChildren(...pls.map((p, n) => {
+      const li = el('li');
+      const choice = el('button');
+      choice.type = 'button';
+      choice.append(...label(p, n, true));
+      if (n === view) choice.setAttribute('aria-current', 'true');
+      choice.onclick = () => { view = n; editing = null; select.open = false; paint(); selected.focus(); };
+      li.append(choice);
+      return li;
+    }));
+  }
+
+  let previewColors = {};
+  function applySkinColors() {
+    const colors = studioPreview ? previewColors : (window.WakkuBoot?.musicColors?.[skin] || {});
+    panel.dataset.shape = colors.shape || '';
+    panel.dataset.buttonSize = colors.buttonSize || '';
+    tab.dataset.tabShape = colors.tabShape || '';
+    const sitePoint = colors.sitePoint || window.WakkuBoot?.musicSitePoint;
+    const accent = colors.accent || sitePoint;
+    const badge = sitePoint || accent;
+    const rgb = accent ? accent.slice(1).match(/../g).map(x => parseInt(x, 16)).join(',') : '';
+    const properties = { '--bg': colors.background, '--ink': colors.text, '--pbg': colors.background,
+      '--mp-site-point': badge, '--mp-badge-ink': badge && contrastInk(badge),
+      '--mp-control-ink': accent && contrastInk(accent), '--pnk': colors.text, '--pt': accent, '--pt-rgb': rgb };
+    for (const node of [tab, panel, mini]) for (const [name, value] of Object.entries(properties)) {
+      if (value) node.style.setProperty(name, value);
+      else node.style.removeProperty(name);
+    }
+  }
+
+  if (studioPreview) addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== parent || !e.data?.wakkuStudioMusic) return;
+    const { skin: nextSkin, colors, theme } = e.data.wakkuStudioMusic;
+    if (!SKINS.includes(nextSkin)) return;
+    skin = nextSkin;
+    previewColors = colors || {};
+    for (const name of ['--pt', '--pt-rgb', '--pt2', '--ink', '--bg']) {
+      const value = theme?.[name];
+      if (value) document.documentElement.style.setProperty(name, value);
+      else document.documentElement.style.removeProperty(name);
+    }
+    applySkinColors();
+    art.dataset.skin = panel.dataset.skin = skin;
+  });
+
   function paint() {
     const c = cur(), on = isPlaying;
+    art.classList.toggle('has-track', !!c);
     art.style.setProperty('--art', c ? 'url(' + JSON.stringify(thumb(c)) + ')' : 'none');
     art.classList.toggle('on', on); art.dataset.skin = skin; panel.dataset.skin = skin;
     [tapeTitle.textContent, tapeArtist.textContent] = c ? songLine(c) : ['NO TAPE', ''];
+    art.querySelector('.mp-wide b').textContent = c ? songLine(c)[0] : 'NO TRACK';
+    art.querySelector('.mp-wide small').textContent = c ? songLine(c)[1] : '';
     [cardTitle.textContent, cardArtist.textContent] = c ? songLine(c) : ['NO TRACK', ''];
-    skinBtns.hidden = !admin; [...skinBtns.children].forEach((b, n) => b.classList.toggle('on', Object.keys(SKINS)[n] === skin));
     [nowTitle.textContent, nowArtist.textContent] = c ? songLine(c) : ['재생할 곡이 없어요', ''];
     [miniTitle.textContent, miniArtist.textContent] = c ? songLine(c) : ['재생할 곡이 없어요', ''];
     paintProgress();
     miniArt.style.backgroundImage = c ? 'url(' + JSON.stringify(thumb(c)) + ')' : 'none';
     setBtn(miniPlay, on ? '@pause' : '@play');
-    if (c && 'mediaSession' in navigator) {      // 잠금화면·알림창의 "재생 중" 표시에 곡 정보와 조작 버튼을 달아요
+    if (!studioPreview && c && 'mediaSession' in navigator) {      // 잠금화면·알림창의 "재생 중" 표시에 곡 정보와 조작 버튼을 달아요
       const [title, artist] = songLine(c);
       navigator.mediaSession.metadata = new MediaMetadata({ title, artist, artwork: [{ src: thumb(c) }] });
     }
     setBtn(bPlay, on ? '@pause' : '@play');
     bShuf.classList.toggle('on', S.shuffle); bRep.classList.toggle('on', S.repeat !== 'off');
     bRep.innerHTML = ico('repeat') + (S.repeat === 'one' ? '<sup>1</sup>' : ''); bRep.title = '반복: ' + { off: '끔', all: '전체', one: '한 곡' }[S.repeat];
-    sel.replaceChildren(...pls.map((p, n) => Object.assign(el('option', '', p.name + (n === S.pl ? ' ♪' : '')), { value: n })));
-    sel.value = view; plTools.hidden = !admin;
-    defaultBtn.textContent = pls[view] && pls[view].default ? '★' : '☆';
-    defaultBtn.disabled = !pls[view] || !songs(view).length || !!pls[view].default;
-    defaultBtn.title = pls[view] && pls[view].default ? '기본 플레이리스트' : '기본 플레이리스트로 설정';
-    defaultBtn.setAttribute('aria-label', defaultBtn.title);
+    paintPlaylists();
     const list = songs(view);
     ul.replaceChildren(...list.map((it, n) => {
       const li = el('li', view === S.pl && n === S.i ? 'cur' : ''), t = el('button', 'mp-t');
@@ -247,10 +340,6 @@
       save(); say(''); paint(); return true;
     } catch (e) { say(e.message); return false; }
   }
-  async function setSkin(k) {
-    try { skin = await api('music_skin_save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': admin.csrf }, body: JSON.stringify({ skin: k }) }); say(''); paint(); }
-    catch (e) { say(e.message); }
-  }
   const move = (n, d) => { const a = copy(), l = a[view].items, m = n + d; if (m < 0 || m >= l.length) return; [l[n], l[m]] = [l[m], l[n]]; commit(a); };
   const remove = n => { if (!confirm('이 곡을 목록에서 뺄까요?')) return; const a = copy(); a[view].items.splice(n, 1); commit(a); };
   function plNew() {
@@ -319,17 +408,24 @@
 
   // ---- 시작: 목록 확보 → YouTube API → 이어 재생(자동재생이 막히면 첫 클릭/키 입력에서 시작)
   function boot() {
-    if (!pls.some(p => p.items.length) && !admin) return;   // 곡이 없으면 방문자에게는 버튼도 안 보여요
+    if (!studioPreview && !pls.some(p => p.items.length) && !admin) return;   // 곡이 없으면 방문자에게는 버튼도 안 보여요
     if (admin && !pls.length) pls = [{ name: '기본', items: [] }];   // 첫 곡을 저장할 때 같이 만들어져요
     // 관리자가 기본 목록을 바꾸면 이전 방문자의 이어 듣기 목록도 새 기본값으로 전환해요.
-    let defaultPl = pls.findIndex(p => p.default && p.items.length);
-    if (defaultPl < 0) defaultPl = Math.max(0, pls.findIndex(p => p.items.length));
+    const defaultPl = Math.max(0, siteDefault());
     const defaultName = pls[defaultPl] ? pls[defaultPl].name : '';
     if (S.defaultPlaylist !== defaultName) { S.pl = defaultPl; S.i = 0; S.t = 0; }
     S.defaultPlaylist = defaultName;
     if (!songs(S.pl).length) S.pl = Math.max(0, pls.findIndex(p => p.items.length));
     if (S.i >= songs(S.pl).length) S.i = 0;
     view = S.pl;
+    if (studioPreview) {
+      bPlay.disabled = true;
+      tab.style.display = 'flex';
+      tab.classList.add('open');
+      panel.classList.add('open');
+      applySkinColors(); paint();
+      return;
+    }
     save();
     tab.style.display = 'flex'; mini.classList.add('show');
     document.documentElement.classList.add('mp-mini-on');
@@ -338,14 +434,14 @@
     addEventListener('resize', syncMiniHeight);
     if ('mediaSession' in navigator) for (const [a, fn] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)]]) { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* 미지원 동작 */ } }
     panel.classList.toggle('open', S.open); tab.classList.toggle('open', S.open);
-    paint();
+    applySkinColors(); paint();
     window.onYouTubeIframeAPIReady = () => { apiReady = true; makePlayer(); };
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
     setInterval(() => { if (ready && !loadingTrack && yt.getPlayerState() === 1) { S.t = currentTimeline().elapsed; save(); } }, 2000);
     setInterval(() => { if (S.open) paintProgress(); }, 400);
     addEventListener('pagehide', () => { if (ready && !loadingTrack) { S.t = currentTimeline().elapsed; save(); } });
   }
-  Promise.all([window.WakkuBoot ? window.WakkuBoot.music : api('music'), api('me').catch(() => ({}))])
+  Promise.all([window.WakkuBoot ? window.WakkuBoot.music : api('music'), studioPreview ? {} : api('me').catch(() => ({}))])
     .then(([m, me]) => { pls = Array.isArray(m) ? m : []; skin = (window.WakkuBoot && window.WakkuBoot.musicSkin) || 'lp'; admin = me.admin ? me : null; boot(); })
     .catch(() => { /* 음악 없이도 사이트는 동작 */ });
 })();

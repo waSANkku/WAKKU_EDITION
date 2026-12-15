@@ -257,6 +257,7 @@
     if (kind !== 'rich') return introFrame(body, fit);
     if (!document.querySelector(`link[href="${QUILL_CSS}"]`)) document.head.append(Object.assign(el('link'), { rel: 'stylesheet', href: QUILL_CSS }));
     const inner = el('div', undefined, 'ql-editor rich'); inner.innerHTML = body;
+    if (window.NHActivity) NHActivity.emoticonize(inner);   // @{이모티콘명} → 이미지
     inner.querySelectorAll('img').forEach(img => {   // uploads are stored relative to the editor page; make them absolute for this page
       const m = /^(?:\.\.\/|\/)?uploads\/([A-Za-z0-9._-]+)$/.exec(img.getAttribute('src') || '');
       if (m) img.src = new URL('uploads/' + m[1], root);
@@ -264,12 +265,20 @@
     inner.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
     const wrap = el('div', undefined, 'ql-snow'); wrap.append(inner); return wrap;
   }
+  // 이모티콘(@{이름}) 치환기: 홈에는 없어서 필요할 때 한 번만 불러와요. 실패해도 글은 그대로 보여요.
+  function loadEmoticons() {
+    if (window.NHActivity) return Promise.resolve();
+    return new Promise(done => { const s = document.createElement('script'); s.src = new URL('assets/activity.js', root).href; s.onload = s.onerror = () => done(); document.head.append(s); });
+  }
   async function init() {
     data = await api('home');
+    await loadEmoticons();
+    if (window.NHActivity && data.intro && data.intro.kind !== 'rich' && data.intro.body) data.intro.body = await NHActivity.emoticonHtml(data.intro.body);
     if ($('intro-body')) {
       const pg = new URLSearchParams(location.search).get('page');
       if (pg && pg !== 'intro') {   // 페이지 관리에서 만든 단독 페이지
         data.intro = await api('page_get&slug=' + encodeURIComponent(pg));
+        if (window.NHActivity && data.intro.kind !== 'rich' && data.intro.body) data.intro.body = await NHActivity.emoticonHtml(data.intro.body);
         document.title = data.intro.title + ' · ' + document.title.split(' · ').pop();
         const h = document.querySelector('.head h1'), k = document.querySelector('.crumb'), kind = document.querySelector('.post .kind'), meta = document.querySelector('.post .meta');
         if (h) h.textContent = data.intro.title; if (k) k.textContent = 'PAGE'; if (kind) kind.textContent = 'PAGE'; if (meta) meta.textContent = '';

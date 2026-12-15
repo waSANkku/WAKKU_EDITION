@@ -34,7 +34,7 @@ function music_thumb($v): string
     return '';
 }
 
-const MUSIC_SKINS = ['lp', 'cover', 'tape', 'player'];
+const MUSIC_SKINS = ['lp', 'cover', 'tape', 'player', 'wide', 'cd', 'radio'];
 
 function music_skin(): string
 {
@@ -52,6 +52,73 @@ function route_music_skin_save(): void
     if (!in_array($skin, MUSIC_SKINS, true)) { fail('없는 스킨이에요.'); }
     db()->prepare("REPLACE INTO settings (name,value) VALUES ('music_skin',?)")->execute([$skin]);
     ok($skin);
+}
+
+const MUSIC_BUTTON_OPTIONS = [
+    'shape' => ['square', 'soft', 'round'],
+    'buttonSize' => ['small', 'large'],
+    'tabShape' => ['soft', 'round', 'half'],
+];
+
+function music_skin_colors(): array
+{
+    $out = [];
+    $marks = implode(',', array_fill(0, count(MUSIC_SKINS), '?'));
+    $rows = db()->prepare("SELECT name,value FROM settings WHERE name IN ($marks)");
+    $rows->execute(array_map(static function ($skin) { return 'music_colors_' . $skin; }, MUSIC_SKINS));
+    foreach ($rows as $row) {
+        $colors = json_decode((string) $row['value'], true);
+        if (!is_array($colors)) { continue; }
+        $skin = substr($row['name'], strlen('music_colors_'));
+        $out[$skin] = array_filter(
+            array_intersect_key($colors, array_flip(['background', 'text', 'accent'])),
+            static function ($value) { return is_string($value) && preg_match('/^#[0-9a-f]{6}$/iD', $value); }
+        );
+        foreach (MUSIC_BUTTON_OPTIONS as $key => $choices) {
+            if (in_array($colors[$key] ?? '', $choices, true)) { $out[$skin][$key] = $colors[$key]; }
+        }
+    }
+    return $out;
+}
+
+function route_music_colors(): void
+{
+    ok(['skin' => music_skin(), 'colors' => (object) music_skin_colors()]);
+}
+
+function route_music_colors_save(): void
+{
+    require_admin();
+    $in = json_body();
+    $skin = $in['skin'] ?? '';
+    if (!in_array($skin, MUSIC_SKINS, true)) { fail('없는 스킨이에요.'); }
+    $colors = $in['colors'] ?? null;
+    if (!is_array($colors)) { fail('색상 설정을 확인해 주세요.'); }
+    $out = [];
+    foreach (['background', 'text', 'accent'] as $key) {
+        $value = $colors[$key] ?? '';
+        if ($value === '') { continue; }
+        if (!is_string($value) || !preg_match('/^#[0-9a-f]{6}$/iD', $value)) { fail('색상은 #으로 시작하는 6자리 HEX로 입력해 주세요.'); }
+        $out[$key] = strtolower($value);
+    }
+    foreach (MUSIC_BUTTON_OPTIONS as $key => $choices) {
+        $value = $colors[$key] ?? '';
+        if ($value === '') { continue; }
+        if (!in_array($value, $choices, true)) { fail('버튼 설정을 확인해 주세요.'); }
+        $out[$key] = $value;
+    }
+    $pdo = db();
+    $write = $pdo->prepare('REPLACE INTO settings (name,value) VALUES (?,?)');
+    $pdo->beginTransaction();
+    try {
+        $write->execute(['music_colors_' . $skin, json_encode((object) $out)]);
+        if (($in['apply'] ?? false) === true) { $write->execute(['music_skin', $skin]); }
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        throw $error;
+    }
+    ok((object) $out);
 }
 
 function route_music(): void

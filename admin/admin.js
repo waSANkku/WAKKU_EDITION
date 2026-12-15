@@ -283,6 +283,7 @@ async function navigate() {
   window.scrollTo(0,0);
   notice('');
   if(selected.dataset.tab==='content' && model)await content();
+  if(selected.dataset.tab==='emoticons')await window.loadEmoticons?.();
   if(selected.dataset.tab==='pages')intro.code?.refresh();
   if(selected.dataset.tab==='home')bannerNotice.code?.refresh();
   if(fromDrawer)$('main-content').focus();

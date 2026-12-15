@@ -148,22 +148,97 @@ function route_activity_image(): void
     activity_binary($image, $row['image_mime']);
 }
 
+// 이모티콘 이름: 글·댓글에 @{이름} 으로 적어요. 한글·영문·숫자·_·- 만 쓸 수 있어요.
+function emoticon_code_ok(string $code): bool
+{
+    return (bool) preg_match('/^[\p{L}\p{N}_-]{1,32}$/u', $code);
+}
+
 function route_emoticons(): void
 {
-    $rows = db()->query('SELECT id, code, label FROM emoticons WHERE enabled=1 ORDER BY id LIMIT 200')->fetchAll();
-    foreach ($rows as &$row) { $row['url'] = '../api/index.php?r=emoticon_image&id=' . (int) $row['id']; }
+    $all = is_admin() && !empty($_GET['all']);
+    $rows = db()->query('SELECT id, code, label, enabled FROM emoticons ' . ($all ? '' : 'WHERE enabled=1 ') . 'ORDER BY id LIMIT 300')->fetchAll();
+    foreach ($rows as &$row) {
+        $row['url'] = '../api/index.php?r=emoticon_image&id=' . (int) $row['id'];
+        $row['enabled'] = (bool) $row['enabled'];
+        if (!$all) { unset($row['enabled']); }
+    }
     unset($row);
     ok($rows);
+}
+
+// 관리자: 이모티콘 추가·수정. multipart/form-data (id, code, label, enabled, image). 수정할 때 image는 비워도 돼요.
+function route_emoticon_save(): void
+{
+    require_admin();
+    $id = (int) ($_POST['id'] ?? 0);
+    $code = trim((string) ($_POST['code'] ?? ''));
+    $label = trim((string) ($_POST['label'] ?? ''));
+    if ($label === '') { $label = $code; }
+    if (!emoticon_code_ok($code)) { fail('이모티콘 이름은 한글·영문·숫자·_·- 로 32자 이하만 쓸 수 있어요.'); }
+    if (mb_strlen($label, 'UTF-8') > 60 || preg_match('/[\x00-\x1f\x7f<>]/', $label)) { fail('설명은 60자 이하로 입력해 주세요.'); }
+    $enabled = isset($_POST['enabled']) && $_POST['enabled'] === '0' ? 0 : 1;
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id FROM emoticons WHERE code = ? AND id <> ?');
+    $st->execute([$code, $id]);
+    if ($st->fetch()) { fail('이미 사용 중인 이모티콘 이름이에요.', 409); }
+    list($image, $mime) = activity_upload();
+    if ($image !== null) {
+        $size = @getimagesizefromstring($image);
+        if (!$size || $size[0] > 1024 || $size[1] > 1024) { fail('이모티콘 이미지는 가로·세로 1024픽셀 이하로 올려 주세요.'); }
+    }
+    if ($id) {
+        $st = $pdo->prepare('SELECT id FROM emoticons WHERE id = ?'); $st->execute([$id]);
+        if (!$st->fetch()) { fail('이모티콘을 찾을 수 없어요.', 404); }
+        if ($image !== null) { activity_insert_update($pdo, 'UPDATE emoticons SET code=?, label=?, enabled=?, image=?, image_mime=? WHERE id=?', [$code, $label, $enabled, $image, $mime, $id], 3); }
+        else { $pdo->prepare('UPDATE emoticons SET code=?, label=?, enabled=? WHERE id=?')->execute([$code, $label, $enabled, $id]); }
+    } else {
+        if ($image === null) { fail('이모티콘 이미지를 선택해 주세요.'); }
+        $count = (int) $pdo->query('SELECT COUNT(*) FROM emoticons')->fetchColumn();
+        if ($count >= 300) { fail('이모티콘은 최대 300개까지 등록할 수 있어요.'); }
+        $id = activity_insert('INSERT INTO emoticons (code,label,image,image_mime,enabled) VALUES (?,?,?,?,?)', [$code, $label, $image, $mime, $enabled], 2);
+    }
+    ok(['id' => $id]);
+}
+
+function activity_insert_update(PDO $pdo, string $sql, array $values, int $blob): void
+{
+    $st = $pdo->prepare($sql);
+    foreach ($values as $i => $value) {
+        $type = is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR;
+        if ($i === $blob) { $type = PDO::PARAM_LOB; }
+        $st->bindValue($i + 1, $value, $type);
+    }
+    $st->execute();
+}
+
+function route_emoticon_delete(): void
+{
+    require_admin();
+    $id = (int) (json_body()['id'] ?? 0);
+    $st = db()->prepare('DELETE FROM emoticons WHERE id = ?');
+    $st->execute([$id]);
+    if (!$st->rowCount()) { fail('이모티콘을 찾을 수 없어요.', 404); }
+    ok();
 }
 
 function route_emoticon_image(): void
 {
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) { fail('이모티콘을 찾을 수 없어요.', 404); }
-    $st = db()->prepare('SELECT image,image_mime FROM emoticons WHERE id=? AND enabled=1');
+    $st = db()->prepare('SELECT image,image_mime,enabled FROM emoticons WHERE id=?');
     $st->execute([$id]); $row = $st->fetch();
-    if (!$row) { fail('이모티콘을 찾을 수 없어요.', 404); }
+    if (!$row || (!(int) $row['enabled'] && !is_admin())) { fail('이모티콘을 찾을 수 없어요.', 404); }
     if (!in_array($row['image_mime'], ['image/jpeg','image/png','image/gif','image/webp'], true)) { fail('올바른 이모티콘이 아니에요.', 415); }
     $image = is_resource($row['image']) ? stream_get_contents($row['image']) : $row['image'];
-    activity_binary($image, $row['image_mime']);
+    // 이모티콘은 공개 이미지예요. HTML 글(샌드박스 iframe) 안에서도 보여야 해서 같은 출처 제한을 풀어요.
+    header('Content-Type: ' . $row['image_mime']);
+    header('Content-Length: ' . strlen($image));
+    header((int) $row['enabled'] ? 'Cache-Control: public, max-age=300' : 'Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+    header('Cross-Origin-Resource-Policy: cross-origin');
+    header('Content-Disposition: inline');
+    echo $image;
+    exit;
 }

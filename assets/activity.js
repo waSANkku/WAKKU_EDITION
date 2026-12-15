@@ -1,6 +1,8 @@
 'use strict';
 // 댓글과 방명록이 공유하는 사진·사용자 정의 이모티콘·비밀글 도구.
 window.NHActivity = (() => {
+  const BASE = document.currentScript ? document.currentScript.src : location.href;   // assets/activity.js 기준으로 ../api 를 풀어요(어느 폴더의 페이지든 동작)
+  const abs = u => new URL(u, BASE).href;
   const el = (tag, text, cls) => {
     const node = document.createElement(tag);
     if (text != null) node.textContent = text;
@@ -9,13 +11,47 @@ window.NHActivity = (() => {
   };
   let catalog;
   function emoticons() {
-    if (!catalog) catalog = fetch('../api/index.php?r=emoticons', { credentials: 'same-origin' })
+    if (!catalog) catalog = fetch(abs('../api/index.php?r=emoticons'), { credentials: 'same-origin' })
       .then(async response => {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error('이모티콘을 불러오지 못했어요. 다시 눌러 주세요.');
         return result.data;
       }).catch(error => { catalog = null; throw error; });
     return catalog;
+  }
+  // @{이름} (예전 :이름: 도 함께) 을 이모티콘 이미지로 바꿔요. 이름은 관리자 > 이모티콘에서 등록해요.
+  const TOKEN = /(@\{[\p{L}\p{N}_-]{1,32}\}|:[A-Za-z0-9_]{1,32}:)/u;
+  const codeOf = part => part[0] === '@' ? part.slice(2, -1) : part.slice(1, -1);
+  function emoticonNodes(text, items) {
+    const map = new Map(items.map(i => [i.code, i]));
+    return text.split(TOKEN).map(part => {
+      const emo = part && TOKEN.test(part) ? map.get(codeOf(part)) : null;
+      if (!emo) return part ? el('span', part) : document.createTextNode('');
+      const img = el('img'); img.src = abs(emo.url); img.alt = part; img.title = emo.label; img.className = 'custom-emoticon';
+      return img;
+    });
+  }
+  // 이미 그려진 DOM(리치 글 본문)의 글자 노드 안 @{이름}을 이모티콘으로 바꿔요. 코드·링크 안은 건드리지 않아요.
+  async function emoticonize(root) {
+    if (!root || !/@\{/.test(root.textContent)) return;
+    let items; try { items = await emoticons(); } catch { return; }
+    if (!items.length) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /@\{[^}]+\}/.test(n.nodeValue) && !n.parentElement.closest('code,pre,a,textarea') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) { const frag = document.createDocumentFragment(); frag.append(...emoticonNodes(n.nodeValue, items).map(x => x.tagName === 'SPAN' ? document.createTextNode(x.textContent) : x)); n.replaceWith(frag); }
+  }
+  // HTML 글(샌드박스 iframe에 들어가는 원문 문자열): 태그 바깥의 글자에서만 @{이름}을 <img>로 바꿔요.
+  async function emoticonHtml(html) {
+    if (!/@\{/.test(html)) return html;
+    let items; try { items = await emoticons(); } catch { return html; }
+    if (!items.length) return html;
+    const map = new Map(items.map(i => [i.code, i]));
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const parts = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]*>)/gi);
+    return parts.map((p, i) => i % 2 ? p : p.replace(/@\{([\p{L}\p{N}_-]{1,32})\}/gu, (all, code) => {
+      const emo = map.get(code); if (!emo) return all;
+      return '<img class="custom-emoticon" src="' + esc(abs(emo.url)) + '" alt="' + esc(all) + '" title="' + esc(emo.label) + '" style="display:inline-block;width:32px;height:32px;object-fit:contain;vertical-align:middle;border:0">';
+    })).join('');
   }
   function icon(name) {
     const ns = 'http://www.w3.org/2000/svg';
@@ -73,11 +109,11 @@ window.NHActivity = (() => {
         if (!items.length) { picker.append(el('p', '아직 등록된 이모티콘이 없어요. 관리자가 추가하면 여기에 표시돼요.')); return; }
         for (const item of items) {
           const choice = el('button', null, 'emoticon-choice'); choice.type = 'button';
-          choice.setAttribute('aria-label', `${item.label} :${item.code}: 삽입`);
-          const img = el('img'); img.src = item.url; img.alt = item.label; img.loading = 'lazy';
-          choice.append(img, el('span', ':' + item.code + ':'));
+          choice.setAttribute('aria-label', `${item.label} @{${item.code}} 삽입`);
+          const img = el('img'); img.src = abs(item.url); img.alt = item.label; img.loading = 'lazy';
+          choice.append(img, el('span', '@{' + item.code + '}'));
           choice.addEventListener('click', () => {
-            const token = `:${item.code}:`;
+            const token = `@{${item.code}}`;
             const start = textarea.selectionStart, end = textarea.selectionEnd;
             const next = textarea.value.slice(0, start) + token + textarea.value.slice(end);
             if ([...next.trim()].length > limit) { notice.textContent = `메시지는 최대 ${limit}자까지 남길 수 있어요.`; return; }
@@ -116,15 +152,7 @@ window.NHActivity = (() => {
     const body = el('p', item.msg, messageClass || 'comment-message'); host.append(body);
     emoticons().then(items => {
       if (!body.isConnected || !items.length) return;
-      const map = new Map(items.map(item => [item.code, item]));
-      const parts = item.msg.split(/(:[A-Za-z0-9_]{1,32}:)/g);
-      body.replaceChildren();
-      for (const part of parts) {
-        const emoji = map.get(part.slice(1, -1));
-        if (/^:[A-Za-z0-9_]{1,32}:$/.test(part) && emoji) {
-          const img = el('img'); img.src = emoji.url; img.alt = part; img.title = emoji.label; img.className = 'custom-emoticon'; body.append(img);
-        } else body.append(el('span', part));
-      }
+      body.replaceChildren(...emoticonNodes(item.msg, items));
     }).catch(() => { /* 목록 통신 실패 시에도 원문 코드와 본문은 계속 보여줘요. */ });
     if (item.image_url) {
       const link = el('a', null, 'activity-image'); link.href = item.image_url; link.target = '_blank'; link.rel = 'noopener';
@@ -132,5 +160,5 @@ window.NHActivity = (() => {
       link.append(img); host.append(link);
     }
   }
-  return { tools, render, icon };
+  return { tools, render, icon, emoticons, emoticonize, emoticonHtml };
 })();

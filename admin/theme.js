@@ -296,8 +296,103 @@ const EDITOR_GRID_STEP = 16;
 let editorGridOn = false;
 let editorClickAllowed = false;
 let editorMusicOn = true;
+let playerPaneActive = false, playerPreviewOpen = false;
 const MUSIC_PREVIEW_MINI_H = 53;
 const MUSIC_PREVIEW_VARS = ['--pt', '--pt-rgb', '--pt2', '--ink', '--bg'];
+const playerForm = $('tm-player-form');
+const playerPreview = playerForm ? el('iframe', { title: '뮤직 플레이어 미리보기' }) : null;
+const playerWindow = playerPreview ? el('div', { className: 'tm-player-window', hidden: true }, playerPreview) : null;
+if (playerWindow) $('tm-viewport').append(playerWindow);
+const playerColors = { background: ['--bg', '#080c22'], text: ['--ink', '#e8ecff'], accent: ['--pt', '#33fff8'] };
+const playerOptions = ['shape', 'buttonSize', 'tabShape'];
+const playerFields = [...Object.keys(playerColors), ...playerOptions];
+let savedPlayerColors = {}, playerDrafts = {}, appliedPlayerSkin = '';
+const isPlayerHex = value => /^#[0-9a-f]{6}$/i.test(value);
+const playerDirty = () => (appliedPlayerSkin && playerForm.elements.skin.value !== appliedPlayerSkin) ||
+  Object.entries(playerDrafts).some(([skin, draft]) =>
+    playerFields.some(key => (draft[key] || '') !== (savedPlayerColors[skin]?.[key] || '')));
+function paintPlayerColors() {
+  if (!playerForm) return;
+  const vp = $('tm-viewport'), skin = playerForm.elements.skin.value;
+  const colors = playerDrafts[skin] || {}, overrides = {};
+  const sitePoint = S.draft?.colors?.pt || S.bg?.pt || S.site?.bg?.pt || '';
+  if (isPlayerHex(sitePoint)) overrides.sitePoint = sitePoint;
+  for (const [key, [themeVar, fallback]] of Object.entries(playerColors)) {
+    const override = isPlayerHex(colors[key]) ? colors[key] : '';
+    if (override) overrides[key] = override;
+    const themeValue = vp.style.getPropertyValue(themeVar).trim();
+    const resolved = override || (key === 'accent' && overrides.sitePoint) || themeValue || fallback;
+    const picker = playerForm.querySelector(`[data-color="${key}"]`);
+    picker.value = isPlayerHex(resolved) ? resolved : fallback;
+    vp.style.setProperty('--tm-mp-' + key, resolved);
+  }
+  for (const key of playerOptions) overrides[key] = colors[key] || '';
+  $('tm-mp-tab').dataset.tabShape = overrides.tabShape;
+  if (playerPreview.hasAttribute('src')) {
+    const theme = Object.fromEntries(MUSIC_PREVIEW_VARS.map(key => [key, vp.style.getPropertyValue(key)]));
+    playerPreview.contentWindow?.postMessage({ wakkuStudioMusic: { skin, colors: overrides, theme } }, location.origin);
+  }
+}
+function setStudioPlayerPane(active) {
+  if (playerPaneActive === active) return;
+  playerPaneActive = active;
+  playerPreviewOpen = active;
+  fit();
+}
+if (playerPreview) {
+  playerPreview.addEventListener('load', paintPlayerColors);
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== playerPreview.contentWindow || e.data?.wakkuStudioMusicClose !== true) return;
+    playerPreviewOpen = false;
+    fit();
+    $('tm-editor-music').focus();
+  });
+}
+function selectPlayerColors() {
+  const colors = playerDrafts[playerForm.elements.skin.value] || {};
+  for (const key of playerFields) playerForm.elements[key].value = colors[key] || '';
+  paintPlayerColors();
+}
+function readPlayerColors() {
+  const colors = {};
+  for (const key of playerFields) colors[key] = playerForm.elements[key].value;
+  playerDrafts[playerForm.elements.skin.value] = colors;
+  paintPlayerColors();
+}
+if (playerForm) {
+  for (const key of playerOptions) playerForm.elements[key].onchange = readPlayerColors;
+  playerForm.elements.skin.onchange = selectPlayerColors;
+  for (const key of Object.keys(playerColors)) {
+    playerForm.elements[key].oninput = readPlayerColors;
+    playerForm.querySelector(`[data-color="${key}"]`).oninput = e => {
+      playerForm.elements[key].value = e.currentTarget.value;
+      readPlayerColors();
+    };
+  }
+  $('tm-player-reset').onclick = () => {
+    for (const key of Object.keys(playerColors)) playerForm.elements[key].value = '';
+    readPlayerColors();
+  };
+  playerForm.onsubmit = e => {
+    e.preventDefault();
+    const skin = playerForm.elements.skin.value;
+    const submit = playerForm.querySelector('[type=submit]');
+    const submitted = { ...playerDrafts[skin] };
+    run(async () => {
+      submit.disabled = true;
+      try {
+        const saved = await api('music_colors_save', { skin, colors: submitted, apply: true });
+        appliedPlayerSkin = skin;
+        savedPlayerColors[skin] = saved;
+        if (playerFields.every(key => playerDrafts[skin]?.[key] === submitted[key])) {
+          playerDrafts[skin] = { ...saved };
+          if (playerForm.elements.skin.value === skin) selectPlayerColors();
+        }
+        notice('뮤직 플레이어 스킨을 사이트에 적용했어요.');
+      } finally { submit.disabled = false; }
+    });
+  };
+}
 function previewMusicTrack() {
   const pls = Array.isArray(S.site?.music) ? S.site.music : [];
   const pl = pls.find(p => p?.default && p.items?.length) || pls.find(p => p?.items?.length);
@@ -325,6 +420,7 @@ function syncMusicPreviewTheme(w = fwin()) {
     if (val) vp.style.setProperty(k, val);
     else vp.style.removeProperty(k);
   }
+  paintPlayerColors();
 }
 const guardedPreviewDocuments = new WeakSet();
 function guardPreviewNavigation(e) {
@@ -368,9 +464,9 @@ $('tm-editor-click').onclick = e => {
   syncPreviewInput(fwin());
 };
 if ($('tm-editor-music')) {
-  $('tm-editor-music').onclick = e => {
-    editorMusicOn = !editorMusicOn;
-    e.currentTarget.setAttribute('aria-pressed', String(editorMusicOn));
+  $('tm-editor-music').onclick = () => {
+    if (playerPaneActive) playerPreviewOpen = !playerPreviewOpen;
+    else editorMusicOn = !editorMusicOn;
     fit();
     if (S.draft && !S.builtin) { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); }
   };
@@ -1428,13 +1524,21 @@ function fit() {
   const changed = S.view !== nextView;
   S.view = nextView;
   const wrap = $('tm-wrap'), vp = $('tm-viewport'), tab = $('tm-mp-tab'), mini = $('tm-mp-mini');
-  const showMini = editorMusicOn && previewView === 'm', showTab = editorMusicOn && previewView !== 'm';
+  const showPlayer = playerPaneActive && playerPreviewOpen;
+  const showMini = !showPlayer && editorMusicOn && previewView === 'm';
+  const showTab = !showPlayer && editorMusicOn && previewView !== 'm';
   const miniH = showMini ? MUSIC_PREVIEW_MINI_H : 0;
   const s = Math.min(1, wrap.clientWidth / W, wrap.clientHeight / H);
   Object.assign((vp || frame).style, { width: W + 'px', height: H + 'px', transform: `scale(${s})`, left: (wrap.clientWidth - W * s) / 2 + 'px', top: (wrap.clientHeight - H * s) / 2 + 'px' });
   if (vp) Object.assign(frame.style, { width: W + 'px', height: (H - miniH) + 'px', transform: '', left: '0', top: '0' });
   if (tab) tab.hidden = !showTab;
   if (mini) mini.hidden = !showMini;
+  if (playerWindow) {
+    playerWindow.dataset.view = previewView;
+    playerWindow.hidden = !showPlayer;
+    if (showPlayer && !playerPreview.hasAttribute('src')) playerPreview.src = '../index.php?music_preview=1';
+  }
+  $('tm-editor-music')?.setAttribute('aria-pressed', String(playerPaneActive ? showPlayer : editorMusicOn));
   syncMusicPreview();
   if (changed) { UI.props(); if (!S.builtin && S.draft) UI.global(); }
 }
@@ -1988,7 +2092,7 @@ async function importTheme(file) {
 }
 $('tm-import').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) run(() => importTheme(f)); };
 
-addEventListener('beforeunload', e => { if (S.dirty) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (S.dirty || playerDirty()) e.preventDefault(); });
 const studioPages = () => (S.site?.pages?.length ? S.site.pages : [{ slug: 'intro', title: 'INTRO' }]).map(page => ({
   title: page.title,
   url: 'themes/mono/intro.html' + (page.slug === 'intro' ? '' : '?page=' + encodeURIComponent(page.slug)),
@@ -1997,7 +2101,15 @@ const bootStudio = () => run(async () => {
   const me = await api('me'); S.csrf = me.csrf;
   if (!me.admin) { $('tm-login').hidden = false; return; }
   $('tm-app').hidden = false; fit();
-  [S.site, S.home] = await Promise.all([api('site'), api('home'), refreshLib()]);
+  const [site, home, player] = await Promise.all([api('site'), api('home'), api('music_colors'), refreshLib()]);
+  S.site = site; S.home = home;
+  if (playerForm) {
+    savedPlayerColors = player.colors;
+    playerDrafts = clone(savedPlayerColors);
+    appliedPlayerSkin = player.skin;
+    playerForm.elements.skin.value = appliedPlayerSkin;
+    selectPlayerColors();
+  }
   syncMusicPreview();
   S.bg = { ...S.home.bg };
   $('tm-links').replaceChildren(
