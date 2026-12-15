@@ -11,15 +11,18 @@ function home_setting(string $name): array
 
 function route_home(): void
 {
-    $recent = db()->query("SELECT p.id AS id, CASE WHEN p.spoiler=1 THEN '■■■■■ (스포일러)' ELSE p.title END AS label, p.created_at AS created_at, b.slug, b.title AS board_title, 'board' AS type, b.skin AS skin
-        FROM posts p JOIN boards b ON b.id=p.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='board'
+    $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
+    $readFilter = function_exists('board_read_filter_sql') ? board_read_filter_sql('b') : '';
+    $recent = $pdo->query("SELECT p.id AS id, CASE WHEN p.spoiler=1 THEN '■■■■■ (스포일러)' ELSE p.title END AS label, p.created_at AS created_at, b.slug, b.title AS board_title, 'board' AS type, b.skin AS skin
+        FROM posts p JOIN boards b ON b.id=p.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='board'" . $readFilter . "
         UNION ALL
         SELECT g.id, CASE
             WHEN g.is_secret=1 AND NOT (b.skin='fuse' AND COALESCE(g.secret_pw, '')<>'' AND TRIM(g.msg)<>'') THEN '비밀글입니다'
             ELSE g.msg
         END AS label,
         g.created_at, b.slug, b.title AS board_title, 'guestbook' AS type, b.skin AS skin
-        FROM guestbook g JOIN boards b ON b.id=g.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='guestbook'
+        FROM guestbook g JOIN boards b ON b.id=g.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='guestbook'" . $readFilter . "
         ORDER BY created_at DESC, id DESC LIMIT 10")->fetchAll();
     // Guestbook pagination is newest-first, ten messages per page.
     foreach ($recent as &$row) {

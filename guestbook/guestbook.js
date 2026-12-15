@@ -1,7 +1,7 @@
 'use strict';
 // 방명록의 모든 화면 문자열은 textContent로 출력해요.
 const BOOK = new URLSearchParams(location.search).get('book') || 'guestbook';
-const state = { admin: false, csrf: '', page: 1, skin: 'default' };
+const state = { admin: false, member: null, membership: { mode: 'off' }, board: null, csrf: '', page: 1, skin: 'default' };
 const byId = id => document.getElementById(id);
 const form = byId('guest-form');
 let media, tk = NHActivity;               // tk: 이 방명록이 쓰는 도구 모음(후세터 스킨이면 NHFuse)
@@ -9,8 +9,11 @@ const loadCss = href => new Promise(done => { const l = document.createElement('
 const loadScript = src => new Promise((done, fail) => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = () => fail(new Error('스킨을 불러오지 못했어요.')); document.head.append(s); });
 async function setupSkin() {
   try {
-    const boards = (await api('site')).data.boards;
-    state.skin = (boards.find(b => b.type === 'guestbook' && b.slug === BOOK) || {}).skin || 'default';
+    const siteData = (await api('site')).data;
+    const boards = siteData.boards.concat(siteData.hidden_boards || []);
+    const board = boards.find(b => b.type === 'guestbook' && b.slug === BOOK) || {};
+    state.board = board;
+    state.skin = board.skin || 'default';
   } catch (error) { /* 스킨을 알 수 없으면 기본 방명록으로 열어요. */ }
   if (state.skin === 'fuse') {
     await Promise.all([loadCss('../skins/fuse/fuse.css'), loadScript('../skins/fuse/fuse.js?v=20261108-2')]);
@@ -20,14 +23,24 @@ async function setupSkin() {
   }
   media = tk.tools(form, byId('msg'));
   const identity = form.querySelector('.compose-identity');
-  identity.hidden = state.admin;
-  byId('nick').required = !state.admin;
+  const loggedMember = !!state.member && !state.admin;
+  identity.hidden = state.admin || loggedMember;
+  byId('nick').required = !state.admin && !loggedMember;
   byId('notice-field').hidden = !state.admin || state.skin === 'fuse';   // 후세터는 공지 등록 없음
-  byId('delete-password-field').hidden = state.admin;      // 일반 사용자는 모든 스킨에서 글 비밀번호를 정해요(삭제·수정용, 비밀글 열람용)
-  byId('delete-password').required = !state.admin;
+  byId('delete-password-field').hidden = state.admin || loggedMember;      // 비회원 사용자는 글 비밀번호를 정해요(회원은 계정 본인 확인)
+  byId('delete-password').required = !state.admin && !loggedMember;
   if (state.skin !== 'fuse') byId('delete-password-field').firstChild.textContent = '비밀번호 ';      // 덧글 폼과 같은 이름
   media.el.querySelector('.compose-toolbar').append(byId('send'));
   form.insertBefore(media.el, byId('form-status'));
+  const policy = state.board?.write_policy || 'public';
+  if (!state.admin && (policy === 'admin' || (policy === 'member' && !state.member))) {
+    form.hidden = true;
+    if (policy === 'member') {
+      const gate = el('div', null, 'paper member-gate-box');
+      gate.append(el('p', '회원 로그인 후 방명록을 남길 수 있어요.'), button('회원 로그인 / 가입', () => window.WakkuMemberOpen?.('login')));
+      form.after(gate);
+    }
+  }
 }
 // 잠긴 비밀글에 열람 비밀번호를 넣어 여는 입력란. 맞으면 이 세션에서 글·사진·댓글이 열려요.
 function unlockBox(item) {
@@ -66,7 +79,11 @@ async function api(route, data, page) {
   let result;
   try { result = await response.json(); }
   catch (error) { throw new Error('서버 응답을 읽을 수 없어요. 새로고침해 주세요.'); }
-  if (!response.ok || !result.success) throw new Error(result.error || '요청을 처리하지 못했어요.');
+  if (!response.ok || !result.success) {
+    const err = new Error(result.error || '요청을 처리하지 못했어요.');
+    err.status = response.status;
+    throw err;
+  }
   return result;
 }
 function button(text, action) {
@@ -140,12 +157,25 @@ async function load() {
       if (item.is_notice) header.append(el('span', '공지', 'notice-badge'));
       if (tk.nameExtras) name.append(...tk.nameExtras(item));      // 후세터: 닉네임 옆 SPOILER 표식
       header.append(name, el('time', item.created_at, 'meta'));
+      if (state.admin && item.author_ip) header.append(el('span', item.author_ip, 'meta'));
       if (state.admin) { const edit = button('편집', () => editEntry(item, content, edit)); header.append(edit); }
       else if (item.mine || +item.can_delete > 0) { const edit = button('편집', () => editEntry(item, content, edit, true)); header.append(edit); }      // 비밀번호로 연 작성자 본인
       if (state.admin || item.mine || +item.can_delete > 0) {
         const del = button('삭제', () => removeEntry(item.id, del, !state.admin && item.mine));
         del.setAttribute('aria-label', item.nick + '님의 메시지 삭제');
         header.append(del);
+      }
+      if (state.admin && item.can_ban_ip) {
+        const ban = button('IP 차단', async () => {
+          if (!confirm(`"${item.nick}" 작성자의 IP를 차단할까요?\n(쓰기·가입·로그인 영구 차단 · 관리자 > 보안 설정에서 해제·변경 가능)`)) return;
+          ban.disabled = true;
+          try {
+            const res = await api('ip_ban_save', { source_type: 'guestbook', source_id: item.id, scope: 'write', duration: 'perm', reason: `방명록 #${item.id} (${item.nick})` });
+            byId('list-status').textContent = `IP 차단을 등록했어요 (${res.data.target_type === 'hash' ? '작성자 해시' : res.data.target}).`;
+          } catch (error) { byId('list-status').textContent = error.message; }
+          finally { ban.disabled = false; }
+        });
+        header.append(ban);
       }
       if (tk.headerExtras) header.append(...tk.headerExtras(item, BOOK, text => { byId('list-status').textContent = text; }));
       const content = el('div', null, 'guest-content');
@@ -201,13 +231,19 @@ async function load() {
   } catch (error) {
     if (current !== request) return;
     byId('list-status').textContent = error.message;
-    byId('pager').replaceChildren(button('다시 불러오기', load));
+    if (error.status === 401 && window.WakkuMemberOpen) {
+      form.hidden = true;
+      byId('pager').replaceChildren(button('회원 로그인 / 가입', () => window.WakkuMemberOpen('login')));
+    } else {
+      byId('pager').replaceChildren(button('다시 불러오기', load));
+    }
   }
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const nick = state.admin ? '관리자' : byId('nick').value.trim(), msg = byId('msg').value.trim();
-  const deletePassword = byId('delete-password').value;
+  const loggedMember = !!state.member && !state.admin;
+  const nick = state.admin ? '관리자' : (loggedMember ? state.member.nick : byId('nick').value.trim()), msg = byId('msg').value.trim();
+  const deletePassword = loggedMember ? '' : byId('delete-password').value;
   const status = byId('form-status');
   const hasExtra = !!(media.hasExtra && media.hasExtra());
   if (!nick || (!msg && !media.hasImage() && !hasExtra) || Array.from(nick).length > 20 || Array.from(msg).length > 300 || (media.extraTooLong && media.extraTooLong())) {
@@ -217,7 +253,7 @@ form.addEventListener('submit', async event => {
   byId('send').disabled = true;
   status.textContent = '';
   try {
-    if (!state.admin && (!deletePassword || new TextEncoder().encode(deletePassword).length > 72)) {
+    if (!state.admin && !loggedMember && (!deletePassword || new TextEncoder().encode(deletePassword).length > 72)) {
       throw new Error('비밀번호는 1자 이상, 72바이트 이하로 입력해 주세요.');
     }
     const saved = await api('guestbook_save', media.payload({ nick, msg, delete_password: deletePassword, website: byId('website').value, notice: state.admin && byId('notice').checked }));

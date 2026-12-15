@@ -24,7 +24,11 @@ async function api(route, data, extra = '') {
   } catch (e) { throw new Error('서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.'); }
   let out;
   try { out = await response.json(); } catch (e) { throw new Error('서버 응답을 읽을 수 없어요. 파일이 너무 크면 서버가 거절했을 수 있어요.'); }
-  if (!response.ok || !out.success) throw new Error(out.error || '요청을 처리하지 못했어요.');
+  if (!response.ok || !out.success) {
+    const err = new Error(out.error || '요청을 처리하지 못했어요.');
+    err.status = response.status;
+    throw err;
+  }
   return out;
 }
 
@@ -49,7 +53,16 @@ async function load() {
     renderCats(out.meta.all); renderGrid(); renderPager(pages); fillCategorySelects();
     $('list-status').textContent = out.data.length ? '' : (state.cats.length ? '아직 사진이 없어요.' : '카테고리가 아직 없어요. 관리자 → 콘텐츠 관리에서 먼저 만들어 주세요.');
     if (pendingPhoto) { const i = state.items.findIndex(x => x.id === pendingPhoto); pendingPhoto = 0; if (i >= 0) openLightbox(i); }   // 공유 링크로 들어온 사진
-  } catch (e) { if (seq === loadSeq) $('list-status').textContent = e.message; }
+  } catch (e) {
+    if (seq === loadSeq) {
+      if (e.status === 401 && window.WakkuMemberOpen) {
+        const b = el('button', '회원 로그인 / 가입', 'btn solid sm'); b.type = 'button'; b.onclick = () => window.WakkuMemberOpen('login');
+        $('list-status').replaceChildren(el('span', e.message + ' '), b);
+      } else {
+        $('list-status').textContent = e.message;
+      }
+    }
+  }
 }
 
 function renderCats(all) {

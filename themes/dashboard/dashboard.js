@@ -103,10 +103,30 @@
         li.append(a); ul.append(li);
       }
     }
+    const navBtn = (label, onClick, cls = '') => {
+      const li = el('li'); li.className = ('account-li ' + cls).trim();
+      const a = el('a', label); a.href = '#';
+      a.addEventListener('click', e => { e.preventDefault(); onClick(a); });
+      li.append(a); ul.append(li);
+    };
     if (user?.admin) {
       const li = el('li');
       const a = el('a', 'ADMIN'); a.href = new URL('admin/', root).href;
       li.append(a); ul.append(li);
+    } else if (user?.member) {
+      navBtn(user.member.nick, () => window.WakkuMemberOpen?.('profile'));
+      navBtn('로그아웃', async () => {
+        try {
+          await fetch(new URL('api/index.php?r=member_logout', root), {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': user.csrf },
+            body: '{}'
+          });
+        } catch {}
+        location.reload();
+      }, 'account-main');
+    } else if (user?.membership?.mode && user.membership.mode !== 'off') {
+      navBtn('로그인', () => window.WakkuMemberOpen?.('login'), 'account-main');
     }
   }
 

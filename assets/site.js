@@ -270,6 +270,11 @@
         if (menu.target !== 'home' && !board && !pg) return null;
         const a = document.createElement('a'); labelNodes(menu, a);
         a.href = new URL(menu.target === 'home' ? './' : pg ? (pg.slug === 'intro' ? 'themes/mono/intro.html' : 'themes/mono/intro.html?page=' + encodeURIComponent(pg.slug)) : `${board.type}/?${queryKey(board.type)}=${encodeURIComponent(board.slug)}`, root);
+        if (board && (board.read_policy || 'public') === 'member') {
+          a.dataset.memberLock = '1';
+          const lk = document.createElement('span'); lk.className = 'nav-lock'; lk.setAttribute('aria-label', '회원 전용'); lk.textContent = '🔒';
+          a.append(lk);
+        }
         if (board && location.pathname.includes('/' + board.type + '/') && (new URLSearchParams(location.search).get(queryKey(board.type)) || board.type) === board.slug) {
           a.className = 'cur'; a.setAttribute('aria-current', 'page');
         }
@@ -337,22 +342,184 @@
     }
   }
   function applyUser(user) {
-    if (!user.admin) return;
     const nav = header.querySelector('nav');
-    if (nav) { const admin = document.createElement('a'); admin.href = new URL('admin/', root); labelNodes({ label: '관리', icon: 'fa-solid fa-gear' }, admin); nav.append(admin); }
-    const form = document.getElementById('guest-form'); if (form) form.hidden = false;
-      const logout = document.createElement('button'); logout.type = 'button'; logout.textContent = '로그아웃';
+    if (nav && (user.admin || user.member)) {
+      nav.querySelectorAll('.nav-lock').forEach(el => el.remove());
+    }
+    const mode = user.membership?.mode || 'off';
+    const postJson = async (route, payload) => {
+      const response = await fetch(new URL('api/index.php?r=' + route, root), {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': user.csrf },
+        body: JSON.stringify(payload || {})
+      });
+      const out = await response.json();
+      if (!response.ok || !out.success) throw new Error(out.error || '요청에 실패했어요.');
+      return out.data;
+    };
+
+    // 회원 로그인 / 가입 / 내 정보 모달
+    let dlg = null;
+    const ensureDialog = () => {
+      if (dlg) return dlg;
+      const host = document.createElement('dialog');
+      host.className = 'member-dialog';
+      host.setAttribute('aria-label', '로그인 및 계정');
+      const head = document.createElement('div'); head.className = 'member-dialog-head';
+      const titleEl = document.createElement('h2');
+      const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'member-dialog-close'; closeBtn.textContent = '닫기';
+      closeBtn.onclick = () => host.close();
+      head.append(titleEl, closeBtn);
+      const body = document.createElement('div'); body.className = 'member-dialog-body';
+      const statusEl = document.createElement('p'); statusEl.className = 'member-dialog-status'; statusEl.setAttribute('role', 'status');
+      const setStatus = (msg, okMsg = false) => { statusEl.textContent = msg || ''; statusEl.className = 'member-dialog-status' + (okMsg ? ' ok' : ''); };
+
+      const field = (labelText, name, type = 'text', extra = {}) => {
+        const lbl = document.createElement('label'); lbl.textContent = labelText;
+        const inp = document.createElement(type === 'textarea' ? 'textarea' : 'input');
+        if (type !== 'textarea') inp.type = type;
+        inp.name = name;
+        for (const [k, v] of Object.entries(extra)) { if (v !== undefined) inp[k] = v; }
+        lbl.append(inp);
+        return { lbl, inp };
+      };
+
+      // 화면 전환: 탭 대신 로그인 창의 '회원가입' 버튼, 가입 창의 '로그인' 링크로 오가요
+      const switcher = (hint, label, to, kind) => {
+        const box = document.createElement('div'); box.className = 'member-switch' + (kind ? ' ' + kind : '');
+        const text = document.createElement('span'); text.textContent = hint;
+        const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
+        btn.onclick = () => { switchTab(to); body.querySelector('form:not([hidden]) input')?.focus(); };
+        box.append(text, btn);
+        return box;
+      };
+
+      // 로그인 폼
+      const loginForm = document.createElement('form');
+      const lUser = field('아이디', 'username', 'text', { maxLength: 32, required: true, autocomplete: 'username' });
+      const lPw = field('비밀번호', 'password', 'password', { maxLength: 72, required: true, autocomplete: 'current-password' });
+      const lRemWrap = document.createElement('label'); lRemWrap.className = 'member-check';
+      const lRem = document.createElement('input'); lRem.type = 'checkbox'; lRem.name = 'remember';
+      lRemWrap.append(lRem, document.createTextNode('자동 로그인 (30일)'));
+      const lBtn = document.createElement('button'); lBtn.type = 'submit'; lBtn.className = 'member-dialog-submit'; lBtn.textContent = '로그인';
+      loginForm.append(lUser.lbl, lPw.lbl, lRemWrap, lBtn, switcher('아직 계정이 없으신가요?', '회원가입', 'register'));
+      loginForm.onsubmit = async e => {
+        e.preventDefault(); setStatus(''); lBtn.disabled = true;
+        try {
+          await postJson('member_login', { username: lUser.inp.value, password: lPw.inp.value, remember: lRem.checked });
+          location.reload();
+        } catch (err) { setStatus(err.message); lBtn.disabled = false; }
+      };
+
+      // 회원가입 폼
+      const signupForm = document.createElement('form'); signupForm.hidden = true;
+      const noticeBox = document.createElement('p'); noticeBox.className = 'member-dialog-notice';
+      const sNotice = user.membership?.signup_notice || '';
+      const modeHint = mode === 'approval' ? '가입 신청 후 관리자 승인을 받으면 로그인할 수 있어요.' : '';
+      const noticeText = [sNotice, modeHint].filter(Boolean).join('\n');
+      noticeBox.textContent = noticeText; noticeBox.hidden = !noticeText;
+      const rUser = field('아이디 (영문 소문자·숫자·밑줄 3~32자)', 'username', 'text', { maxLength: 32, required: true, autocomplete: 'username' });
+      const rNick = field('닉네임 (1~20자)', 'nick', 'text', { maxLength: 20, required: true, autocomplete: 'nickname' });
+      const rPw = field('비밀번호 (8자 이상)', 'password', 'password', { minLength: 8, maxLength: 72, required: true, autocomplete: 'new-password' });
+      const rPw2 = field('비밀번호 확인', 'password2', 'password', { minLength: 8, maxLength: 72, required: true, autocomplete: 'new-password' });
+      const rBio = field(mode === 'approval' ? '가입 인사말 (선택 · 관리자 확인용)' : '한마디 (선택)', 'bio', 'textarea', { rows: 2, maxLength: 300 });
+      rBio.lbl.hidden = mode !== 'approval';
+      const rBtn = document.createElement('button'); rBtn.type = 'submit'; rBtn.className = 'member-dialog-submit';
+      rBtn.textContent = mode === 'approval' ? '가입 신청하기' : '회원가입';
+      signupForm.append(noticeBox, rUser.lbl, rNick.lbl, rPw.lbl, rPw2.lbl, rBio.lbl, rBtn, switcher('이미 계정이 있으신가요?', '로그인', 'login', 'is-link'));
+      signupForm.onsubmit = async e => {
+        e.preventDefault(); setStatus('');
+        if (rPw.inp.value !== rPw2.inp.value) { setStatus('비밀번호 확인이 일치하지 않아요.'); return; }
+        rBtn.disabled = true;
+        try {
+          const out = await postJson('member_register', { username: rUser.inp.value, nick: rNick.inp.value, password: rPw.inp.value, bio: rBio.inp.value });
+          if (out.pending) {
+            signupForm.reset();
+            setStatus(out.message || '가입 신청이 접수되었어요. 관리자 승인 후 로그인할 수 있어요.', true);
+            rBtn.disabled = false;
+          } else {
+            location.reload();
+          }
+        } catch (err) { setStatus(err.message); rBtn.disabled = false; }
+      };
+
+      // 내 정보 수정 폼
+      const profileForm = document.createElement('form'); profileForm.hidden = true;
+      const pNick = field('닉네임 (1~20자)', 'nick', 'text', { maxLength: 20, required: true, value: user.member?.nick || '' });
+      const pCur = field('현재 비밀번호 (비밀번호 변경 시)', 'current', 'password', { maxLength: 72, autocomplete: 'current-password' });
+      const pNew = field('새 비밀번호 (8자 이상 · 선택)', 'new', 'password', { minLength: 8, maxLength: 72, autocomplete: 'new-password' });
+      const pBtn = document.createElement('button'); pBtn.type = 'submit'; pBtn.className = 'member-dialog-submit'; pBtn.textContent = '변경사항 저장';
+      profileForm.append(pNick.lbl, pCur.lbl, pNew.lbl, pBtn);
+      profileForm.onsubmit = async e => {
+        e.preventDefault(); setStatus(''); pBtn.disabled = true;
+        try {
+          await postJson('member_profile_save', { nick: pNick.inp.value, current: pCur.inp.value, new: pNew.inp.value });
+          location.reload();
+        } catch (err) { setStatus(err.message); pBtn.disabled = false; }
+      };
+
+      const switchTab = modeTab => {
+        setStatus('');
+        const isProf = modeTab === 'profile';
+        loginForm.hidden = modeTab !== 'login';
+        signupForm.hidden = modeTab !== 'register';
+        profileForm.hidden = !isProf;
+        titleEl.textContent = isProf ? `내 정보 (@${user.member?.username || ''})` : modeTab === 'register' ? '회원가입' : '로그인';
+      };
+      host.addEventListener('click', e => { if (e.target === host) host.close(); });
+      body.append(loginForm, signupForm, profileForm, statusEl);
+      host.append(head, body);
+      document.body.append(host);
+      dlg = { host, switchTab, pNick, pCur, pNew };
+      return dlg;
+    };
+
+    if (mode !== 'off' || user.member) {
+      window.WakkuMemberOpen = (tab = user.member ? 'profile' : 'login') => {
+        const d = ensureDialog();
+        d.switchTab(tab);
+        d.host.showModal();
+      };
+    }
+
+    if (user.admin) {
+      if (nav) { const admin = document.createElement('a'); admin.href = new URL('admin/', root); labelNodes({ label: '관리', icon: 'fa-solid fa-gear' }, admin); nav.append(admin); }
+      const form = document.getElementById('guest-form'); if (form) form.hidden = false;
+      const logout = document.createElement('button'); logout.type = 'button'; logout.textContent = '로그아웃'; logout.className = 'account-main';
       const status = document.createElement('span'); status.className = 'account-status'; status.setAttribute('role', 'status');
       logout.addEventListener('click', async () => {
         logout.disabled = true;
         try {
-          const response = await fetch(new URL('api/index.php?r=logout', root), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': user.csrf } });
-          const out = await response.json();
-          if (!response.ok || !out.success) throw new Error(out.error || '로그아웃에 실패했어요.');
+          await postJson('logout', {});
           location.reload();
         } catch (error) { status.textContent = error.message; logout.disabled = false; }
       });
       account.replaceChildren(logout, status);
+      return;
+    }
+
+    if (user.member) {
+      const profBtn = document.createElement('button'); profBtn.type = 'button'; profBtn.textContent = user.member.nick;
+      profBtn.title = '내 정보 및 비밀번호 변경';
+      profBtn.onclick = () => window.WakkuMemberOpen('profile');
+      const logout = document.createElement('button'); logout.type = 'button'; logout.textContent = '로그아웃'; logout.className = 'account-main';
+      const status = document.createElement('span'); status.className = 'account-status'; status.setAttribute('role', 'status');
+      logout.addEventListener('click', async () => {
+        logout.disabled = true;
+        try {
+          await postJson('member_logout', {});
+          location.reload();
+        } catch (error) { status.textContent = error.message; logout.disabled = false; }
+      });
+      account.replaceChildren(profBtn, logout, status);
+      return;
+    }
+
+    if (mode !== 'off') {
+      const mLogin = document.createElement('button'); mLogin.type = 'button'; mLogin.textContent = '로그인';
+      mLogin.onclick = () => window.WakkuMemberOpen('login'); mLogin.className = 'account-main';
+      account.replaceChildren(mLogin);   // 회원가입은 로그인 창 안에서 들어가요
+    }
   }
   // 서버가 page.php로 데이터를 미리 넣어주면(WakkuBoot) 깜빡임 없이 바로 그려요. 없으면 API로 받아와요.
   const boot = window.WakkuBoot;

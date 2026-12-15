@@ -6,10 +6,12 @@ function route_guestbook(): void
 {
     $book = instance('guestbook');
     $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
+    if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $count=$pdo->prepare('SELECT COUNT(*) FROM guestbook WHERE board_id=?'); $count->execute([$book['id']]);
     $total=(int) $count->fetchColumn();
-    $st = $pdo->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, is_spoiler, ext_image, extra, is_notice, LENGTH(delete_pw) AS can_delete, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE board_id=? ORDER BY is_notice DESC, id DESC LIMIT ? OFFSET ?');
+    $st = $pdo->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, is_spoiler, ext_image, extra, is_notice, member_id, ip, ip_hash, LENGTH(delete_pw) AS can_delete, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE board_id=? ORDER BY is_notice DESC, id DESC LIMIT ? OFFSET ?');
     $st->bindValue(1, (int) $book['id'], PDO::PARAM_INT);
     $st->bindValue(2, 10, PDO::PARAM_INT);
     $st->bindValue(3, ($page - 1) * 10, PDO::PARAM_INT);
@@ -22,7 +24,15 @@ function route_guestbook(): void
 function route_guestbook_save(): void
 {
     $book = instance('guestbook');
-    if ($book['write_policy'] === 'admin' || is_admin()) { require_admin(); }
+    $policy = (string) ($book['write_policy'] ?? 'admin');
+    $member = null;
+    if ($policy === 'admin' || is_admin()) {
+        require_admin();
+    } elseif ($policy === 'member') {
+        $member = require_member();
+    } elseif (function_exists('is_member') && is_member()) {
+        $member = require_member();
+    }
     $in = activity_body();
     foreach (['nick', 'msg', 'website'] as $key) {
         if (isset($in[$key]) && !is_string($in[$key])) {
@@ -43,11 +53,28 @@ function route_guestbook_save(): void
     if ($ext !== '' && $image !== null) { fail('이미지는 한 가지 방법으로만 넣을 수 있어요.'); }
     if ($host === 'imgur' && $image === null) { fail('IMGUR에 올릴 이미지를 선택해 주세요.'); }
     $extra = $fuse ? fuse_extra($in) : '';
-    $nick = is_admin() ? (string) (site_settings()['admin_nick'] ?? '관리자') : trim($in['nick'] ?? '');
-    // 일반 사용자는 모든 스킨에서 글 비밀번호(삭제·수정용)를 꼭 정해요. 비밀글은 그 위의 옵션이에요.
-    $deletePw = !is_admin() ? guestbook_delete_password($in['delete_password'] ?? '') : '';
-    // 비밀글 열람 비밀번호: 후세터는 따로 받고, 다른 스킨은 글 비밀번호를 그대로 써요(관리자는 비우면 관리자 전용).
-    $secretPw = !$secret ? '' : ($fuse ? fuse_secret_pw($in) : $deletePw);
+    if (is_admin()) {
+        $nick = (string) (site_settings()['admin_nick'] ?? '관리자');
+        $deletePw = '';
+        $memberId = 0;      // 0 = 관리자 작성(알림에서 제외)
+    } elseif ($member !== null) {
+        $nick = $member['nick'];
+        $deletePw = '';
+        $memberId = $member['id'];
+    } else {
+        $nick = trim($in['nick'] ?? '');
+        // 일반 사용자는 모든 스킨에서 글 비밀번호(삭제·수정용)를 꼭 정해요. 비밀글은 그 위의 옵션이에요.
+        $deletePw = guestbook_delete_password($in['delete_password'] ?? '');
+        $memberId = null;
+    }
+    // 비밀글 열람 비밀번호: 후세터는 따로 받고(회원은 비워 두면 관리자·본인만 열람), 다른 스킨은 비회원은 글 비밀번호·회원은 관리자·본인 전용.
+    if (!$secret) {
+        $secretPw = '';
+    } elseif ($fuse) {
+        $secretPw = ($member !== null && trim((string) ($in['secret_pw'] ?? '')) === '') ? '' : fuse_secret_pw($in);
+    } else {
+        $secretPw = $deletePw;
+    }
     $msg = trim($in['msg'] ?? '');
     if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20 || ($msg === '' && $image === null && $ext === '' && $extra === '') || mb_strlen($msg, 'UTF-8') > 300) {
         fail('닉네임은 1~20자, 메시지는 1~300자로 입력해 주세요.');
@@ -77,10 +104,12 @@ function route_guestbook_save(): void
     }
     if ($spoiler) { $thumb = fuse_make_thumb($source, $ext); }     // 공유 카드(트위터 등)용 블러 이미지
     $notice = is_admin() && !empty($in['notice']) ? 1 : 0;      // 공지는 관리자만
-    $id = activity_insert('INSERT INTO guestbook (nick, msg, ip_hash, created_at, board_id, is_secret, image, image_mime, is_spoiler, ext_image, og_thumb, extra, secret_pw, delete_pw, is_notice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [$nick, $msg, $ip, date('Y-m-d H:i:s'), $book['id'], $secret, $image, $mime, $spoiler, $ext, $thumb, $extra, $secretPw, $deletePw, $notice], [6, 10]);
+    if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
+    $rawIp = is_admin() ? '' : (function_exists('client_ip') ? client_ip() : '');
+    $id = activity_insert('INSERT INTO guestbook (nick, msg, ip_hash, created_at, board_id, is_secret, image, image_mime, is_spoiler, ext_image, og_thumb, extra, secret_pw, delete_pw, is_notice, member_id, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [$nick, $msg, $ip, date('Y-m-d H:i:s'), $book['id'], $secret, $image, $mime, $spoiler, $ext, $thumb, $extra, $secretPw, $deletePw, $notice, $memberId, $rawIp], [6, 10]);
     if ($secretPw !== '') { $_SESSION['gb_unlocked'][(int) $id] = true; }      // 방금 쓴 사람은 비밀번호를 다시 묻지 않고 바로 볼 수 있어요
-    if ($deletePw !== '') { $_SESSION['gb_owner'][(int) $id] = true; }         // 이 세션이 작성자예요(관리자 글은 글 비밀번호가 없어 해당 없음)
+    if ($deletePw !== '') { $_SESSION['gb_owner'][(int) $id] = true; }         // 이 세션이 작성자예요(관리자·회원 글은 해당 없음)
     ok(['id' => $id, 'extra_saved' => $extra !== '']);
 }
 
@@ -105,9 +134,23 @@ function guestbook_owner(int $id, int $boardId): bool
     return is_string($sent) && hash_equals((string) ($_SESSION['csrf'] ?? ''), $sent);
 }
 
-// 작성자 본인 수정: 내용과 비밀글 여부만 바꿔요. 비밀번호로 연 비밀글 작성자(세션)이거나, 글 비밀번호를 맞힌 사람이어야 해요.
+function guestbook_member_owner(int $id, int $boardId): bool
+{
+    if ($id < 1 || is_admin() || !function_exists('current_member')) { return false; }
+    $m = current_member();
+    if ($m === null) { return false; }
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($sent) || !hash_equals((string) ($_SESSION['csrf'] ?? ''), $sent)) { return false; }
+    $st = db()->prepare('SELECT member_id, is_notice FROM guestbook WHERE id=? AND board_id=?');
+    $st->execute([$id, $boardId]);
+    $row = $st->fetch();
+    return $row && empty($row['is_notice']) && !empty($row['member_id']) && (int) $row['member_id'] === $m['id'];
+}
+
+// 작성자 본인 수정: 내용과 비밀글 여부만 바꿔요. 회원 작성자 본인이거나, 비밀번호로 연 비밀글 작성자(세션)이거나, 글 비밀번호를 맞힌 사람이어야 해요.
 function guestbook_can_edit(int $id, int $boardId, $pw): bool
 {
+    if (guestbook_member_owner($id, $boardId)) { return true; }
     if (guestbook_owner($id, $boardId)) { return true; }
     if ($id < 1 || is_admin() || !is_string($pw) || $pw === '' || strlen($pw) > 72) { return false; }
     $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
@@ -147,7 +190,7 @@ function route_guestbook_delete(): void
     $in = json_body();
     $id = (int) ($in['id'] ?? 0);
     if (is_admin()) { require_admin(); }
-    elseif (!guestbook_owner($id, (int) $book['id'])) {      // 비밀글 작성자 본인은 비밀번호를 다시 묻지 않아요
+    elseif (!guestbook_member_owner($id, (int) $book['id']) && !guestbook_owner($id, (int) $book['id'])) {      // 비밀글·회원 작성자 본인은 비밀번호를 다시 묻지 않아요
         comment_limit('comment_delete_rate', 5);
         $check = db()->prepare('SELECT delete_pw FROM guestbook WHERE id=? AND board_id=?');
         $check->execute([$id, $book['id']]);

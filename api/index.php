@@ -27,6 +27,9 @@ require __DIR__ . '/fuse.php';
 require __DIR__ . '/album.php';
 require __DIR__ . '/import.php';
 require __DIR__ . '/neighbor.php';
+require __DIR__ . '/member.php';
+require __DIR__ . '/notifications.php';
+require __DIR__ . '/ipban.php';
 
 // ------------------------------------------------------------------ dispatch
 try {
@@ -77,6 +80,12 @@ try {
         'neighbor_accept' => [true, 'route_neighbor_accept'], 'neighbor_reject' => [true, 'route_neighbor_reject'],
         'neighbor_delete' => [true, 'route_neighbor_delete'], 'neighbor_edit' => [true, 'route_neighbor_edit'], 'neighbor_link_banner' => [true, 'route_neighbor_link_banner'],
         'neighbor_refresh' => [true, 'route_neighbor_refresh'], 'neighbor_seen' => [true, 'route_neighbor_seen'],
+        'member_register' => [true, 'route_member_register'], 'member_login' => [true, 'route_member_login'],
+        'member_logout' => [true, 'route_member_logout'], 'member_profile_save' => [true, 'route_member_profile_save'],
+        'members' => [false, 'route_members'], 'member_settings_save' => [true, 'route_member_settings_save'],
+        'member_approve' => [true, 'route_member_approve'], 'member_update' => [true, 'route_member_update'], 'member_delete' => [true, 'route_member_delete'],
+        'notifications' => [false, 'route_notifications'], 'notification_seen' => [true, 'route_notification_seen'],
+        'ip_bans' => [false, 'route_ip_bans'], 'ip_ban_save' => [true, 'route_ip_ban_save'], 'ip_ban_delete' => [true, 'route_ip_ban_delete'],
     ];
     $route = $routes[$r] ?? skin_api_route($r);
     if ($route === null) {
@@ -85,6 +94,7 @@ try {
     if ($route[0] !== $post) {
         fail('허용되지 않는 요청 방식이에요.', 405);
     }
+    ipban_enforce_api($r, $post);
     $route[1]();
 } catch (Throwable $e) {
     error_log('[board] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());

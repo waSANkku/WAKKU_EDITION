@@ -47,8 +47,8 @@ window.NHComments = (() => {
       box.append(make('summary', '삭제'));
       const form = make('form');
       const pw = field('삭제 비밀번호', 'password');
-      if (!session().admin) form.append(pw.wrap);
-      else form.append(make('p', '관리자 권한으로 삭제할까요?'));
+      if (!session().admin && !item.mine) form.append(pw.wrap);
+      else form.append(make('p', session().admin ? '관리자 권한으로 삭제할까요?' : '작성한 댓글을 삭제할까요?'));
       const submit = make('button', '삭제 확인', 'btn sm'); submit.type = 'submit';
       const error = make('p'); error.setAttribute('role', 'status');
       form.append(submit, error);
@@ -71,7 +71,7 @@ window.NHComments = (() => {
         const form = make('form', null, 'comment-edit-form blog-composer');
         form.style.gridColumn = '2'; form.style.marginTop = '10px';
         const pw = field('수정 비밀번호', 'password');
-        if (!session().admin) { const identity = make('div', null, 'compose-identity'); identity.append(pw.wrap); form.append(identity); }
+        if (!session().admin && !item.mine) { const identity = make('div', null, 'compose-identity'); identity.append(pw.wrap); form.append(identity); }
         const msgWrap = make('label', null, 'compose-message');
         const area = document.createElement('textarea'); area.className = 'in'; area.rows = 2; area.maxLength = 1000;
         area.setAttribute('aria-label', '덧글 내용 수정');
@@ -113,7 +113,23 @@ window.NHComments = (() => {
           const row = make('article', null, 'comment-row');
           const meta = make('header');
           const del = deleteControl(item); del.style.marginLeft = '-6px';      // 수정·삭제 사이 6px
-          meta.append(make('strong', item.nick), make('time', item.created_at, 'meta'), editControl(item, row), del);
+          meta.append(make('strong', item.nick), make('time', item.created_at, 'meta'));
+          if (session().admin && item.author_ip) meta.append(make('span', item.author_ip, 'meta'));
+          meta.append(editControl(item, row), del);
+          if (session().admin && item.can_ban_ip) {
+            const ban = make('button', 'IP 차단'); ban.type = 'button';
+            Object.assign(ban.style, { marginLeft: '-4px', padding: '0', border: '0', background: 'none', color: 'var(--comment-muted)', font: 'inherit', fontSize: '12px', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' });
+            ban.addEventListener('click', async () => {
+              if (!confirm(`"${item.nick}" 작성자의 IP를 차단할까요?\n(쓰기·가입·로그인 영구 차단 · 관리자 > 보안 설정에서 해제·변경 가능)`)) return;
+              ban.disabled = true;
+              try {
+                const res = await api('ip_ban_save', { source_type: 'comment', source_id: item.id, scope: 'write', duration: 'perm', reason: `댓글 #${item.id} (${item.nick})` });
+                status.textContent = `IP 차단을 등록했어요 (${res.data.target_type === 'hash' ? '작성자 해시' : res.data.target}).`;
+              } catch (e) { status.textContent = e.message; }
+              finally { ban.disabled = false; }
+            });
+            meta.append(ban);
+          }
           const content = make('div', null, 'comment-content');
           NHActivity.render(content, item);
           const avatar = make('span', Array.from(item.nick)[0] || '·', 'comment-avatar');
@@ -146,15 +162,16 @@ window.NHComments = (() => {
     const submit = make('button', '등록', 'btn solid'); submit.type = 'submit';
     const result = make('p'); result.setAttribute('role', 'status');
     const identity = make('div', null, 'compose-identity'); identity.append(nick.wrap, password.wrap);
-    // 관리자는 닉네임·비밀번호 없이 써요(이름은 사이트 설정의 관리자 닉네임, 수정·삭제는 관리자 권한).
-    if (session().admin) { identity.style.display = 'none'; nick.input.required = false; password.input.required = false; }
+    // 관리자·로그인 회원은 닉네임·비밀번호 없이 써요(회원은 가입 닉네임, 수정·삭제는 계정 본인 확인).
+    const isLogged = () => !!session().admin || !!session().member;
+    if (isLogged()) { identity.style.display = 'none'; nick.input.required = false; password.input.required = false; }
     media.el.querySelector('.compose-toolbar').append(submit);
     form.append(identity, message.wrap, trap.wrap, media.el, result);
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const admin = !!session().admin;
-      const n = admin ? '관리자' : nick.input.value.trim(), m = message.input.value.trim(), pw = admin ? '' : password.input.value;
-      if (!n || (!m && !media.hasImage()) || [...n].length > 20 || [...m].length > 1000 || (!admin && ([...pw].length < 4 || new TextEncoder().encode(pw).length > 72 || !pw.trim()))) {
+      const admin = !!session().admin, member = !admin && session().member;
+      const n = admin ? '관리자' : (member ? member.nick : nick.input.value.trim()), m = message.input.value.trim(), pw = (admin || member) ? '' : password.input.value;
+      if (!n || (!m && !media.hasImage()) || [...n].length > 20 || [...m].length > 1000 || (!admin && !member && ([...pw].length < 4 || new TextEncoder().encode(pw).length > 72 || !pw.trim()))) {
         result.textContent = '닉네임 1~20자, 댓글 1~1000자, 비밀번호 4자 이상·72바이트 이하를 확인해 주세요.'; return;
       }
       submit.disabled = true; result.textContent = '';

@@ -390,9 +390,11 @@ function neighbor_enrich_banners(array $banners): array
 function route_feed(): void
 {
     $selfUrl = rtrim(neighbor_self_url(), '/');
-    $st = db()->query("SELECT p.id, p.title, p.spoiler, p.created_at, b.slug AS board_slug, b.title AS board_title
+    $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
+    $st = $pdo->query("SELECT p.id, p.title, p.spoiler, p.created_at, b.slug AS board_slug, b.title AS board_title
         FROM posts p JOIN boards b ON b.id = p.board_id
-        WHERE b.enabled = 1 AND b.show_recent = 1 AND b.type = 'board'
+        WHERE b.enabled = 1 AND b.show_recent = 1 AND b.type = 'board' AND COALESCE(b.read_policy, 'public') = 'public'
         ORDER BY p.created_at DESC, p.id DESC LIMIT " . NEIGHBOR_MAX_POSTS);
     $posts = [];
     foreach ($st->fetchAll() as $row) {

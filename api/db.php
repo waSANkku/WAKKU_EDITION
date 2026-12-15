@@ -58,6 +58,14 @@ function migrate(PDO $pdo, bool $sqlite): void
         migrate_neighbors($pdo, $sqlite);
         $pdo->exec('INSERT INTO schema_version (version) VALUES (36)');
     }
+    if ($version < 37) {      // 회원제: 회원 계정·자동로그인·게시판 열람권한·작성자 연결
+        migrate_membership($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (37)');
+    }
+    if ($version < 38) {      // IP 차단 목록 및 작성자 IP 기록
+        migrate_ip_bans($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (38)');
+    }
 }
 
 function migrate_base(PDO $pdo, bool $sqlite): void
@@ -424,6 +432,84 @@ function migrate_neighbors(PDO $pdo, bool $sqlite): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS neighbor_rate (
         ip_hash VARCHAR(64) NOT NULL PRIMARY KEY, hits INT NOT NULL, at INT NOT NULL
     )$tail");
+}
+
+// 회원제: 회원 계정·자동 로그인·작성 제한·게시판 열람권한 및 글/댓글 작성자 연결.
+function migrate_membership(PDO $pdo, bool $sqlite): void
+{
+    $pk = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS members (
+        id $pk,
+        username VARCHAR(32) NOT NULL UNIQUE,
+        nick VARCHAR(20) NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        status VARCHAR(16) NOT NULL DEFAULT 'active',
+        bio VARCHAR(300) NOT NULL DEFAULT '',
+        memo VARCHAR(300) NOT NULL DEFAULT '',
+        created_at VARCHAR(19) NOT NULL,
+        last_login_at VARCHAR(19) NULL
+    )$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS member_remember (
+        token_hash VARCHAR(64) PRIMARY KEY,
+        member_id INT NOT NULL,
+        expires INT NOT NULL,
+        credential_hash VARCHAR(64) NOT NULL
+    )$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS member_rate (
+        ip_hash VARCHAR(64) NOT NULL PRIMARY KEY,
+        hits INT NOT NULL,
+        at INT NOT NULL
+    )$tail");
+    db_index($pdo, $sqlite, 'members_status', 'members', 'status, id');
+    db_index($pdo, $sqlite, 'member_remember_mid', 'member_remember', 'member_id');
+
+    $addCol = static function (string $table, string $col, string $def) use ($pdo, $sqlite): void {
+        $cols = $sqlite ? $pdo->query("PRAGMA table_info($table)")->fetchAll() : $pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll();
+        if (!$cols) { return; }
+        $names = array_column($cols, $sqlite ? 'name' : 'Field');
+        if (!in_array($col, $names, true)) {
+            $pdo->exec("ALTER TABLE `$table` ADD COLUMN $col $def");
+        }
+    };
+    $addCol('boards', 'read_policy', "VARCHAR(16) NOT NULL DEFAULT 'public'");
+    $addCol('posts', 'member_id', 'INT NULL DEFAULT NULL');
+    $addCol('posts', 'author_nick', "VARCHAR(20) NOT NULL DEFAULT ''");
+    $addCol('guestbook', 'member_id', 'INT NULL DEFAULT NULL');
+    $addCol('comments', 'member_id', 'INT NULL DEFAULT NULL');
+}
+
+// IP 차단 목록 및 댓글·방명록·게시글·회원 작성자 IP 기록.
+function migrate_ip_bans(PDO $pdo, bool $sqlite): void
+{
+    $pk = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ip_bans (
+        id $pk,
+        target_type VARCHAR(16) NOT NULL,
+        target VARCHAR(80) NOT NULL,
+        label VARCHAR(80) NOT NULL DEFAULT '',
+        scope VARCHAR(16) NOT NULL DEFAULT 'write',
+        reason VARCHAR(200) NOT NULL DEFAULT '',
+        expires_at INT NULL DEFAULT NULL,
+        created_at VARCHAR(19) NOT NULL,
+        UNIQUE (target_type, target)
+    )$tail");
+    db_index($pdo, $sqlite, 'ip_bans_expires', 'ip_bans', 'expires_at');
+
+    $addCol = static function (string $table, string $col, string $def) use ($pdo, $sqlite): void {
+        $cols = $sqlite ? $pdo->query("PRAGMA table_info($table)")->fetchAll() : $pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll();
+        if (!$cols) { return; }
+        $names = array_column($cols, $sqlite ? 'name' : 'Field');
+        if (!in_array($col, $names, true)) {
+            $pdo->exec("ALTER TABLE `$table` ADD COLUMN $col $def");
+        }
+    };
+    $addCol('comments', 'ip', "VARCHAR(45) NOT NULL DEFAULT ''");
+    $addCol('guestbook', 'ip', "VARCHAR(45) NOT NULL DEFAULT ''");
+    $addCol('posts', 'ip', "VARCHAR(45) NOT NULL DEFAULT ''");
+    $addCol('members', 'signup_ip', "VARCHAR(45) NOT NULL DEFAULT ''");
+    $addCol('members', 'last_ip', "VARCHAR(45) NOT NULL DEFAULT ''");
 }
 
 // MySQL은 CREATE INDEX IF NOT EXISTS를 지원하지 않아(MariaDB만 지원) 1064 문법 오류가 나요. 있는지 먼저 확인하고 만듭니다.

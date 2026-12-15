@@ -59,7 +59,11 @@
     } catch (error) { throw new Error('서버에 연결하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'); }
     try { result = await response.json(); }
     catch (error) { throw new Error('서버 응답을 읽지 못했어요. 새로고침해 주세요.'); }
-    if (!response.ok || !result.success) throw new Error(result.error || '요청을 처리하지 못했어요.');
+    if (!response.ok || !result.success) {
+      const err = new Error(result.error || '요청을 처리하지 못했어요.');
+      err.status = response.status;
+      throw err;
+    }
     return result.data;
   }
   function eventsOn(date) {
@@ -375,7 +379,13 @@
       const user = await api('me'); state.admin = user.admin; state.csrf = user.csrf;
       $('new-event').hidden = !user.admin; $('auto-repeat').hidden = !user.admin;
       await load();
-    } catch (error) { $('calendar-status').replaceChildren(node('span', error.message + ' '),button('다시 시도',init)); }
+    } catch (error) {
+      if (error.status === 401 && window.WakkuMemberOpen) {
+        $('calendar-status').replaceChildren(node('span', error.message + ' '), button('회원 로그인 / 가입', () => window.WakkuMemberOpen('login'), 'btn solid sm'));
+      } else {
+        $('calendar-status').replaceChildren(node('span', error.message + ' '), button('다시 시도', init));
+      }
+    }
   }
   init();
 })();
