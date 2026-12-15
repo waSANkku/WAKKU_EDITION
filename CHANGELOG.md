@@ -13,6 +13,59 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.2.0 — 2026-12-15
+
+**핵심 요약**: 회원제·통합 로그인, 관리자 알림, 보안 설정(IP 차단·작성자 IP 기록), 이웃·외부 블로그 구독, 이모티콘 크기 설정을 추가하고, 전 테마 로그인/계정 UI와 주요 보안 취약점을 개선했습니다.
+
+- **업데이트 방식**: `1.1.2` 위에 덮어쓰기 (기존 설정·데이터 유지, 최초 접속 시 DB `v36`~`v38` 자동 마이그레이션)
+- **하위 호환성**: 회원제 기본값 `사용 안 함(off)` 유지, 기존 `/admin/` 비밀번호 로그인 그대로 동작
+
+### 신규 기능
+- **회원제 및 통합 로그인 (`v37`)**
+  - 가입 방식 선택: `사용 안 함` / `자유 가입` / `관리자 승인제`, 가입 안내문 설정
+  - 관리자 통합 로그인: 회원제 활성화 시 **관리자 로그인 아이디** 설정·변경 지원 (공개 API 비노출)
+  - 공간별 권한 분리: 열람(`전체 공개` / `회원 공개` / `관리자 전용`), 작성(`관리자만` / `회원` / `누구나`)
+  - 회원 활동 지원: 일반 게시판(기본·간결하게 스킨) 리치 텍스트 글쓰기, 본인 글·댓글·방명록 무비밀번호 수정·삭제, 내 정보 수정, 30일 자동 로그인
+  - 회원 관리: 가입 승인·정지·메모·비밀번호 재설정, 비공개 공간 최근 글·이웃 피드 유출 차단
+- **관리자 「알림」 탭**
+  - 통합 조회: 새 댓글·방명록·회원 게시글·가입 승인 대기·받은 이웃 신청 (관리자 본인 작성 제외)
+  - 관리 기능: 미확인 뱃지, 종류·기간 필터, 개별/전체 읽음 처리, 대상 글 바로 열기
+- **「보안 설정」 탭 신설 및 IP 차단 (`v38`)**
+  - 메뉴 분리: 사이드바 환경 설정에「보안 설정」신설, 기존 **스팸 방지 키워드**와 **IP 차단** 통합 관리
+  - IP 차단 규칙: 단일 IPv4·IPv6, 와일드카드(`1.2.3.*`), CIDR(`1.2.3.0/24`), 기간(`영구`/`1일`/`7일`/`30일`), 사유 메모
+  - IP별 차단 범위 선택: `쓰기·가입·로그인 차단` / `사이트 전체 접속 차단` (`/admin/` 로그인 복구 경로 예외)
+  - 안전장치: 관리자 본인 IP 표시 및 실수 차단 방지
+  - 작성자 IP 기록·원클릭 차단: 신규 댓글·방명록·회원 글·회원 계정에 IP 기록(관리자 전용 표시), 목록에서 원클릭 차단(기존 댓글·방명록은 `ip_hash` 기반 차단 지원)
+- **이웃 · 외부 블로그 구독 (`v36`)**
+  - 구독 지원: WAKKU 상호 이웃 신청/수락 및 외부 블로그(네이버·티스토리·RSS/Atom) 구독
+  - 관리자 새글 피드: 이웃당 최신 10건 수집, 기간 범위 필터, 읽음 기준 관리
+  - 배너 연동: 파도타기 배너 중복 없는 연결, 이웃 새글 `N` 뱃지 표시
+- **이모티콘 표시 크기 설정**
+  - 기본 크기 `100×100px` 상향, 관리자에서 `16~320px` 가로·세로 지정 및 미리보기 지원
+
+### 디자인 · UI 개선
+- **통합 로그인·회원가입 모달 리디자인**
+  - 상단 탭 제거, 로그인 창 하단 `회원가입` 버튼 / 가입 창 하단 `로그인` 링크 전환 구조로 단순화
+  - 테마 종이 카드 토큰(`--pbg`, `--pnk`, `--dash-radius`) 연동으로 전 테마 일관성 확보
+  - 회원 전용 게시판 메뉴 자물쇠(`🔒`) 표시(로그인 시 자동 해제)
+- **전 테마 계정 버튼(`.site-account`) PC/모바일 최적화**
+  - SPACE ODDITY · MONO · DASHBOARD · DESKTOP · NEWSPAPER · KV · MAG · OBI · HUD · GRID 테마별 PC 메뉴 톤 맞춤 및 모바일 버튼 정렬 개선
+- **틀 테마 5종(`GRID`·`HUD`·`KV`·`MAG`·`OBI`) 모바일 서랍 수정**
+  - 하단 계정 영역 배경·여백·스크롤 여백 통일
+  - `GRID` 틀 모바일에서 서랍 열림 시 상단 바 `backdrop-filter`로 서랍이 갇히던 현상 수정
+- **관리자 화면 정리**
+  - 배너·이웃 수정을 인라인 폼으로 통일
+  - 목록 빈 상태 안내(`.hint`) 여백·테두리 디자인 통일
+
+### 보안 및 버그 수정
+- **리뷰 API 접근 통제**: 리뷰 스킨 게시판 외 접근 및 비밀번호 잠금 글 조회 차단
+- **PDF 미리보기 보안**: `isEvalSupported: false` 적용으로 악성 PDF 스크립트 실행 차단(CVE-2024-4367)
+- **이모티콘 등록 수정**: 신규 이모티콘 등록 시 ID 호환성 오류 해결
+
+새 파일: `admin/member.js`, `admin/notifications.js`, `admin/security.js`, `api/ipban.php`, `api/member.php`, `api/neighbor.php`, `api/notifications.php`
+
+바뀐 파일: `index.php`, `page.php`, `admin/admin.css`, `admin/admin.js`, `admin/emoticon.js`, `admin/index.html`, `album/album.js`, `album/index.html`, `api/activity.php`, `api/auth.php`, `api/board.php`, `api/comments.php`, `api/db.php`, `api/guestbook.php`, `api/home.php`, `api/index.php`, `api/lib.php`, `api/manage.php`, `api/review.php`, `assets/activity.js`, `assets/banner-panel.css`, `assets/banners.js`, `assets/comments.css`, `assets/comments.js`, `assets/dashboard.css`, `assets/frame-grid.css`, `assets/frame-hud.css`, `assets/frame-kv.css`, `assets/frame-mag.css`, `assets/frame-obi.css`, `assets/site.js`, `assets/style.css`, `board/board.css`, `board/board.js`, `board/index.html`, `calendar/calendar.js`, `calendar/index.html`, `guestbook/guestbook.js`, `guestbook/index.html`, `themes/custom/custom.css`, `themes/custom/index.html`, `themes/custom/render.js`, `themes/dashboard/dashboard.css`, `themes/dashboard/dashboard.js`, `themes/dashboard/index.html`, `themes/mono/frame-home.css`, `themes/mono/frame-home.js`, `themes/mono/frame.html`, `themes/mono/home.css`, `themes/mono/home.js`, `themes/mono/intro.html`, `themes/mono/poster.html`
+
 ## 1.1.2 — 2026-12-15
 
 - **테마 스튜디오 플레이어**에서 스킨 7종과 색·버튼 설정을 PC·모바일에서 바로 미리 볼 수 있어요.
