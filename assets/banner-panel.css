@@ -30,6 +30,7 @@
 #banner-panel:where(.banner-modal) .banner-list>.home-muted{grid-column:1/-1}
 #banner-panel:where(.banner-modal) .banner-entry{min-width:0;padding:var(--bp-item-pad,6px);border:var(--bp-item-bw,1px) solid var(--bp-item-bc,color-mix(in srgb,var(--banner-edge) 45%,transparent));border-radius:var(--bp-item-rad,0px);background:var(--bp-item-bg,transparent);box-sizing:border-box}
 #banner-panel:where(.banner-modal) .banner-entry a{position:relative;display:grid;justify-items:center;align-items:center;gap:6px;overflow:hidden;color:inherit;text-decoration:none}
+#banner-panel:where(.banner-modal) .banner-new-badge{position:absolute;top:4px;right:4px;z-index:2;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#e53935;color:#fff;font:700 10px/16px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;box-sizing:border-box}
 #banner-panel:where(.banner-modal) .banner-entry a:is(:hover,:focus-visible) .banner-name{text-decoration:underline}
 #banner-panel:where(.banner-modal) .banner-entry img{display:block;width:var(--bp-img-w,min(100%,calc(var(--bp-scale-h) * var(--img-ar))));height:var(--bp-img-h,auto);max-width:100%;max-height:var(--bp-img-maxh,none);aspect-ratio:var(--bp-ratio,auto);border-radius:var(--bp-rad,0px);object-fit:var(--bp-fit,contain)}
 #banner-panel:where(.banner-modal) .banner-entry>button{display:flex;width:auto;min-height:24px;margin:6px 0 0 auto;padding:2px 8px;font-size:11px}

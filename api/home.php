@@ -14,7 +14,10 @@ function route_home(): void
     $recent = db()->query("SELECT p.id AS id, CASE WHEN p.spoiler=1 THEN '■■■■■ (스포일러)' ELSE p.title END AS label, p.created_at AS created_at, b.slug, b.title AS board_title, 'board' AS type, b.skin AS skin
         FROM posts p JOIN boards b ON b.id=p.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='board'
         UNION ALL
-        SELECT g.id, CASE WHEN g.is_secret=1 THEN '비밀글입니다' ELSE g.msg END AS label,
+        SELECT g.id, CASE
+            WHEN g.is_secret=1 AND NOT (b.skin='fuse' AND COALESCE(g.secret_pw, '')<>'' AND TRIM(g.msg)<>'') THEN '비밀글입니다'
+            ELSE g.msg
+        END AS label,
         g.created_at, b.slug, b.title AS board_title, 'guestbook' AS type, b.skin AS skin
         FROM guestbook g JOIN boards b ON b.id=g.board_id WHERE b.enabled=1 AND b.show_recent=1 AND b.type='guestbook'
         ORDER BY created_at DESC, id DESC LIMIT 10")->fetchAll();
@@ -30,8 +33,10 @@ function route_home(): void
         }
     }
     unset($row);
+    $banners = db()->query('SELECT id,name,image_url,site_url FROM home_banners ORDER BY id')->fetchAll();
+    if (function_exists('neighbor_enrich_banners')) { $banners = neighbor_enrich_banners($banners); }
     ok(['bg'=>site_bg(), 'intro'=>home_setting('home_intro'), 'stickers'=>home_setting('home_stickers'),
-        'banner_notice'=>home_setting('home_banner_notice'), 'own_banner'=>home_setting('home_own_banner'), 'banners'=>db()->query('SELECT id,name,image_url,site_url FROM home_banners ORDER BY id')->fetchAll(), 'recent'=>$recent]);
+        'banner_notice'=>home_setting('home_banner_notice'), 'own_banner'=>home_setting('home_own_banner'), 'banners'=>$banners, 'recent'=>$recent]);
 }
 
 function route_intro_save(): void
@@ -176,11 +181,22 @@ function route_banner_save(): void
 {
     require_admin();
     $in = json_body();
+    $id = (int) ($in['id'] ?? 0);
     $name = trim((string) ($in['name'] ?? ''));
     if ($name === '' || mb_strlen($name)>80) { fail('배너 유저 이름을 80자 이내로 입력해 주세요.'); }
     $image = home_url($in['image_url'] ?? ''); $site = home_url($in['site_url'] ?? '');
-    db()->prepare('INSERT INTO home_banners (name,image_url,site_url) VALUES (?,?,?)')->execute([$name,$image,$site]);
-    ok(['id'=>(int) db()->lastInsertId()]);
+    $pdo = db();
+    if ($id > 0) {
+        $chk = $pdo->prepare('SELECT id FROM home_banners WHERE id=?');
+        $chk->execute([$id]);
+        if (!$chk->fetchColumn()) { fail('배너를 찾을 수 없어요.', 404); }
+        $pdo->prepare('UPDATE home_banners SET name=?,image_url=?,site_url=? WHERE id=?')->execute([$name,$image,$site,$id]);
+    } else {
+        $pdo->prepare('INSERT INTO home_banners (name,image_url,site_url) VALUES (?,?,?)')->execute([$name,$image,$site]);
+        $id = (int) $pdo->lastInsertId();
+    }
+    if (function_exists('neighbor_link_new_banner')) { neighbor_link_new_banner($pdo, $id, $site); }
+    ok(['id'=>$id]);
 }
 
 // 최근 글에 보일 공간을 한 번에 정해요(게시판·방명록만 해당).
@@ -200,9 +216,12 @@ function route_recent_boards_save(): void
 function route_banner_delete(): void
 {
     require_admin();
-    $st = db()->prepare('DELETE FROM home_banners WHERE id=?');
-    $st->execute([(int) (json_body()['id'] ?? 0)]);
+    $id = (int) (json_body()['id'] ?? 0);
+    $pdo = db();
+    $st = $pdo->prepare('DELETE FROM home_banners WHERE id=?');
+    $st->execute([$id]);
     if (!$st->rowCount()) { fail('배너를 찾을 수 없어요.', 404); }
+    try { $pdo->prepare('UPDATE neighbors SET banner_id=NULL WHERE banner_id=?')->execute([$id]); } catch (Throwable $e) {}
     ok();
 }
 

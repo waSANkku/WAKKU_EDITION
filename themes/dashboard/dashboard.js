@@ -194,6 +194,7 @@
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
         a.append(img);
+        if (row.has_new) { const b = el('em', 'N', 'banner-new-badge'); b.setAttribute('aria-label', '새 글'); a.append(b); }
         qList.append(a);
       }
     }
@@ -216,6 +217,7 @@
       a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
       const img = el('img'); img.src = row.image_url; img.alt = row.name + ' 배너'; img.loading = 'lazy';
       a.append(img, el('span', row.name, 'banner-name'));
+      if (row.has_new) { const b = el('em', 'N', 'banner-new-badge'); b.setAttribute('aria-label', '새 글'); a.append(b); }
       entry.append(a); bList.append(entry);
     }
     const form = $('banner-form');

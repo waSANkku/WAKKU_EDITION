@@ -9,12 +9,23 @@ window.NHActivity = (() => {
     if (cls) node.className = cls;
     return node;
   };
+  const DEFAULT_EMO_SIZE = { width: 100, height: 100 };
+  let emoSize = { ...DEFAULT_EMO_SIZE };
+  function applyEmoSize(size) {
+    const w = Math.max(16, Math.min(320, parseInt(size && size.width, 10) || DEFAULT_EMO_SIZE.width));
+    const h = Math.max(16, Math.min(320, parseInt(size && size.height, 10) || DEFAULT_EMO_SIZE.height));
+    emoSize = { width: w, height: h };
+    document.documentElement.style.setProperty('--emo-w', w + 'px');
+    document.documentElement.style.setProperty('--emo-h', h + 'px');
+  }
+  applyEmoSize(DEFAULT_EMO_SIZE);
   let catalog;
   function emoticons() {
     if (!catalog) catalog = fetch(abs('../api/index.php?r=emoticons'), { credentials: 'same-origin' })
       .then(async response => {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error('이모티콘을 불러오지 못했어요. 다시 눌러 주세요.');
+        applyEmoSize(result.meta && result.meta.size ? result.meta.size : DEFAULT_EMO_SIZE);
         return result.data;
       }).catch(error => { catalog = null; throw error; });
     return catalog;
@@ -28,6 +39,7 @@ window.NHActivity = (() => {
       const emo = part && TOKEN.test(part) ? map.get(codeOf(part)) : null;
       if (!emo) return part ? el('span', part) : document.createTextNode('');
       const img = el('img'); img.src = abs(emo.url); img.alt = part; img.title = emo.label; img.className = 'custom-emoticon';
+      img.style.cssText = `display:inline-block;width:${emoSize.width}px;height:${emoSize.height}px;max-width:100%;object-fit:contain;vertical-align:middle;border:0`;
       return img;
     });
   }
@@ -50,7 +62,7 @@ window.NHActivity = (() => {
     const parts = html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]*>)/gi);
     return parts.map((p, i) => i % 2 ? p : p.replace(/@\{([\p{L}\p{N}_-]{1,32})\}/gu, (all, code) => {
       const emo = map.get(code); if (!emo) return all;
-      return '<img class="custom-emoticon" src="' + esc(abs(emo.url)) + '" alt="' + esc(all) + '" title="' + esc(emo.label) + '" style="display:inline-block;width:32px;height:32px;object-fit:contain;vertical-align:middle;border:0">';
+      return '<img class="custom-emoticon" src="' + esc(abs(emo.url)) + '" alt="' + esc(all) + '" title="' + esc(emo.label) + '" style="display:inline-block;width:' + emoSize.width + 'px;height:' + emoSize.height + 'px;max-width:100%;object-fit:contain;vertical-align:middle;border:0">';
     })).join('');
   }
   function icon(name) {

@@ -96,12 +96,17 @@
       if (row._own) { a.dataset.ownBanner = '1'; a.title = (row.name || '내 배너') + ' (내 배너)'; }
       if (row.site_url) { a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       const img = el('img'); img.src = row.image_url; img.alt = (row.name || '내 배너') + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      const addNewBadge = () => {
+        if (!row.has_new) return;
+        const b = el('em', 'N', 'banner-new-badge'); b.setAttribute('aria-label', '새 글'); a.append(b);
+      };
       const fallback = () => {
         a.title = row.name || '내 배너';
         a.replaceChildren(el('span', row.name || '내 배너', 'banner-fallback'));
+        addNewBadge();
       };
       img.onerror = fallback;
-      a.append(img); quick.append(a);
+      a.append(img); addNewBadge(); quick.append(a);
       if (!row.image_url) fallback();
     }
   }

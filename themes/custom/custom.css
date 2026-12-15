@@ -20,7 +20,8 @@ html.ct-dashboard,html.ct-dashboard body{height:auto;min-height:100%;overflow-y:
 .ly-banner{display:block;width:100%;padding:.5em .8em;border:1px solid currentColor;color:var(--ink);background:transparent;cursor:pointer;font:inherit;box-sizing:border-box}
 .ct-modular .ly-banner[data-borderless]{width:auto;padding:0;text-align:left}
 .ly-banner-inline{display:grid;grid-template-columns:repeat(var(--inline-banner-columns,1),minmax(0,1fr));gap:var(--bi-gap,4px)}
-.ly .ly-banner-inline a{display:grid;place-items:center;min-width:0;aspect-ratio:var(--bi-ratio,5/1);height:var(--bi-h,auto);padding:var(--bi-pad,0);border:var(--bi-bw,1px) solid var(--bi-bc,color-mix(in srgb,currentColor 40%,transparent));border-radius:var(--bi-rad,0px);background:var(--bi-bg,transparent);box-sizing:border-box;overflow:hidden}
+.ly .ly-banner-inline a{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:var(--bi-ratio,5/1);height:var(--bi-h,auto);padding:var(--bi-pad,0);border:var(--bi-bw,1px) solid var(--bi-bc,color-mix(in srgb,currentColor 40%,transparent));border-radius:var(--bi-rad,0px);background:var(--bi-bg,transparent);box-sizing:border-box;overflow:hidden}
+.ly .banner-new-badge{position:absolute;top:4px;right:4px;z-index:2;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#e53935;color:#fff;font:700 10px/16px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;box-sizing:border-box}
 .ly-banner-inline img{display:block;width:var(--bi-img-w,auto);height:var(--bi-img-h,auto);max-width:100%;max-height:100%;object-fit:var(--bi-fit,contain);border-radius:var(--bi-rad,0px)}
 .ly-banner-inline a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75em}
 .ct-modular .ly-banner-inline[data-banner-lines="1"]{display:flex;flex-wrap:wrap;gap:var(--bi-gap,6px)}

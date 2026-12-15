@@ -26,6 +26,7 @@ require __DIR__ . '/review.php';
 require __DIR__ . '/fuse.php';
 require __DIR__ . '/album.php';
 require __DIR__ . '/import.php';
+require __DIR__ . '/neighbor.php';
 
 // ------------------------------------------------------------------ dispatch
 try {
@@ -48,6 +49,7 @@ try {
         'emoticons' => [false, 'route_emoticons'],
         'emoticon_image' => [false, 'route_emoticon_image'],
         'emoticon_save' => [true, 'route_emoticon_save'], 'emoticon_delete' => [true, 'route_emoticon_delete'],
+        'emoticon_settings_save' => [true, 'route_emoticon_settings_save'],
         'comments' => [false, 'route_comments'],
         'comment_save' => [true, 'route_comment_save'],
         'comment_delete' => [true, 'route_comment_delete'],
@@ -69,6 +71,12 @@ try {
         'keys' => [false, 'route_keys'], 'key_save' => [true, 'route_key_save'], 'key_delete' => [true, 'route_key_delete'], 'password_change' => [true, 'route_password_change'],'holiday_save' => [true, 'route_holiday_save'], 'spam_save' => [true, 'route_spam_save'], 'trpg_rules' => [false, 'route_trpg_rules'], 'trpg_rule_save' => [true, 'route_trpg_rule_save'], 'trpg_rule_delete' => [true, 'route_trpg_rule_delete'], 'thumb_upload' => [true, 'route_thumb_upload'],
         'import_batch' => [true, 'route_import_batch'], 'import_calendar' => [true, 'route_import_calendar'],
         'reset_all' => [true, 'route_reset_all'], 'import_append' => [true, 'route_import_append'], 'board_clear' => [true, 'route_board_clear'],
+        'feed' => [false, 'route_feed'],
+        'neighbor_verify' => [false, 'route_neighbor_verify'], 'neighbor_inbox' => [true, 'route_neighbor_inbox'], 'neighbor_confirm' => [true, 'route_neighbor_confirm'],
+        'neighbors' => [false, 'route_neighbors'], 'neighbor_add' => [true, 'route_neighbor_add'],
+        'neighbor_accept' => [true, 'route_neighbor_accept'], 'neighbor_reject' => [true, 'route_neighbor_reject'],
+        'neighbor_delete' => [true, 'route_neighbor_delete'], 'neighbor_edit' => [true, 'route_neighbor_edit'], 'neighbor_link_banner' => [true, 'route_neighbor_link_banner'],
+        'neighbor_refresh' => [true, 'route_neighbor_refresh'], 'neighbor_seen' => [true, 'route_neighbor_seen'],
     ];
     $route = $routes[$r] ?? skin_api_route($r);
     if ($route === null) {
@@ -80,5 +88,8 @@ try {
     $route[1]();
 } catch (Throwable $e) {
     error_log('[board] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-    fail('서버 오류가 발생했어요.', 500);
+    $msg = (function_exists('is_admin') && is_admin())
+        ? '서버 오류가 발생했어요. (' . get_class($e) . ': ' . $e->getMessage() . ')'
+        : '서버 오류가 발생했어요.';
+    fail($msg, 500);
 }

@@ -154,6 +154,38 @@ function emoticon_code_ok(string $code): bool
     return (bool) preg_match('/^[\p{L}\p{N}_-]{1,32}$/u', $code);
 }
 
+const EMOTICON_DEFAULT_SIZE = 100;
+const EMOTICON_MIN_SIZE = 16;
+const EMOTICON_MAX_SIZE = 320;
+
+function emoticon_size_setting(): array
+{
+    $st = db()->prepare("SELECT value FROM settings WHERE name = 'emoticon_size'");
+    $st->execute();
+    $raw = $st->fetchColumn();
+    $v = is_string($raw) ? json_decode($raw, true) : null;
+    $w = is_array($v) && isset($v['width']) ? (int) $v['width'] : EMOTICON_DEFAULT_SIZE;
+    $h = is_array($v) && isset($v['height']) ? (int) $v['height'] : EMOTICON_DEFAULT_SIZE;
+    return [
+        'width' => max(EMOTICON_MIN_SIZE, min(EMOTICON_MAX_SIZE, $w)),
+        'height' => max(EMOTICON_MIN_SIZE, min(EMOTICON_MAX_SIZE, $h)),
+    ];
+}
+
+function route_emoticon_settings_save(): void
+{
+    require_admin();
+    $in = json_body();
+    $w = filter_var($in['width'] ?? null, FILTER_VALIDATE_INT);
+    $h = filter_var($in['height'] ?? null, FILTER_VALIDATE_INT);
+    if ($w === false || $h === false || $w < EMOTICON_MIN_SIZE || $w > EMOTICON_MAX_SIZE || $h < EMOTICON_MIN_SIZE || $h > EMOTICON_MAX_SIZE) {
+        fail('이모티콘 크기는 가로·세로 ' . EMOTICON_MIN_SIZE . '~' . EMOTICON_MAX_SIZE . 'px 사이 숫자로 입력해 주세요.');
+    }
+    $size = ['width' => (int) $w, 'height' => (int) $h];
+    db()->prepare("REPLACE INTO settings (name, value) VALUES ('emoticon_size', ?)")->execute([json_encode($size)]);
+    ok($size);
+}
+
 function route_emoticons(): void
 {
     $all = is_admin() && !empty($_GET['all']);
@@ -164,7 +196,7 @@ function route_emoticons(): void
         if (!$all) { unset($row['enabled']); }
     }
     unset($row);
-    ok($rows);
+    ok($rows, ['size' => emoticon_size_setting()]);
 }
 
 // 관리자: 이모티콘 추가·수정. multipart/form-data (id, code, label, enabled, image). 수정할 때 image는 비워도 돼요.

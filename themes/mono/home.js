@@ -56,10 +56,13 @@
     if (!data.banners.length) list.append(el('p', '아직 연결된 배너가 없어요.', 'home-muted'));
     for (const row of data.banners) {
       const entry = el('article', undefined, 'banner-entry'), a = el('a');
-      a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', row.name + ' 홈페이지 (새 창)');
+      a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', row.name + ' 홈페이지 (새 창)' + (row.has_new ? ' · 새 글 있음' : ''));
       const img = el('img'); img.src = row.image_url; img.alt = row.name + ' 배너'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
       img.onerror = () => img.replaceWith(el('span', '배너 이미지를 불러올 수 없어요.', 'banner-failed'));
-      a.append(img, el('span', row.name, 'banner-name')); entry.append(a);
+      a.append(img, el('span', row.name, 'banner-name'));
+      if (row.has_new) { const b = el('em', 'N', 'banner-new-badge'); b.setAttribute('aria-label', '새 글'); a.append(b); }
+      entry.append(a);
       list.append(entry);
     }
     $('banner-form').hidden = !user.admin;
@@ -268,7 +271,7 @@
   // 이모티콘(@{이름}) 치환기: 홈에는 없어서 필요할 때 한 번만 불러와요. 실패해도 글은 그대로 보여요.
   function loadEmoticons() {
     if (window.NHActivity) return Promise.resolve();
-    return new Promise(done => { const s = document.createElement('script'); s.src = new URL('assets/activity.js', root).href; s.onload = s.onerror = () => done(); document.head.append(s); });
+    return new Promise(done => { const s = document.createElement('script'); s.src = new URL('assets/activity.js?v=20261215-emo', root).href; s.onload = s.onerror = () => done(); document.head.append(s); });
   }
   async function init() {
     data = await api('home');

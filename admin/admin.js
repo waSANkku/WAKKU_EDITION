@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let csrf='', model=null, contentPage=1, pagesData=[];
+let csrf='', model=null, contentPage=1, pagesData=[], homeBanners=[];
 const notice=(text,bad=false)=>{ clearTimeout(notice.timer);$('status').textContent=text; $('status').className=bad?'status error':'status';if(text && !bad)notice.timer=setTimeout(()=>{$('status').textContent='';},4500); };
 const RANGE_KEYS=['hue','sat','bri','op','star','starn','planet','comet'];
 const COLOR_KEYS=['pt','pt2','ink','bgc','pa','pbg','pnk','pl1','pl2','pl3'];
@@ -151,11 +151,12 @@ async function refresh() {
   $('app-update').hidden=!model.update;
   if(model.update){const a=$('app-update');a.href=model.update.url;a.title=model.update.notes.join('\n');a.textContent=`새 버전 v${model.update.version} 있어요 →`;showUpdate(model.update);}
   const home=(await api('home')).data;
+  homeBanners=home.banners||[];
   if(!bannerNotice.started) startBannerNotice(home.banner_notice||{});
   for(const k of ['name','image_url','site_url']) $('own-banner-form').elements[k].value=home.own_banner?.[k]||'';
   $('own-banner-remove').hidden=!home.own_banner?.image_url;
   $('abanner-count').textContent=`배너 목록 (${home.banners.length})`;
-  $('abanner-list').replaceChildren(...(home.banners.length?home.banners.map(b=>{const r=record(b.name,b.site_url,[link('열기',b.site_url),action('삭제',async()=>{if(confirm(`“${b.name}” 배너를 삭제할까요?`)){await api('banner_delete',{id:b.id});await refresh();notice('배너를 삭제했어요.');}})]);const img=node('img');img.src=b.image_url;img.alt=b.name;img.loading='lazy';img.className='banner-thumb';r.prepend(img);return r;}):[node('p','등록된 배너가 없어요.','hint')]));
+  $('abanner-list').replaceChildren(...(home.banners.length?home.banners.map(b=>{const r=record(b.name,b.site_url,[link('열기',b.site_url),action('수정',()=>editBanner(b)),action('삭제',async()=>{if(confirm(`“${b.name}” 배너를 삭제할까요?`)){await api('banner_delete',{id:b.id});if($('abanner-form').elements.id.value===String(b.id))resetBannerForm();await refresh();notice('배너를 삭제했어요.');}})]);r.querySelectorAll('a.action').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer';});if(b.is_neighbor)r.firstChild.querySelector('strong').append(node('span','이웃','badge'));if(b.has_new)r.firstChild.querySelector('strong').append(node('span','N','badge new'));const img=node('img');img.src=b.image_url;img.alt=b.name;img.loading='lazy';img.className='banner-thumb';r.prepend(img);return r;}):[node('p','등록된 배너가 없어요.','hint')]));
   pagesData=(await api('pages')).data.pages;renderPages();
   $('site-label').textContent=model.site.title;
   if(model.space_oddity===false)$('site-form').elements.home.querySelector('option[value=c]')?.remove();
@@ -176,6 +177,7 @@ async function refresh() {
   if(model.boards.some(b=>String(b.id)===old)) $('content-board').value=old;
   if(typeof importClearList==='function')importClearList();   // 데이터 가져오기 · 공간 비우기 목록
   await renderKeys();
+  await loadNeighbors(false).catch(()=>{});
 }
 async function boardRules(b) {
   const host=$('board-rules');host.hidden=false;
@@ -277,13 +279,15 @@ async function navigate() {
   document.querySelectorAll('[data-tab]').forEach(link=>{
     if(link===selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   });
-  $('current-section').textContent=selected.textContent.trim();
-  document.title=selected.textContent.trim()+' · 사이트 관리';
+  const tabLabel=selected.querySelector('span')?.textContent.trim() || selected.textContent.trim();
+  $('current-section').textContent=tabLabel;
+  document.title=tabLabel+' · 사이트 관리';
   closeNavigation();
   window.scrollTo(0,0);
   notice('');
   if(selected.dataset.tab==='content' && model)await content();
   if(selected.dataset.tab==='emoticons')await window.loadEmoticons?.();
+  if(selected.dataset.tab==='neighbors' && model)await loadNeighbors(true);
   if(selected.dataset.tab==='pages')intro.code?.refresh();
   if(selected.dataset.tab==='home')bannerNotice.code?.refresh();
   if(fromDrawer)$('main-content').focus();
@@ -448,7 +452,24 @@ $('banner-notice-form').onsubmit=e=>{e.preventDefault();run(async()=>{
 });};
 $('own-banner-form').onsubmit=e=>{e.preventDefault();run(async()=>{await api('own_banner_save',values(e.target));await refresh();notice('내 배너를 저장했어요.');});};
 $('own-banner-remove').onclick=()=>run(async()=>{if(!confirm('내 배너를 삭제할까요?'))return;await api('own_banner_save',{remove:true});await refresh();notice('내 배너를 삭제했어요.');});
-$('abanner-form').onsubmit=e=>{e.preventDefault();run(async()=>{const f=e.target;await api('banner_save',values(f));f.reset();await refresh();notice('배너를 추가했어요.');});};
+function resetBannerForm(){
+  const f=$('abanner-form'); f.reset(); f.elements.id.value='';
+  $('abanner-submit').textContent='배너 추가';
+  $('abanner-cancel').hidden=true;
+}
+function editBanner(b){
+  const f=$('abanner-form');
+  f.elements.id.value=String(b.id);
+  f.elements.image_url.value=b.image_url||'';
+  f.elements.site_url.value=b.site_url||'';
+  f.elements.name.value=b.name||'';
+  $('abanner-submit').textContent='수정 저장';
+  $('abanner-cancel').hidden=false;
+  f.elements.image_url.scrollIntoView({block:'nearest'});
+  f.elements.name.focus();
+}
+$('abanner-cancel').onclick=resetBannerForm;
+$('abanner-form').onsubmit=e=>{e.preventDefault();run(async()=>{const f=e.target,v=values(f),editing=!!Number(v.id||0);await api('banner_save',{...v,id:Number(v.id||0)});resetBannerForm();await refresh();notice(editing?'배너를 수정했어요.':'배너를 추가했어요.');});};
 
 
 
@@ -476,4 +497,192 @@ $('new-page').onclick=()=>run(()=>pageEdit({slug:'',title:'',kind:'rich',body:''
 $('intro-form').onsubmit=e=>{e.preventDefault();run(async()=>{
   const f=e.target,b=f.querySelector('button.primary');b.disabled=true;
   try{introSync();const v=values(f);await api(v.slug==='intro'?'intro_save':'page_save',v);f.hidden=true;await refresh();notice('저장했어요.');}finally{b.disabled=false;}
+});};
+
+// ------------------------------------------------------------------ 이웃 · 새글 (관리자 전용)
+let neighborState=null, neighborTab='feed', neighborBgRefreshing=false;
+try{const sr=localStorage.getItem('wakku-neighbor-range');if(sr!==null&&[...$('neighbor-range').options].some(o=>o.value===sr))$('neighbor-range').value=sr;}catch{}
+function neighborRangeDays(){const v=Number($('neighbor-range')?.value);return Number.isFinite(v)&&v>=0?v:30;}
+function neighborRangeCutoff(){const days=neighborRangeDays();if(!days)return '';const d=new Date(Date.now()-days*86400000),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;}
+function setNeighborTab(tab){
+  neighborTab=tab;
+  $('neighbor-feed-pane').hidden=tab!=='feed';
+  $('neighbor-manage-pane').hidden=tab!=='manage';
+  document.querySelectorAll('[data-ntab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.ntab===tab)));
+}
+document.querySelectorAll('[data-ntab]').forEach(b=>b.onclick=()=>setNeighborTab(b.dataset.ntab));
+
+function updateNeighborNavBadge(d){
+  const seen=d.seen_at||'', cutoff=neighborRangeCutoff();
+  const inRange=(d.posts||[]).filter(p=>!cutoff || p.published_at>=cutoff);
+  const unread=seen?inRange.filter(p=>p.published_at>seen).length:inRange.length;
+  const total=(d.pending_in_count||0)+unread;
+  const badge=$('neighbor-nav-badge');
+  badge.hidden=!total;
+  badge.textContent=total>99?'99+':String(total);
+  const pBadge=$('neighbor-pending-count');
+  pBadge.hidden=!(d.pending_in_count>0);
+  pBadge.textContent=String(d.pending_in_count||0);
+}
+
+function syncNeighborEditBanner(){
+  const f=$('neighbor-edit-form'), sel=f.elements.banner_id.value, isNew=sel==='new';
+  f.elements.banner_url.disabled=!isNew;
+  f.elements.banner_url.required=isNew;
+  const wrap=$('neighbor-banner-preview'), img=wrap.querySelector('img');
+  let previewUrl='';
+  if(isNew) previewUrl=f.elements.banner_url.value.trim();
+  else if(sel){const b=homeBanners.find(x=>String(x.id)===sel); previewUrl=b?b.image_url:'';}
+  wrap.hidden=!previewUrl;
+  if(previewUrl) img.src=previewUrl; else img.removeAttribute('src');
+}
+function openNeighborEditForm(n){
+  const f=$('neighbor-edit-form'), sel=f.elements.banner_id;
+  sel.replaceChildren(
+    new Option('연결 안 함',''),
+    new Option('새 배너로 추가','new'),
+    ...homeBanners.map(b=>new Option(`${b.name} (${b.site_url})`, String(b.id)))
+  );
+  f.elements.id.value=String(n.id);
+  f.elements.name.value=n.name||'';
+  f.elements.site_url.value=n.site_url||'';
+  f.elements.feed_url.value=n.feed_url||'';
+  f.elements.banner_url.value=n.banner_url||'';
+  sel.value=n.banner_id&&homeBanners.some(b=>b.id===n.banner_id)?String(n.banner_id):'';
+  $('neighbor-edit-form-title').textContent=`“${n.name}” 이웃 정보 수정`;
+  syncNeighborEditBanner();
+  f.hidden=false;
+  f.scrollIntoView({block:'nearest'});
+  f.elements.name.focus();
+}
+
+function renderNeighbors(){
+  const d=neighborState; if(!d)return;
+  updateNeighborNavBadge(d);
+  const active=(d.neighbors||[]).filter(n=>n.status==='active');
+  const pendingIn=(d.neighbors||[]).filter(n=>n.status==='pending_in');
+  const pendingOut=(d.neighbors||[]).filter(n=>n.status==='pending_out');
+
+  const filter=$('neighbor-filter'), prevFilter=filter.value;
+  filter.replaceChildren(new Option(`전체 이웃 (${active.length})`,''), ...active.map(n=>new Option(n.name,String(n.id))));
+  if(active.some(n=>String(n.id)===prevFilter)) filter.value=prevFilter;
+
+  const seen=d.seen_at||'', cutoff=neighborRangeCutoff();
+  const chosen=filter.value?Number(filter.value):0;
+  const byNeighbor=(d.posts||[]).filter(p=>!chosen || p.neighbor_id===chosen);
+  const posts=byNeighbor.filter(p=>!cutoff || p.published_at>=cutoff);
+  $('neighbor-feed-meta').textContent=seen?`마지막 읽음: ${seen}`:'전체 글이 새 글로 표시됩니다. 「모두 읽음」을 누르면 기준이 저장돼요.';
+
+  const emptyFeedMsg=!active.length
+    ? '이웃 관리 탭에서 이웃을 추가하거나 신청해 보세요.'
+    : (byNeighbor.length
+      ? `선택한 기간(${$('neighbor-range').selectedOptions[0]?.textContent || '해당 기간'})에 올라온 새글이 없어요. 기간 범위를 넓혀 보세요.`
+      : '아직 불러온 글이 없어요. 상단의 새로고침을 눌러 보세요.');
+  $('neighbor-feed-list').replaceChildren(...(posts.length?posts.map(p=>{
+    const isNew=!seen || p.published_at>seen;
+    const row=node('div',undefined,'record neighbor-feed-item'), left=node('div'), title=node('div'), a=node('a',p.title);
+    a.href=p.url; a.target='_blank'; a.rel='noopener noreferrer';
+    if(isNew) title.append(node('span','NEW','neighbor-new-pill'));
+    title.append(a);
+    const meta=`${p.neighbor_name}${p.board_title?' · '+p.board_title:''} · ${p.published_at}`;
+    left.append(title,node('p',meta));
+    const act=node('div',undefined,'actions'), open=link('원글 보기',p.url);
+    open.target='_blank'; open.rel='noopener noreferrer';
+    act.append(open); row.append(left,act); return row;
+  }):[node('p',emptyFeedMsg,'hint')]));
+
+  $('neighbor-pending-in-box').hidden=!pendingIn.length;
+  $('neighbor-pending-in-list').replaceChildren(...pendingIn.map(n=>{
+    const r=record(n.name,`${n.site_url} · ${n.created_at}`,[
+      action('수락',async()=>{const res=await api('neighbor_accept',{id:n.id,add_banner:true});await refresh();await loadNeighbors(false);notice(res.data.banner_reused?'이웃을 수락했어요. 이미 등록된 배너와 연결했습니다.':res.data.banner_created?'이웃을 수락하고 배너도 추가했어요.':'이웃을 수락했어요.');}),
+      action('거절',async()=>{if(confirm(`“${n.name}”의 이웃 신청을 거절할까요?`)){await api('neighbor_reject',{id:n.id});await loadNeighbors(false);notice('신청을 거절했어요.');}})
+    ]);
+    if(n.banner_url){const img=node('img');img.src=n.banner_url;img.alt=n.name;img.loading='lazy';img.className='banner-thumb';r.prepend(img);}
+    if(n.message) r.firstChild.append(node('p',n.message,'body'));
+    return r;
+  }));
+
+  $('neighbor-pending-out-box').hidden=!pendingOut.length;
+  $('neighbor-pending-out-list').replaceChildren(...pendingOut.map(n=>record(n.name,`수락 대기 중 · ${n.site_url} · ${n.created_at}`,[
+    action('신청 취소',async()=>{if(confirm(`“${n.name}”에 보낸 신청을 취소할까요?`)){await api('neighbor_reject',{id:n.id});await loadNeighbors(false);notice('신청을 취소했어요.');}})
+  ])));
+
+  $('neighbor-active-count').textContent=`이웃 · 구독 목록 (${active.length})`;
+  $('neighbor-active-list').replaceChildren(...(active.length?active.map(n=>{
+    const kindLabel=n.kind==='wakku'?'WAKKU':'RSS';
+    const fetched=n.last_fetched_at?new Date(n.last_fetched_at*1000).toLocaleString('ko-KR'):'미수집';
+    const desc=`${n.site_url} · 최근 확인 ${fetched}`;
+    const btns=[
+      link('열기',n.site_url),
+      action('새로고침',async()=>{await api('neighbor_refresh',{id:n.id});await loadNeighbors(false);await refresh();notice(`“${n.name}” 글을 새로고침했어요.`);}),
+      action('수정',()=>openNeighborEditForm(n)),
+      action('삭제',async()=>{if(confirm(`“${n.name}”을(를) 이웃 목록에서 삭제할까요? 파도타기 배너는 지워지지 않아요.`)){await api('neighbor_delete',{id:n.id});if($('neighbor-edit-form').elements.id.value===String(n.id))$('neighbor-edit-form').hidden=true;await refresh();await loadNeighbors(false);notice('이웃을 삭제했어요.');}})
+    ];
+    const r=record(n.name,desc,btns);
+    const strong=r.firstChild.querySelector('strong');
+    strong.append(node('span',kindLabel,'badge'));
+    if(n.banner_id) strong.append(node('span','배너 연결됨','badge'));
+    const thumbUrl=n.linked_banner_image||n.banner_url||'';
+    if(thumbUrl){const img=node('img');img.src=thumbUrl;img.alt=n.name;img.loading='lazy';img.className='banner-thumb';r.prepend(img);}
+    else r.prepend(node('div',n.banner_id?'배너 연결됨':'배너 미연결','banner-thumb-empty'));
+    r.querySelectorAll('a.action').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer';});
+    if(n.last_error) r.firstChild.append(node('p','오류: '+n.last_error,'neighbor-err'));
+    return r;
+  }):[node('p','등록된 이웃이나 구독 블로그가 없어요.','hint')]));
+}
+
+async function loadNeighbors(allowBgRefresh){
+  neighborState=(await api('neighbors')).data;
+  renderNeighbors();
+  if(allowBgRefresh && neighborState.stale_count>0 && !neighborBgRefreshing){
+    neighborBgRefreshing=true;
+    api('neighbor_refresh',{force:false}).then(async()=>{
+      neighborState=(await api('neighbors')).data;
+      renderNeighbors();
+    }).catch(()=>{}).finally(()=>{neighborBgRefreshing=false;});
+  }
+}
+
+$('neighbor-filter').onchange=renderNeighbors;
+$('neighbor-range').onchange=()=>{try{localStorage.setItem('wakku-neighbor-range',$('neighbor-range').value);}catch{}renderNeighbors();};
+$('neighbor-edit-form').elements.banner_id.onchange=syncNeighborEditBanner;
+$('neighbor-edit-form').elements.banner_url.oninput=syncNeighborEditBanner;
+$('neighbor-edit-form').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const f=e.target, b=f.querySelector('button[type=submit]'); b.disabled=true;
+  try{
+    const res=await api('neighbor_edit',{
+      id:Number(f.elements.id.value),
+      name:f.elements.name.value.trim(),
+      site_url:f.elements.site_url.value.trim(),
+      feed_url:f.elements.feed_url.value.trim(),
+      banner_id:f.elements.banner_id.value,
+      banner_url:f.elements.banner_url.value.trim(),
+    });
+    f.hidden=true;
+    await refresh(); await loadNeighbors(false);
+    notice(res.data.banner_created?'이웃 정보를 수정하고 새 배너를 추가했어요.':res.data.banner_reused?'이웃 정보를 수정하고 배너와 연결했어요.':'이웃 정보를 수정했어요.');
+  }finally{b.disabled=false;}
+});};
+$('neighbor-refresh-btn').onclick=()=>run(async()=>{
+  const b=$('neighbor-refresh-btn'); b.disabled=true;
+  try{const res=await api('neighbor_refresh',{force:true});await refresh();await loadNeighbors(false);notice(`이웃 피드를 새로고침했어요. (갱신 ${res.data.refreshed}곳${res.data.errors?', 오류 '+res.data.errors+'곳':''})`);}
+  finally{b.disabled=false;}
+});
+$('neighbor-seen-btn').onclick=()=>run(async()=>{
+  await api('neighbor_seen',{});
+  await loadNeighbors(false);
+  notice('모두 읽음으로 표시했어요.');
+});
+$('neighbor-add-form').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const f=e.target, btn=f.querySelector('button[type=submit]'); btn.disabled=true;
+  try{
+    const res=await api('neighbor_add',values(f));
+    f.reset(); f.elements.link_banner.checked=true;
+    await refresh(); await loadNeighbors(false);
+    const d=res.data;
+    if(d.status==='pending_out') notice('WAKKU 이웃 신청을 보냈어요. 상대방이 수락하면 새글을 받아옵니다.');
+    else if(d.fallback_oneway) notice('상대 사이트가 구버전 WAKKU여서 구독으로 바로 등록했어요.');
+    else if(d.banner_reused) notice('이웃으로 등록했어요. 이미 있던 파도타기 배너와 연결했습니다.');
+    else notice('이웃으로 등록하고 최신 글을 불러왔어요.');
+  }finally{btn.disabled=false;}
 });};

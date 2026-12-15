@@ -1,9 +1,35 @@
 'use strict';
 // 관리자 > 이모티콘 관리: 이미지를 올려 이름(@{이름})을 붙여 두면, 글·댓글·방명록에서 그 글자가 이미지로 바뀌어요.
 (() => {
-  const form = $('emoticon-form'), list = $('emoticon-list');
+  const form = $('emoticon-form'), list = $('emoticon-list'), sizeForm = $('emoticon-size-form');
   const MAX = 2 * 1024 * 1024, TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const DEFAULT_SIZE = 100, MIN_SIZE = 16, MAX_SIZE = 320;
   let items = [];
+
+  function clampSize(n) {
+    const v = parseInt(n, 10);
+    return Number.isFinite(v) ? Math.max(MIN_SIZE, Math.min(MAX_SIZE, v)) : DEFAULT_SIZE;
+  }
+
+  function renderSizePreview() {
+    if (!sizeForm) return;
+    const w = clampSize(sizeForm.elements.width.value);
+    const h = clampSize(sizeForm.elements.height.value);
+    const box = $('emoticon-size-box'), img = $('emoticon-size-img'), lbl = $('emoticon-size-label');
+    if (box) { box.style.width = w + 'px'; box.style.height = h + 'px'; }
+    const sample = items.find(i => i.enabled) || items[0];
+    if (img && lbl) {
+      if (sample) {
+        img.src = sample.url; img.alt = sample.label || sample.code; img.hidden = false; lbl.hidden = true;
+      } else {
+        img.hidden = true; lbl.textContent = w + ' × ' + h; lbl.hidden = false;
+      }
+    }
+    sizeForm.querySelectorAll('[data-esize]').forEach(btn => {
+      const s = parseInt(btn.dataset.esize, 10);
+      btn.setAttribute('aria-pressed', String(w === s && h === s));
+    });
+  }
 
   async function post(fd) {
     const res = await fetch('../api/index.php?r=emoticon_save', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }, body: fd });
@@ -39,15 +65,55 @@
         })
       ]);
       const img = node('img'); img.src = item.url; img.alt = item.label || item.code; img.loading = 'lazy';
-      img.style.cssText = 'width:44px;height:44px;object-fit:contain;margin-right:14px;background:#f1f5fc;border:1px solid var(--line,#d5e0f1)';
+      img.style.cssText = 'width:52px;height:52px;object-fit:contain;margin-right:14px;background:#f1f5fc;border:1px solid var(--line,#d5e0f1)';
       row.style.display = 'flex'; row.style.alignItems = 'center'; row.prepend(img);
       row.lastElementChild.style.marginLeft = 'auto';
       return row;
     }));
   }
 
-  async function load() { items = (await api('emoticons', undefined, '&all=1')).data; draw(); }
+  async function load() {
+    const out = await api('emoticons', undefined, '&all=1');
+    items = out.data;
+    const size = out.meta?.size || { width: DEFAULT_SIZE, height: DEFAULT_SIZE };
+    if (sizeForm) {
+      sizeForm.elements.width.value = clampSize(size.width);
+      sizeForm.elements.height.value = clampSize(size.height);
+    }
+    draw();
+    renderSizePreview();
+  }
   window.loadEmoticons = load;
+
+  if (sizeForm) {
+    sizeForm.elements.width.addEventListener('input', renderSizePreview);
+    sizeForm.elements.height.addEventListener('input', renderSizePreview);
+    sizeForm.querySelectorAll('[data-esize]').forEach(btn => btn.addEventListener('click', () => {
+      const s = clampSize(btn.dataset.esize);
+      sizeForm.elements.width.value = s; sizeForm.elements.height.value = s;
+      renderSizePreview();
+    }));
+    $('emoticon-size-reset').onclick = () => {
+      sizeForm.elements.width.value = DEFAULT_SIZE;
+      sizeForm.elements.height.value = DEFAULT_SIZE;
+      renderSizePreview();
+    };
+    sizeForm.onsubmit = e => {
+      e.preventDefault();
+      run(async () => {
+        const w = parseInt(sizeForm.elements.width.value, 10);
+        const h = parseInt(sizeForm.elements.height.value, 10);
+        if (!Number.isInteger(w) || !Number.isInteger(h) || w < MIN_SIZE || w > MAX_SIZE || h < MIN_SIZE || h > MAX_SIZE) {
+          throw new Error('이모티콘 크기는 가로·세로 ' + MIN_SIZE + '~' + MAX_SIZE + 'px 사이 숫자로 입력해 주세요.');
+        }
+        const saved = (await api('emoticon_settings_save', { width: w, height: h })).data;
+        sizeForm.elements.width.value = saved.width;
+        sizeForm.elements.height.value = saved.height;
+        renderSizePreview();
+        notice('이모티콘 표시 크기를 저장했어요 (' + saved.width + '×' + saved.height + 'px).');
+      });
+    };
+  }
 
   form.elements.code.addEventListener('input', e => { $('emoticon-token').textContent = '@{' + (e.target.value.trim() || '이름') + '}'; });
   $('emoticon-cancel').onclick = reset;

@@ -169,3 +169,50 @@ input[type=file]:hover::file-selector-button{
 .update-notes{margin:0 0 14px;padding:12px 14px 12px 30px;background:#f5f8fd;border:1px solid var(--line);font-size:13px;line-height:1.7}
 .update-how{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:20px}
 .update-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+/* 이웃 · 새글 */
+.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#d9383a;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center}
+.neighbor-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.neighbor-tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.neighbor-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:14px}
+.neighbor-toolbar label{flex:0 1 220px;min-width:170px}
+.neighbor-meta{margin-left:auto;font-size:12px;color:var(--muted)}
+.neighbor-subhead{margin:28px 0 10px;font-size:15px;font-weight:650}
+.neighbor-feed-item a{color:var(--text);font-weight:600}
+.neighbor-feed-item a:hover{color:var(--accent)}
+.neighbor-new-pill{display:inline-block;margin-right:6px;padding:1px 6px;background:#e53935;color:#fff;font-size:10px;font-weight:700;border-radius:999px;vertical-align:middle}
+.neighbor-err{color:#b12e3d;font-size:12px;margin-top:4px}
+.badge.new{background:#fff0f0;color:#c92a2a;border-color:#f5c2c2}
+#neighbor-active-list .record,#neighbor-pending-in-list .record:has(>.banner-thumb){display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:14px;justify-content:stretch}
+#neighbor-active-list .record>div,#neighbor-pending-in-list .record:has(>.banner-thumb)>div{text-align:left;min-width:0}
+#neighbor-active-list .record .actions,#neighbor-pending-in-list .record:has(>.banner-thumb) .actions{width:auto}
+.banner-thumb-empty{width:120px;height:60px;flex:none;display:grid;place-items:center;background:#f5f7fa;border:1px dashed var(--line);color:var(--muted);font-size:11px;text-align:center}
+.neighbor-banner-preview{display:flex;align-items:center;gap:12px}
+#neighbor-manage-pane .list-header{margin-top:8px}
+#neighbor-active-list{margin-bottom:24px}
+@media(max-width:640px){#neighbor-active-list .record,#neighbor-pending-in-list .record:has(>.banner-thumb){grid-template-columns:120px minmax(0,1fr)}#neighbor-active-list .record .actions,#neighbor-pending-in-list .record:has(>.banner-thumb) .actions{grid-column:1/-1}}
+
+/* 빈 상태 안내(.hint) 및 목록 상단 테두리 정리 */
+.records{border-top:1px solid var(--line)}
+.list-header:not([hidden])+.records{border-top:0}
+.records>.hint{max-width:none;margin:0;padding:44px 22px;text-align:center;color:var(--muted);font-size:13px;line-height:1.65}
+.rules-list>.hint{max-width:none;margin:0;padding:20px 16px;text-align:center;background:#fafbfd;border:1px dashed var(--line);color:var(--muted);font-size:13px;line-height:1.6}
+.key-list>.hint{max-width:none;margin:0;padding:14px 28px;border-top:1px solid var(--line);background:#fff8f9;color:#982d40;font-size:13px;line-height:1.6}
+form>.hint,.rules-box>.hint{margin:0;line-height:1.65}
+.rules-box .hint:empty{display:none}
+#excerpt-boards>.hint,#board-rules>.hint{margin:0;padding:12px 0}
+@media(max-width:760px){
+  .records>.hint{padding:32px 16px}
+  .key-list>.hint{padding:14px 20px}
+}
+
+/* 이모티콘 표시 크기 설정 */
+.emoticon-size-row{display:grid;grid-template-columns:repeat(2,minmax(0,180px));gap:14px}
+.emoticon-size-presets{display:flex;flex-wrap:wrap;gap:8px}
+.emoticon-size-presets button{padding:6px 11px;font-size:12px}
+.emoticon-size-presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.emoticon-size-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.emoticon-size-box{width:100px;height:100px;max-width:100%;flex:none;display:grid;place-items:center;padding:4px;background:#f5f7fa;border:1px dashed var(--line);color:var(--muted);font-size:12px;overflow:hidden}
+.emoticon-size-box img{width:100%;height:100%;object-fit:contain;display:block}
+.emoticon-size-preview small{color:var(--muted);font-size:12px}
+@media(max-width:480px){.emoticon-size-row{grid-template-columns:1fr}}

@@ -36,6 +36,7 @@
 .banner-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,110px),1fr));gap:12px;margin-top:16px;width:100%;min-width:0}
 .banner-entry{padding:0;min-width:0;width:100%}
 .banner-entry a{position:relative;display:block;width:100%;overflow:hidden;font-size:13px;isolation:isolate}
+.banner-new-badge{position:absolute;top:4px;right:4px;z-index:2;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#e53935;color:#fff;font:700 10px/16px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;box-sizing:border-box}
 .banner-entry img{display:block;width:100%;height:auto;object-fit:contain}.banner-entry a:hover{color:var(--pt-l,#9ffff9)}.banner-entry button{margin-top:12px}.banner-failed{font-size:12px;color:var(--home-muted)}
 .hud-form{border-top:1px solid var(--home-line);margin-top:24px;padding-top:20px;display:grid;gap:12px}.hud-form h3{font-size:15px;font-weight:500}.hud-form label{display:grid;gap:4px;font-size:12px}.hud-form input,.sticker-tools select{width:100%;background:var(--m-bg-050b18,#050b18);color:var(--ink);border:1px solid var(--home-line);padding:9px;font:inherit;border-radius:0;caret-color:var(--pt-l,#9ffff9)}.hud-form button{justify-self:start}
 #banner-status,#sticker-status{font-size:12px;color:var(--m-fg-d2e3ff,#d2e3ff);margin-top:10px}

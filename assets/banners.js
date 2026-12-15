@@ -86,13 +86,16 @@ window.NHBanners = {
     if (!data.banners.length) list.append(el('p', '아직 연결된 배너가 없어요.', 'home-muted'));
     for (const row of data.banners) {
       const entry = el('article', undefined, 'banner-entry'), a = el('a');
-      a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', row.name + ' 홈페이지 (새 창)');
+      a.href = row.site_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', row.name + ' 홈페이지 (새 창)' + (row.has_new ? ' · 새 글 있음' : ''));
       const img = el('img'); img.alt = row.name + ' 배너'; img.referrerPolicy = 'no-referrer';
       img.addEventListener('load', () => { if (img.naturalWidth && img.naturalHeight) img.style.setProperty('--img-ar', String(img.naturalWidth / img.naturalHeight)); });
       img.src = row.image_url;
       if (img.complete && img.naturalWidth && img.naturalHeight) img.style.setProperty('--img-ar', String(img.naturalWidth / img.naturalHeight));
       img.onerror = () => img.replaceWith(el('span', '배너 이미지를 불러올 수 없어요.', 'banner-failed'));
-      a.append(img, el('span', row.name, 'banner-name')); entry.append(a);
+      a.append(img, el('span', row.name, 'banner-name'));
+      if (row.has_new) { const b = el('em', 'N', 'banner-new-badge'); b.setAttribute('aria-label', '새 글'); a.append(b); }
+      entry.append(a);
       if (user.admin) entry.append(button('삭제', () => run('banner-status', async () => {
         if (!confirm(row.name + '님의 배너를 삭제할까요?')) return;
         await api('banner_delete', { id: Number(row.id) }); data.banners = data.banners.filter(b => b.id !== row.id); banners(); message('banner-status', '배너를 삭제했어요.');

@@ -281,9 +281,14 @@
       link.title = row._own ? `${row.name || '내 배너'} (내 배너)` : (row.name || 'BANNER');
       const image = mk('img');
       image.alt = row.name || '내 배너'; image.referrerPolicy = 'no-referrer';
-      const fallback = () => link.replaceChildren(Object.assign(mk('span'), { textContent: row.name || '내 배너' }));
+      const addNewBadge = () => {
+        if (!row.has_new) return;
+        const b = mk('em', 'banner-new-badge'); b.textContent = 'N'; b.setAttribute('aria-label', '새 글');
+        link.append(b);
+      };
+      const fallback = () => { link.replaceChildren(Object.assign(mk('span'), { textContent: row.name || '내 배너' })); addNewBadge(); };
       image.onerror = fallback;
-      if (row.image_url) { link.append(image); image.src = row.image_url; }
+      if (row.image_url) { link.append(image); image.src = row.image_url; addNewBadge(); }
       else fallback();
       box.append(link);
     }

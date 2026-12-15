@@ -54,6 +54,10 @@ function migrate(PDO $pdo, bool $sqlite): void
         $pdo->exec("CREATE TABLE IF NOT EXISTS album_skipped (ref_id VARCHAR(100) NOT NULL PRIMARY KEY, label VARCHAR(200) NOT NULL DEFAULT '')$tail");
         $pdo->exec('INSERT INTO schema_version (version) VALUES (35)');
     }
+    if ($version < 36) {      // 이웃·외부 블로그 구독 및 새글 캐시
+        migrate_neighbors($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (36)');
+    }
 }
 
 function migrate_base(PDO $pdo, bool $sqlite): void
@@ -382,11 +386,51 @@ function migrate_trpg_review_comments(PDO $pdo, bool $sqlite): void
     }
 }
 
+// 이웃·외부 블로그 구독 및 새글 캐시(이웃당 최신 10건 유지).
+function migrate_neighbors(PDO $pdo, bool $sqlite): void
+{
+    $pk = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    $ref = $sqlite ? 'INTEGER' : 'INT UNSIGNED';
+    $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS neighbors (
+        id $pk,
+        name VARCHAR(80) NOT NULL,
+        site_url TEXT NOT NULL,
+        site_key VARCHAR(64) NOT NULL UNIQUE,
+        feed_url TEXT NOT NULL,
+        banner_url TEXT NOT NULL,
+        kind VARCHAR(12) NOT NULL DEFAULT 'rss',
+        status VARCHAR(16) NOT NULL DEFAULT 'active',
+        message VARCHAR(300) NOT NULL DEFAULT '',
+        remote_token VARCHAR(64) NOT NULL DEFAULT '',
+        banner_id INT NULL,
+        last_fetched_at INT NOT NULL DEFAULT 0,
+        last_error VARCHAR(200) NOT NULL DEFAULT '',
+        created_at VARCHAR(19) NOT NULL
+    )$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS neighbor_posts (
+        id $pk,
+        neighbor_id $ref NOT NULL,
+        post_uid VARCHAR(64) NOT NULL,
+        board_title VARCHAR(80) NOT NULL DEFAULT '',
+        title VARCHAR(200) NOT NULL,
+        url TEXT NOT NULL,
+        published_at VARCHAR(19) NOT NULL,
+        fetched_at INT NOT NULL,
+        UNIQUE (neighbor_id, post_uid),
+        FOREIGN KEY (neighbor_id) REFERENCES neighbors(id) ON DELETE CASCADE
+    )$tail");
+    db_index($pdo, $sqlite, 'neighbor_posts_pub', 'neighbor_posts', 'published_at, id');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS neighbor_rate (
+        ip_hash VARCHAR(64) NOT NULL PRIMARY KEY, hits INT NOT NULL, at INT NOT NULL
+    )$tail");
+}
+
 // MySQL은 CREATE INDEX IF NOT EXISTS를 지원하지 않아(MariaDB만 지원) 1064 문법 오류가 나요. 있는지 먼저 확인하고 만듭니다.
 function db_index(PDO $pdo, bool $sqlite, string $name, string $table, string $cols): void
 {
     if ($sqlite) { $pdo->exec("CREATE INDEX IF NOT EXISTS $name ON $table ($cols)"); return; }
-    $st = $pdo->prepare("SHOW INDEX FROM $table WHERE Key_name = ?");
-    $st->execute([$name]);
-    if (!$st->fetch()) { $pdo->exec("CREATE INDEX $name ON $table ($cols)"); }
+    // MySQL은 native prepared statement(ATTR_EMULATE_PREPARES=false)에서 SHOW INDEX를 지원하지 않아요(1295 오류).
+    $st = $pdo->query("SHOW INDEX FROM `$table` WHERE Key_name = " . $pdo->quote($name));
+    if (!$st->fetch()) { $pdo->exec("CREATE INDEX `$name` ON `$table` ($cols)"); }
 }

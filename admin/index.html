@@ -6,7 +6,7 @@
 <title>사이트 관리</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../assets/editor.css?v=1.0.4">
-<link rel="stylesheet" href="admin.css?v=1.0.6-update">
+<link rel="stylesheet" href="admin.css?v=1.1.6-emo">
 </head>
 <body>
 <a class="skip-link" href="#main-content" hidden>본문으로 건너뛰기</a>
@@ -23,7 +23,7 @@
     <div class="site-identity"><span class="site-dot" aria-hidden="true"></span><span id="site-label">WAKKU HOME</span></div>
     <nav class="side-nav" aria-label="관리 메뉴">
       <div class="nav-group"><p class="nav-group-label">사이트 운영</p>
-<a href="#boards" data-tab="boards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M8 9v11"/></svg><span>게시판 관리</span></a><a href="#menus" data-tab="menus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12"/><rect x="3" y="4" width="2" height="2"/><rect x="3" y="11" width="2" height="2"/><rect x="3" y="18" width="2" height="2"/></svg><span>메뉴 관리</span></a>
+<a href="#boards" data-tab="boards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M8 9v11"/></svg><span>게시판 관리</span></a><a href="#menus" data-tab="menus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12"/><rect x="3" y="4" width="2" height="2"/><rect x="3" y="11" width="2" height="2"/><rect x="3" y="18" width="2" height="2"/></svg><span>메뉴 관리</span></a><a href="#neighbors" data-tab="neighbors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>이웃 · 새글</span><em id="neighbor-nav-badge" class="nav-badge" hidden></em></a>
       </div>
       <div class="nav-group"><p class="nav-group-label">콘텐츠</p>
 <a href="#emoticons" data-tab="emoticons"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.5 3 4 3s3-1 4-3M9 9.5h.01M15 9.5h.01"/></svg><span>이모티콘 관리</span></a><a href="#content" data-tab="content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6"/></svg><span>게시글 관리</span></a><a href="#pages" data-tab="pages"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>페이지 관리</span></a>
@@ -61,7 +61,7 @@
     <section id="home" class="panel" hidden><h1>배너 관리</h1><p class="hint">메인 화면의 파도타기 배너를 한곳에서 관리합니다.</p>
       <form id="banner-notice-form"><h2>배너 상단 공지</h2><p class="hint">작성한 공지는 모노·커스텀 배너 HUD 맨 위에 표시됩니다. 비우고 저장하면 숨겨집니다.</p><div id="banner-notice-kinds" class="ed-kinds"></div><div id="banner-notice-rich-panel" class="ed-panel" hidden><div id="banner-notice-rich" class="ed-rich"></div></div><div id="banner-notice-html-panel" class="ed-panel"><div class="ed-split mode-split"><div class="ed-code" id="banner-notice-code"><textarea id="banner-notice-fallback" aria-label="배너 공지 HTML" rows="10"></textarea></div><div class="ed-prev"><iframe id="banner-notice-preview" sandbox="allow-scripts" title="배너 공지 미리보기"></iframe></div></div></div><div class="actions"><button class="primary" type="submit">공지 저장</button></div></form>
       <form id="own-banner-form"><h2>내 배너</h2><p class="hint">배너 HUD 맨 위에 표시됩니다. 배너를 클릭하면 이미지 주소가 복사돼요. 배너 아래에는 내 홈페이지 주소가 표시됩니다.</p><label>배너 이미지 링크<input name="image_url" type="url" maxlength="2048" placeholder="https://…/banner.png" required></label><label>내 홈페이지 링크<input name="site_url" type="url" maxlength="2048" placeholder="https://…" required></label><label>배너 이름<input name="name" maxlength="80" required></label><div class="actions"><button class="primary" type="submit">내 배너 저장</button><button id="own-banner-remove" type="button">내 배너 삭제</button></div></form>
-      <form id="abanner-form"><h2>배너</h2><p class="hint">메인 화면의 파도타기 배너를 한곳에서 관리해요.</p><div class="list-header"><span id="abanner-count">배너 목록</span><span>관리</span></div><div id="abanner-list" class="records"></div><label>배너 이미지 링크<input name="image_url" type="url" maxlength="2048" placeholder="https://…/banner.png" required></label><label>홈페이지 링크<input name="site_url" type="url" maxlength="2048" placeholder="https://…" required></label><label>배너 유저 이름<input name="name" maxlength="80" required></label><div class="actions"><button class="primary" type="submit">배너 추가</button></div></form>
+      <form id="abanner-form"><h2>배너</h2><p class="hint">메인 화면의 파도타기 배너를 한곳에서 관리해요.</p><input name="id" type="hidden"><div class="list-header"><span id="abanner-count">배너 목록</span><span>관리</span></div><div id="abanner-list" class="records"></div><label>배너 이미지 링크<input name="image_url" type="url" maxlength="2048" placeholder="https://…/banner.png" required></label><label>홈페이지 링크<input name="site_url" type="url" maxlength="2048" placeholder="https://…" required></label><label>배너 유저 이름<input name="name" maxlength="80" required></label><div class="actions"><button id="abanner-submit" class="primary" type="submit">배너 추가</button><button id="abanner-cancel" type="button" hidden>수정 취소</button></div></form>
     </section>
     <section id="boards" class="panel" hidden><div class="section-head"><h1>게시판 관리</h1><button id="new-board" class="primary" type="button">새로 만들기</button></div><p class="hint">게시판·방명록·캘린더·앨범(DB)을 만듭니다. 글은 각 줄의 「글 관리」에서 작성·수정하세요.</p><div class="list-header"><span>이름 / 설정</span><span>관리</span></div><div id="board-list" class="records"></div>
       <div id="board-rules" hidden></div><form id="board-form" hidden><h2 id="board-form-title">새 공간 만들기</h2><input name="id" type="hidden"><label>이름<input name="title" maxlength="80" required></label><label>작은 글자<input name="label" maxlength="24" placeholder="비우면 기본값 (BOARD · GUESTBOOK · CALENDAR)"><small>제목 위에 작게 표시돼요. 영문 대문자로 보여요.</small></label><label>주소 ID<input name="slug" pattern="[a-z][a-z0-9_-]{0,39}" maxlength="40" required><small>영문 소문자로 시작, 소문자·숫자·밑줄·하이픈 사용</small></label><label>유형<select name="type"><option value="board">게시판</option><option value="guestbook">방명록</option><option value="calendar">캘린더</option><option value="album">앨범 (Google Drive)</option></select></label><label>표시 방식<select name="skin"><option value="default">기본</option></select></label><label>작성 권한<select name="write_policy"><option value="admin">관리자</option><option value="public">방문자 (방명록)</option></select></label><label class="check"><input name="enabled" type="checkbox" checked>공개 활성화</label><label class="check"><input name="show_recent" type="checkbox" checked>메인 최근 글에 표시</label><div class="actions"><button class="primary">저장</button><button type="button" data-cancel="board-form">취소</button></div></form>
@@ -72,8 +72,42 @@
     <section id="menus" class="panel" hidden><div class="section-head"><h1>메뉴</h1><button id="new-menu" class="primary" type="button">메뉴 추가</button></div><p class="hint">순서 숫자가 작은 메뉴부터 표시됩니다. 묶음(드롭다운)을 만들고, 다른 메뉴의 「넣을 곳」에서 그 묶음을 고르면 게시판 여러 개를 한 메뉴로 모을 수 있어요. 비활성 게시판 연결은 공개 메뉴에서 제외됩니다.</p><div class="list-header"><span>메뉴 / 연결 대상</span><span>관리</span></div><div id="menu-list" class="records"></div>
       <form id="menu-form" hidden><h2>메뉴 편집</h2><input name="id" type="hidden"><label>메뉴 이름<input name="label" maxlength="40" required></label><label>연결 대상<select name="target"></select><small>「묶음 (드롭다운)」을 고르면 다른 메뉴를 안에 넣을 수 있는 드롭다운이 돼요.</small></label><label>넣을 곳<select name="parent_id"></select><small>묶음을 고르면 상단 메뉴에서 그 드롭다운 안에 표시돼요.</small></label><label>아이콘 (선택)<input name="icon" maxlength="60" placeholder="fa-solid fa-house" pattern="(fa-(solid|regular|brands) fa-[a-z0-9\-]+)?"><small>FontAwesome 무료 아이콘 클래스. <a href="https://fontawesome.com/search?o=r&m=free" target="_blank" rel="noopener">아이콘 찾기</a></small></label><label>순서<input name="position" type="number" min="0" max="999" value="0" required></label><label class="check"><input name="visible" type="checkbox" checked>메뉴 표시</label><div class="actions"><button class="primary">저장</button><button type="button" data-cancel="menu-form">취소</button></div></form>
     </section>
+    <section id="neighbors" class="panel" hidden>
+      <div class="section-head"><h1>이웃 · 새글</h1><div class="actions"><button id="neighbor-refresh-btn" type="button">새로고침</button><button id="neighbor-seen-btn" type="button">모두 읽음</button></div></div>
+      <p class="hint">WAKKU 홈피와 이웃을 맺거나 외부 블로그(네이버 블로그·티스토리·RSS/Atom)를 구독해 최신 게시판 글을 한곳에서 모아봅니다. 관리자만 볼 수 있어요.</p>
+      <div class="neighbor-tabs" role="tablist" aria-label="이웃 화면 전환"><button type="button" role="tab" aria-selected="true" data-ntab="feed">이웃 새글</button><button type="button" role="tab" aria-selected="false" data-ntab="manage">이웃 관리 <span id="neighbor-pending-count" class="badge" hidden></span></button></div>
+      <div id="neighbor-feed-pane">
+        <div class="neighbor-toolbar"><label>이웃 모아보기<select id="neighbor-filter"><option value="">전체 이웃</option></select></label><label>기간 범위<select id="neighbor-range"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 3개월</option><option value="365">최근 1년</option><option value="0">전체 기간</option></select></label><span id="neighbor-feed-meta" class="neighbor-meta"></span></div>
+        <div id="neighbor-feed-list" class="records"></div>
+      </div>
+      <div id="neighbor-manage-pane" hidden>
+        <div id="neighbor-pending-in-box" hidden><h2 class="neighbor-subhead">받은 이웃 신청</h2><div id="neighbor-pending-in-list" class="records"></div></div>
+        <div id="neighbor-pending-out-box" hidden><h2 class="neighbor-subhead">보낸 이웃 신청</h2><div id="neighbor-pending-out-list" class="records"></div></div>
+        <div class="list-header"><span id="neighbor-active-count">이웃 · 구독 목록</span><span>관리</span></div>
+        <div id="neighbor-active-list" class="records"></div>
+        <form id="neighbor-edit-form" hidden>
+          <h2 id="neighbor-edit-form-title">이웃 정보 수정</h2>
+          <input name="id" type="hidden">
+          <label>표시 이름<input name="name" maxlength="80" required></label>
+          <label>사이트 주소<input name="site_url" type="url" maxlength="2048" required></label>
+          <label>피드 주소 (선택)<input name="feed_url" type="url" maxlength="2048" placeholder="https://…"></label>
+          <label>파도타기 배너<select name="banner_id"></select><small>이미 등록된 배너를 고르거나 새 배너로 추가해 연결할 수 있어요.</small></label>
+          <div id="neighbor-banner-preview" class="neighbor-banner-preview" hidden><img class="banner-thumb" alt="배너 미리보기"><span class="neighbor-meta">선택한 배너 미리보기</span></div>
+          <label>새 배너 이미지 주소<input name="banner_url" type="url" maxlength="2048" placeholder="https://…/banner.png"><small>「새 배너로 추가」를 골랐을 때 파도타기 배너로 함께 등록합니다.</small></label>
+          <div class="actions"><button class="primary" type="submit">변경사항 저장</button><button type="button" data-cancel="neighbor-edit-form">취소</button></div>
+        </form>
+        <form id="neighbor-add-form"><h2>이웃 신청 · 블로그 구독 추가</h2>
+          <label>사이트 주소 또는 RSS 주소<input name="site_url" type="url" maxlength="2048" placeholder="https://example.com 또는 https://blog.naver.com/아이디" required><small>WAKKU 홈피면 자동으로 이웃 신청을 보내고, 일반 블로그면 RSS/Atom 피드를 찾아 구독합니다.</small></label>
+          <label>표시 이름 (선택)<input name="name" maxlength="80" placeholder="비우면 사이트 제목을 자동으로 불러와요"></label>
+          <label>신청 메시지 (선택 · WAKKU 이웃 신청 시 전달)<input name="message" maxlength="300" placeholder="안녕하세요! 이웃 신청드려요."></label>
+          <label class="check"><input name="link_banner" type="checkbox" checked>파도타기 배너에도 연결 (이미 등록된 배너면 중복 추가 없이 연결)</label>
+          <div class="actions"><button class="primary" type="submit">신청 / 구독 추가</button></div>
+        </form>
+      </div>
+    </section>
     <section id="emoticons" class="panel" hidden><div class="section-head"><h1>이모티콘 관리</h1></div><p class="hint">여기서 올린 이미지는 글·댓글·방명록에 <code>@{이모티콘명}</code> 이라고 적으면 이미지로 바뀌어 보여요. 이름은 한글·영문·숫자·_·- 로 32자까지, 이미지는 JPG·PNG·GIF·WEBP 2MB·1024px 이하예요.</p>
-      <form id="emoticon-form"><input name="id" type="hidden"><label>이모티콘명<input name="code" maxlength="32" required placeholder="예: 웃음" autocomplete="off"><small>글에는 <b id="emoticon-token">@{이름}</b> 으로 적어요.</small></label><label>설명 (선택)<input name="label" maxlength="60" placeholder="선택기에 보이는 설명"></label><label>이미지<input name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"><small id="emoticon-image-hint">새로 만들 때는 꼭 선택해 주세요.</small></label><label class="check"><input name="enabled" type="checkbox" checked>사용 (끄면 글에서 이미지로 바뀌지 않아요)</label><div class="actions"><button class="primary" type="submit" id="emoticon-submit">추가</button><button type="button" id="emoticon-cancel" hidden>수정 취소</button></div></form>
+      <form id="emoticon-size-form"><h2>표시 크기</h2><p class="hint">글·댓글·방명록에 표시되는 이모티콘 크기(px)를 정해요. 기본값은 100×100px이며, 가로·세로 16~320px까지 지정할 수 있어요.</p><div class="emoticon-size-row"><label>가로 (px)<input name="width" type="number" min="16" max="320" step="1" value="100" required></label><label>세로 (px)<input name="height" type="number" min="16" max="320" step="1" value="100" required></label></div><div class="emoticon-size-presets" role="group" aria-label="빠른 크기 선택"><button type="button" data-esize="32">32×32</button><button type="button" data-esize="64">64×64</button><button type="button" data-esize="100">100×100</button><button type="button" data-esize="140">140×140</button></div><div class="emoticon-size-preview"><div id="emoticon-size-box" class="emoticon-size-box"><img id="emoticon-size-img" alt="크기 미리보기" hidden><span id="emoticon-size-label">100 × 100</span></div><small id="emoticon-size-note">실제 글에 표시되는 크기 미리보기예요.</small></div><div class="actions"><button class="primary" type="submit">크기 저장</button><button type="button" id="emoticon-size-reset">기본값 (100×100)</button></div></form>
+      <form id="emoticon-form"><h2>이모티콘 등록 · 수정</h2><input name="id" type="hidden"><label>이모티콘명<input name="code" maxlength="32" required placeholder="예: 웃음" autocomplete="off"><small>글에는 <b id="emoticon-token">@{이름}</b> 으로 적어요.</small></label><label>설명 (선택)<input name="label" maxlength="60" placeholder="선택기에 보이는 설명"></label><label>이미지<input name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp"><small id="emoticon-image-hint">새로 만들 때는 꼭 선택해 주세요.</small></label><label class="check"><input name="enabled" type="checkbox" checked>사용 (끄면 글에서 이미지로 바뀌지 않아요)</label><div class="actions"><button class="primary" type="submit" id="emoticon-submit">추가</button><button type="button" id="emoticon-cancel" hidden>수정 취소</button></div></form>
       <div class="list-header"><span>이모티콘 / 사용법</span><span>관리</span></div><div id="emoticon-list" class="records"></div>
     </section>
     <section id="content" class="panel" hidden><h1>게시글 관리</h1><p class="hint">게시판 글은 기존 에디터에서 작성·수정할 수 있습니다. 방명록은 여기서 바로 수정·삭제합니다.</p><label>관리할 공간<select id="content-board"></select></label><div class="actions" id="content-actions"></div><div id="content-head" class="list-header" hidden><label class="check"><input id="content-select-all" type="checkbox">현재 페이지 전체 선택</label><span>제목 / 작성</span><span>관리</span></div><div id="content-list" class="records"></div><div id="content-pages" class="actions"></div></section>
@@ -105,8 +139,8 @@
   <p class="update-how">릴리즈 페이지에서 ZIP을 받아 PC에서 압축을 푼 뒤, 사이트 폴더에 그대로 덮어쓰면 돼요. 설정·DB·올린 파일은 그대로 남아요.</p>
   <div class="update-actions"><button type="button" id="update-later">나중에</button><a id="update-go" class="action primary" href="#" target="_blank" rel="noopener">릴리즈 페이지로 가기 →</a></div>
 </dialog>
-<script src="admin.js?v=20261214"></script>
-<script src="emoticon.js?v=20261215-id"></script>
+<script src="admin.js?v=1.1.6-neighbor"></script>
+<script src="emoticon.js?v=20261215-emo"></script>
 <script src="g5parse.js?v=1.0.4"></script>
 <script src="import-map.js?v=1.0.4"></script>
 <script src="import.js?v=1.0.4"></script>

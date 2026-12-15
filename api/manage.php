@@ -261,7 +261,7 @@ function route_reset_all(): void
     $tables = $sqlite ? $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN)
                       : $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     $tables = array_diff($tables, ['login_fail']);
-    $resetOrder = ['comments' => -1, 'boards' => 1];
+    $resetOrder = ['comments' => -1, 'neighbor_posts' => -1, 'boards' => 1];
     usort($tables, static function ($a, $b) use ($resetOrder) { return ($resetOrder[$a] ?? 0) <=> ($resetOrder[$b] ?? 0); });
     foreach ($tables as $t) {
         $pdo->exec('DELETE FROM `' . str_replace('`', '', $t) . '`');

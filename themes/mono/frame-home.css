@@ -30,7 +30,7 @@ html.mono body.frame-home .today-events.events-inline{display:block;min-width:0;
 .frame-home .today-events.events-inline li+li::before{content:" · "}
 .frame-home .w-banner .w-body{display:flex;flex-direction:column;gap:10px}
 .frame-home .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.frame-home .quick a{display:grid;place-items:center;min-height:40px;overflow:hidden;border:1px solid var(--ink);background:var(--win,#fff);font-size:12px}
+.frame-home .quick a{position:relative;display:grid;place-items:center;min-height:40px;overflow:hidden;border:1px solid var(--ink);background:var(--win,#fff);font-size:12px}
 .frame-home .quick img{display:block;width:100%;height:auto}
 .frame-home .quick .empty{grid-column:1/-1}
 .frame-home .w-banner .go{align-self:center}
@@ -48,7 +48,8 @@ html.mono body.frame-home .today-events.events-inline{display:block;min-width:0;
 .frame-home .own-banner img,.frame-home .banner-entry img{display:block;max-width:100%;height:auto}
 .frame-home .own-banner-copy{justify-self:start}
 .frame-home .banner-list{display:grid;gap:12px}
-.frame-home .banner-list a{display:grid;gap:4px;font-size:13px}
+.frame-home .banner-list a{position:relative;display:grid;gap:4px;font-size:13px}
+.frame-home .banner-new-badge{position:absolute;top:4px;right:4px;z-index:2;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#e53935;color:#fff;font:700 10px/16px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none;box-sizing:border-box}
 .frame-home #banner-form{margin-top:16px}
 .frame-home #banner-status{font-size:12px}
 .frame-home [hidden]{display:none!important}
