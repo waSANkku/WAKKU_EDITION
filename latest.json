@@ -1,9 +1,9 @@
 {
-  "version": "1.1.1",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.1.1",
+  "version": "1.1.2",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.1.2",
   "notes": [
-    "본문 글자·여백을 PC와 모바일 따로 설정",
-    "배너 모양 옵션 확장, 열 수 최대 6",
-    "TRPG 로그 높이 자동, 음악 플레이어·발췌 수정"
+    "테마 스튜디오 플레이어 미리보기, 스킨 7종과 버튼 설정",
+    "기본 플레이리스트 지정 버튼과 포인트색 배지",
+    "게시글·댓글·방명록 이미지 이모티콘 관리 및 표시"
   ]
 }
