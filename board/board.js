@@ -174,7 +174,7 @@ async function pdfViewer(url) {
     h('div', { class: 'pdfcanvas' }, cvs));
   loadScript(PDFJS + 'pdf.min.js').then(() => {
     pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
-    return pdfjsLib.getDocument(url).promise;
+    return pdfjsLib.getDocument({ url, isEvalSupported: false }).promise;   // 악성 PDF의 스크립트 실행 차단(CVE-2024-4367)
   }).then(d => { doc = d; return render(); })
     .catch(() => { info.textContent = '미리보기를 불러올 수 없어요. DOWNLOAD로 확인해 주세요.'; });
   return root;
