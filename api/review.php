@@ -39,9 +39,17 @@ function review_store(PDO $pdo, int $postId, int $boardId, array $m): void
 }
 
 // ---------------------------------------------------------------- 목록 / 단건
-function route_review_posts(): void
+// 리뷰 API는 리뷰 게시판에만 열어요. 다른 게시판 글(비밀번호 글·스포일러 제목)이 이 경로로 새지 않게요.
+function review_board(): array
 {
     $board = instance('board');
+    if (($board['skin'] ?? '') !== 'review') { fail('리뷰 게시판이 아니에요.', 404); }
+    return $board;
+}
+
+function route_review_posts(): void
+{
+    $board = review_board();
     $st = db()->prepare('SELECT id, title, kind, category, rating, thumb, spoiler, plot, views, created_at
         FROM posts WHERE board_id = ? ORDER BY id DESC LIMIT ' . REVIEW_LIST_LIMIT);
     $st->execute([$board['id']]);
@@ -58,13 +66,14 @@ function route_review_posts(): void
 
 function route_review_post(): void
 {
-    $board = instance('board');
+    $board = review_board();
     $id = (int) ($_GET['id'] ?? 0);
     $pdo = db();
-    $st = $pdo->prepare('SELECT id, kind, title, category, rating, thumb, spoiler, plot, body, file, views, created_at, updated_at FROM posts WHERE id = ? AND board_id = ?');
+    $st = $pdo->prepare('SELECT id, kind, title, category, rating, thumb, spoiler, plot, body, file, views, created_at, updated_at, pw_hash FROM posts WHERE id = ? AND board_id = ?');
     $st->execute([$id, $board['id']]);
     $row = $st->fetch();
     if (!$row) { fail('글을 찾을 수 없어요.', 404); }
+    if (post_locked((string) $row['pw_hash'], $id)) { fail('비밀번호가 필요한 글이에요.', 403); }
     if (!is_admin() && empty($_SESSION['seen'][$id])) {           // 조회수는 방문 세션당 한 번
         $_SESSION['seen'][$id] = true;
         $pdo->prepare('UPDATE posts SET views = views + 1 WHERE id = ?')->execute([$id]);
