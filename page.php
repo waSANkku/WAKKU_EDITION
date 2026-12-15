@@ -9,23 +9,25 @@ try {
     if (is_file(__DIR__ . '/api/config.php')) {
         require __DIR__ . '/api/lib.php';
         require __DIR__ . '/api/db.php';
+        require_once __DIR__ . '/api/ipban.php';
+        ipban_enforce_page();
         require __DIR__ . '/api/manage.php';
         foreach (['home', 'theme', 'music'] as $lib) { require_once __DIR__ . '/api/' . $lib . '.php'; }   // site_payload()가 쓰는 함수들
         $payload = site_payload();
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
         $tag = '<script>window.WakkuBoot=' . $json . ';</script>';
         // Make theme data available in the head, before default styles can paint.
+        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g'], true) ? $_GET['look'] : '';
         $theme = $payload['theme'] ?? null;
         $bgOptions = (array) ($theme['bg']['opts'] ?? []);
-        $homeKey = site_settings()['home'] ?? '';
+        $homeKey = $previewLook ?: (site_settings()['home'] ?? '');
         $initialBg = ($theme['bg']['module'] ?? '') === 'deep'
             ? ($bgOptions['deep']['waterTop'] ?? '#0e6d9c')
-            : ($theme['bg']['color'] ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111', 'k'=>'#0d0f15', 'j'=>'#1b1d24', 'o'=>'#2a2622', 's'=>'#0b0d10', 'g'=>'#1f232b'][$homeKey] ?? '#05060f'));
+            : (($previewLook === '' ? $theme['bg']['color'] ?? null : null) ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111', 'k'=>'#0d0f15', 'j'=>'#1b1d24', 'o'=>'#2a2622', 's'=>'#0b0d10', 'g'=>'#1f232b'][$homeKey] ?? '#05060f'));
         $early = $tag . '<style>html{background:' . htmlspecialchars($initialBg, ENT_QUOTES, 'UTF-8') . '}html.theme-loading body{visibility:hidden}</style>'
             . '<script>document.documentElement.classList.add("theme-loading");window.WakkuReveal=function(){document.documentElement.classList.remove("theme-loading")};setTimeout(window.WakkuReveal,4000)</script>';
         $html = preg_replace_callback('~<head>~i', function ($m) use ($early) { return $m[0] . $early; }, $html, 1);
         // MONO / DASHBOARD면 서버가 처음부터 클래스와 CSS를 넣어서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.
-        $previewLook = in_array($_GET['look'] ?? '', ['c', 'm', 'd', 'w', 'n', 'k', 'j', 'o', 's', 'g'], true) ? $_GET['look'] : '';
         $liveLook = $previewLook === '' && empty($_GET['studio']);
         // DESKTOP·NEWSPAPER·KEY VISUAL·MAG COVER·OBI·HUD·GRID는 MONO에 바깥 틀만 더한 테마예요: [html 클래스, 틀 CSS]
         $frames = ['w'=>['desk', 'frame-desktop.css'], 'n'=>['news', 'frame-news.css'], 'k'=>['f-kv', 'frame-kv.css'], 'j'=>['f-mag', 'frame-mag.css'], 'o'=>['f-obi', 'frame-obi.css'], 's'=>['f-hud', 'frame-hud.css'], 'g'=>['f-grid', 'frame-grid.css']];

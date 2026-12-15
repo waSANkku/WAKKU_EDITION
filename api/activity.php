@@ -80,15 +80,23 @@ function activity_present(array $row, string $type, bool $partialView = true): a
     $guest = array_key_exists('secret_pw', $row);      // 방명록 글만 열람 비밀번호를 가져요(댓글 응답 모양은 그대로)
     $pw = (string) ($row['secret_pw'] ?? '');
     unset($row['secret_pw']);
+    $member = !is_admin() && function_exists('current_member') ? current_member() : null;
+    $ownMember = $member !== null && !empty($row['member_id']) && (int) $row['member_id'] === $member['id'];
+    $isAdminAuthor = array_key_exists('member_id', $row) && $row['member_id'] !== null && (int) $row['member_id'] === 0;
+    $rawIp = (string) ($row['ip'] ?? '');
+    $rawHash = (string) ($row['ip_hash'] ?? '');
+    unset($row['member_id'], $row['ip'], $row['ip_hash']);
     // 비밀번호 비밀글: 잠겨 있어도 [ ]를 ○로 바꾼 본문은 보여요. [ ] 안 글·접은 글·사진은 서버에서 빼고 보내요.
-    $partial = $secret && $pw !== '' && guestbook_locked(true, $pw, (int) $row['id']);
-    $locked = $secret && !is_admin() && $pw === '';
+    $partial = $secret && $pw !== '' && !$ownMember && guestbook_locked(true, $pw, (int) $row['id']);
+    $locked = $secret && !is_admin() && !$ownMember && $pw === '';
     if ($partial && !$partialView) { $partial = false; $locked = true; $row['can_unlock'] = true; }
     $row['is_secret'] = $secret;
     $row['locked'] = $locked;
     if ($guest) {
         $row['pw_locked'] = $partial;
-        $row['mine'] = $secret && $pw !== '' && guestbook_author((int) $row['id']);      // 작성자 본인만 편집·삭제 버튼이 보여요
+        $row['mine'] = $ownMember || ($secret && $pw !== '' && guestbook_author((int) $row['id']));      // 작성자 본인만 편집·삭제 버튼이 보여요
+    } else {
+        $row['mine'] = $ownMember;
     }
     $ext = (string) ($row['ext_image'] ?? '');      // 후세터 스킨: 외부 링크·IMGUR 이미지는 주소를 그대로 써요.
     $row['image_url'] = $locked ? null : ($ext !== '' ? $ext : (!empty($row['has_image'])
@@ -106,6 +114,10 @@ function activity_present(array $row, string $type, bool $partialView = true): a
     if (array_key_exists('is_spoiler', $row)) { $row['is_spoiler'] = (bool) $row['is_spoiler']; }
     if ($locked) { $row['msg'] = !empty($row['can_unlock']) ? '비밀번호를 입력하면 볼 수 있는 비밀글입니다.' : '관리자만 확인할 수 있는 비밀글입니다.'; }
     unset($row['has_image']);
+    if (is_admin()) {
+        $row['author_ip'] = $rawIp;
+        $row['can_ban_ip'] = !$isAdminAuthor && ($rawIp !== '' || (strlen($rawHash) === 64 && ctype_xdigit($rawHash)));
+    }
     return $row;
 }
 
@@ -129,18 +141,23 @@ function route_activity_image(): void
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) { fail('첨부를 찾을 수 없어요.', 404); }
     $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
     if ($type === 'guestbook') {
-        $sql = 'SELECT g.image, g.image_mime, g.is_secret, g.secret_pw, b.enabled FROM guestbook g JOIN boards b ON b.id=g.board_id WHERE g.id=?';
+        $sql = 'SELECT g.image, g.image_mime, g.is_secret, g.secret_pw, g.member_id, b.enabled, b.read_policy FROM guestbook g JOIN boards b ON b.id=g.board_id WHERE g.id=?';
     } else {
-        $sql = 'SELECT c.image, c.image_mime, c.is_secret, g.is_secret AS parent_secret, g.secret_pw AS parent_pw, c.guestbook_id AS guestbook_id, p.pw_hash AS post_pw, p.id AS post_id, b.enabled FROM comments c '
+        $sql = 'SELECT c.image, c.image_mime, c.is_secret, c.member_id, g.is_secret AS parent_secret, g.secret_pw AS parent_pw, g.member_id AS parent_member_id, c.guestbook_id AS guestbook_id, p.pw_hash AS post_pw, p.id AS post_id, b.enabled, b.read_policy FROM comments c '
             . 'LEFT JOIN trpg_reviews r ON r.id=c.trpg_review_id LEFT JOIN posts p ON p.id=COALESCE(c.post_id,r.post_id) LEFT JOIN guestbook g ON g.id=c.guestbook_id LEFT JOIN album_photos a ON a.id=c.album_photo_id '
             . 'JOIN boards b ON b.id=COALESCE(p.board_id,g.board_id,a.board_id) WHERE c.id=?';
     }
     $st = $pdo->prepare($sql); $st->execute([$id]); $row = $st->fetch();
     if (!$row) { fail('첨부를 찾을 수 없어요.', 404); }
-    // 방명록 글 사진: 비밀글이면 관리자나 비밀번호를 맞힌 세션만. 댓글 사진: 원글이 잠겨 있으면 막아요.
-    $ownSecret = $type === 'guestbook' ? guestbook_locked(!empty($row['is_secret']), (string) $row['secret_pw'], (int) $id) : !empty($row['is_secret']);
-    $parentLocked = $type === 'comment' && guestbook_locked(!empty($row['parent_secret']), (string) ($row['parent_pw'] ?? ''), (int) ($row['guestbook_id'] ?? 0));
+    if (function_exists('require_board_read')) { require_board_read($row); }
+    $member = !is_admin() && function_exists('current_member') ? current_member() : null;
+    $ownMember = $member !== null && !empty($row['member_id']) && (int) $row['member_id'] === $member['id'];
+    $parentOwnMember = $member !== null && !empty($row['parent_member_id']) && (int) $row['parent_member_id'] === $member['id'];
+    // 방명록 글 사진: 비밀글이면 관리자·작성 회원·비밀번호를 맞힌 세션만. 댓글 사진: 원글이 잠겨 있으면 막아요.
+    $ownSecret = ($type === 'guestbook' ? guestbook_locked(!empty($row['is_secret']), (string) $row['secret_pw'], (int) $id) : !empty($row['is_secret'])) && !$ownMember;
+    $parentLocked = $type === 'comment' && !$parentOwnMember && guestbook_locked(!empty($row['parent_secret']), (string) ($row['parent_pw'] ?? ''), (int) ($row['guestbook_id'] ?? 0));
     if (!$row || $row['image'] === null || (!is_admin() && (!$row['enabled'] || $ownSecret || $parentLocked || post_locked((string) ($row['post_pw'] ?? ''), (int) ($row['post_id'] ?? 0))))) {
         fail('첨부를 찾을 수 없어요.', 404);
     }

@@ -142,7 +142,7 @@ html.mono.f-kv.frame-custom .frame-home .home-name{font-weight:900}
   html.mono.f-kv[data-nav] .nav{height:56px;padding:0 16px}
   html.mono.f-kv[data-nav] .nav>nav,html.mono.f-kv[data-nav] .nav>.site-account{display:none}
   html.mono.f-kv[data-nav] .nav>.nav-fab{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;order:3;flex:none;width:42px;height:42px;margin-left:auto;padding:0;border:1px solid #ffffff59;border-radius:50%;background:#0c0d12a6;color:#fff;font-size:16px;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  html.mono.f-kv[data-nav] .nav.fab-open>nav{position:fixed;top:12px;right:0;bottom:12px;z-index:2;display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;gap:0;width:min(84vw,320px);margin:0;padding:80px 22px 90px;overflow-y:auto;
+  html.mono.f-kv[data-nav] .nav.fab-open>nav{position:fixed;top:12px;right:0;bottom:12px;z-index:2;display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:stretch;gap:0;width:min(84vw,320px);margin:0;padding:80px 22px 150px;overflow-y:auto;
     background:#0c0d12f2;box-shadow:-18px 0 40px #0009;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:kvIn .3s cubic-bezier(.2,.8,.2,1)}
   html.mono.f-kv[data-nav] .nav.fab-open nav :is(a,.nav-group-btn){width:100%;box-sizing:border-box;padding:13px 6px;border-bottom:1px solid #ffffff1f;font:700 17px/1.3 'Noto Serif KR',serif;color:#ffffffd9}
   html.mono.f-kv[data-nav] .nav.fab-open nav .nav-group-btn>i{display:inline;margin-left:auto;font-size:12px}
@@ -151,7 +151,7 @@ html.mono.f-kv.frame-custom .frame-home .home-name{font-weight:900}
   html.mono.f-kv[data-nav] .nav.fab-open .nav-group{position:static}
   html.mono.f-kv[data-nav] .nav.fab-open .nav-sub{position:static;margin:0;padding:0 0 0 14px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
   html.mono.f-kv[data-nav] .nav.fab-open .nav-sub a{font-size:15px}
-  html.mono.f-kv[data-nav] .nav.fab-open>.site-account{position:fixed;right:22px;bottom:36px;z-index:3;display:flex;padding:0;border:0}
+  html.mono.f-kv[data-nav] .nav.fab-open>.site-account{position:fixed;right:0;bottom:12px;left:auto;top:auto;z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:0;width:min(84vw,320px);box-sizing:border-box;margin:0;padding:8px 22px 20px;border:0;background:#0c0d12f2;pointer-events:auto}
   html.mono.f-kv main.wrap{width:calc(100% - 20px);margin:84px auto 40px;padding:24px 18px 70px}
   html.mono.f-kv main.wrap.home-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(38vh,1fr) auto;grid-template-areas:"." "intro" "recent" "music" "date" "banner";width:100%;margin:0;padding:90px 18px 30px}
   html.mono.f-kv :is(.w-recent,.w-music){margin-bottom:0}

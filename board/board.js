@@ -8,7 +8,8 @@ const QUILL = 'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/';
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const KIND = { rich: 'RICH', html: 'HTML', pdf: 'PDF' };
 const view = document.getElementById('view'), adminBox = document.getElementById('admin'), toastEl = document.getElementById('toast');
-const S = { admin: false, csrf: '' };
+const S = { admin: false, member: null, membership: { mode: 'off' }, board: null, csrf: '' };
+const canWrite = () => S.admin || (!!S.member && S.board?.write_policy === 'member' && ['default', 'compact'].includes(S.board?.skin || 'default'));
 let cleanups = [];
 let SKIN = null;
 let skinWriteLabel = '+ WRITE';
@@ -86,7 +87,7 @@ function loadCss(href) {
 
 // ---------------------------------------------------------------- admin bar
 function renderAdmin() {
-  adminBox.replaceChildren(...(S.admin && !skinError
+  adminBox.replaceChildren(...(canWrite() && !skinError
     ? [h('a', { class: 'btn', href: '#/write' }, skinWriteLabel)]
     : []));
 }
@@ -96,7 +97,9 @@ async function showList(page) {
   const { data, meta } = await api('posts', { query: `&page=${page}` });
   const rows = data.map(p => h('a', { class: 'row', href: `#/post/${p.id}` },
     h('b', { class: 'no' }, p.id), h('span', { class: 'kind k-' + p.kind }, KIND[p.kind] || p.kind),
-    h('span', { class: 'ttl' }, p.title), h('span', { class: 'meta' }, p.created_at.slice(0, 10)), h('span', { class: 'meta' }, 'VIEW ' + p.views)));
+    h('span', { class: 'ttl' }, p.title),
+    h('span', { class: 'meta' }, (p.author_nick ? p.author_nick + ' · ' : '') + p.created_at.slice(0, 10)),
+    h('span', { class: 'meta' }, 'VIEW ' + p.views)));
   const pages = Math.max(1, Math.ceil(meta.total / meta.limit));
   const pager = pages > 1 ? h('nav', { class: 'pager' }, Array.from({ length: pages }, (_, i) =>
     h('a', { class: 'pg' + (i + 1 === meta.page ? ' on' : ''), href: `#/p/${i + 1}` }, i + 1))) : null;
@@ -198,12 +201,13 @@ async function showPost(id) {
   const { data: p } = await api('post', { query: `&id=${id}` });
   const body = await postBody(p);
   const edited = p.updated_at !== p.created_at ? ' · 수정 ' + p.updated_at.slice(0, 10) : '';
+  const author = p.author_nick ? ' · ' + p.author_nick : '';
   view.replaceChildren(h('div', { class: 'paper' }, h('article', { class: 'post' },
     h('header', null, h('span', { class: 'kind k-' + p.kind }, KIND[p.kind]), h('h2', null, p.title),
-      h('p', { class: 'meta' }, `NO.${p.id} · ${p.created_at.slice(0, 16)}${edited} · VIEW ${p.views}`)),
+      h('p', { class: 'meta' }, `NO.${p.id}${author} · ${p.created_at.slice(0, 16)}${edited} · VIEW ${p.views}`)),
     body,
     h('footer', { class: 'bar' }, h('span', { class: 'grp' }, h('a', { class: 'btn', href: '#/' }, '← LIST'), NHShare.button({ cls: 'btn icon', title: p.title, done: toast })),
-      S.admin ? h('span', { class: 'grp' }, h('a', { class: 'btn', href: `#/edit/${p.id}` }, 'EDIT'),
+      (S.admin || p.mine) ? h('span', { class: 'grp' }, h('a', { class: 'btn', href: `#/edit/${p.id}` }, 'EDIT'),
         btn('DELETE', async () => {
           if (!confirm('이 글을 삭제할까요? 되돌릴 수 없어요.')) return;
           try { await api('delete', { method: 'POST', json: { id: p.id } }); toast('삭제했어요.'); location.hash = '#/'; } catch (e) { toast(e.message, true); }
@@ -214,7 +218,17 @@ async function showPost(id) {
   cleanups.push(NHComments.mount(comments, { target: 'post', id: p.id, session: () => S }));
 }
 
-function showLogin() { location.assign('../admin/'); }
+function showLogin() {
+  if (S.membership?.mode !== 'off' && window.WakkuMemberOpen) {
+    view.replaceChildren(h('div', { class: 'paper member-gate-box' },
+      h('p', null, '로그인이 필요해요.'),
+      h('span', { class: 'grp' },
+        btn('회원 로그인 / 가입', () => window.WakkuMemberOpen('login'), 'solid'),
+        h('a', { class: 'btn', href: '#/' }, '← LIST'))));
+    return;
+  }
+  location.assign('../admin/');
+}
 
 // ---------------------------------------------------------------- editor
 function uploadFile(file, onProgress) {            // XHR (not fetch) so the shared file picker can show real progress
@@ -242,10 +256,11 @@ async function pickImage() {                        // toolbar "image" button: c
 // ext(선택): 스킨이 에디터에 끼우는 확장. { load(): 글 불러오기, head(titleInput): 제목 입력을 포함한 상단 요소들,
 //   collect(): 저장 요청에 더할 필드(null이면 저장 중단), titleLabel: 제목 입력 이름 }
 async function showEditor(id, ext) {
-  if (!S.admin) { location.hash = '#/login'; return; }
+  if (!canWrite()) { location.hash = '#/login'; return; }
   let post = { kind: 'rich', title: '', body: '', file: null };
   if (id) post = ext && ext.load ? await ext.load() : (await api('post', { query: `&id=${id}` })).data;
-  let kind = post.kind, file = post.kind === 'pdf' ? post.file : null, rich = null, code = null, timer = 0;
+  if (!S.admin && id && !post.mine) { toast('본인이 작성한 글만 수정할 수 있어요.', true); location.hash = `#/post/${id}`; return; }
+  let kind = S.admin ? post.kind : 'rich', file = post.kind === 'pdf' ? post.file : null, rich = null, code = null, timer = 0;
 
   const title = h('input', { class: 'ed-title', maxlength: 200, placeholder: '제목을 입력하세요', value: post.title });
   // --- rich
@@ -287,7 +302,8 @@ async function showEditor(id, ext) {
     for (const key in panels) { panels[key].hidden = key !== k; tabs[key].classList.toggle('on', key === k); }
     if (k === 'rich' && !rich) {
       try {
-        rich = await NHRich.create(richHost, { html: htmlSrc, pickImage });
+        rich = await NHRich.create(richHost, { html: htmlSrc, pickImage: S.admin ? pickImage : null });
+        if (!S.admin) richHost.querySelector('button[title="이미지 올리기"]')?.remove();
         richSource = htmlSrc;
         rich.quill.on('text-change', (_delta, _old, source) => { if (source === 'user') richDirty = true; });
         const ld = richHost.querySelector('.ed-loading'); if (ld) ld.remove();
@@ -316,8 +332,10 @@ async function showEditor(id, ext) {
     }
     } finally { switching = false; }
   }
-  for (const [k, label] of [['rich', 'RICH'], ['html', 'HTML'], ['pdf', 'PDF']])
+  for (const [k, label] of [['rich', 'RICH'], ['html', 'HTML'], ['pdf', 'PDF']]) {
     tabs[k] = h('button', { type: 'button', class: 'ed-kind', onclick: () => setKind(k) }, label);
+    if (!S.admin && k !== 'rich') tabs[k].hidden = true;
+  }
 
   const save = async () => {
     if (switching) { toast('에디터를 불러오는 중이에요. 잠시 후 저장해 주세요.', true); return; }
@@ -336,7 +354,9 @@ async function showEditor(id, ext) {
   };
 
   view.replaceChildren(h('div', { class: 'paper' }, h('form', { class: 'editor', onsubmit: e => { e.preventDefault(); save(); } },
-    ext && ext.head ? ext.head(title) : title, h('div', { class: 'ed-kinds' }, Object.values(tabs)), panels.rich, panels.html, panels.pdf,
+    ext && ext.head ? ext.head(title) : title,
+    S.admin ? h('div', { class: 'ed-kinds' }, Object.values(tabs)) : null,
+    panels.rich, S.admin ? panels.html : null, S.admin ? panels.pdf : null,
     h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'),
       h('button', { class: 'btn solid', type: 'submit' }, 'SAVE')))));
   setKind(kind);
@@ -355,19 +375,29 @@ async function route() {
     else if (a === 'login') showLogin();
     else await showList(a === 'p' ? Math.max(1, +b || 1) : 1);
   } catch (e) {
-    view.replaceChildren(h('p', { class: 'dim empty' }, e.message), h('a', { class: 'btn', href: '#/' }, '← LIST'));
+    if (e.status === 401 && window.WakkuMemberOpen) {
+      view.replaceChildren(h('div', { class: 'paper member-gate-box' },
+        h('p', null, e.message || '회원 로그인이 필요한 공간이에요.'),
+        btn('회원 로그인 / 가입', () => window.WakkuMemberOpen('login'), 'solid')));
+    } else {
+      view.replaceChildren(h('p', { class: 'dim empty' }, e.message), h('a', { class: 'btn', href: '#/' }, '← LIST'));
+    }
   }
   scrollTo({ top: 0, behavior: 'instant' });
 }
 
 (async function init() {
-  try { const { data } = await api('me'); S.admin = data.admin; S.csrf = data.csrf; } catch (e) { toast(e.message, true); }
+  try {
+    const { data } = await api('me');
+    S.admin = !!data.admin; S.member = data.member || null; S.membership = data.membership || { mode: 'off' }; S.csrf = data.csrf;
+  } catch (e) { toast(e.message, true); }
   let skinName = '';
   let folderSkin = false;
   try {                                            // skin hook: 이 게시판의 스킨(TRPG·리뷰) 파일을 첫 화면 전에 불러와요
     const { data } = await api('site');
     EXCERPT_ON = !!data.site.excerpt_on && (data.site.excerpt_boards || []).includes(BOARD);   // 관리자 > 발췌 기능에서 켠 게시판만
     const me = data.boards.concat(data.hidden_boards || []).find(x => x.type === 'board' && x.slug === BOARD);
+    S.board = me || null;
     const def = me && data.skins?.[me.skin];
     if (me && !def && !['default', 'compact'].includes(me.skin)) {
       skinError = '이 게시판에 지정된 스킨 폴더를 찾을 수 없어요.';

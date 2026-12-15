@@ -5,6 +5,7 @@ html,body{min-height:100%}
   border-bottom:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .nav nav a{color:var(--dim);transition:color .2s}.nav nav a:hover,.nav nav a.cur{color:var(--ink);text-shadow:0 0 10px rgba(255,255,255,.55)}
 .nav nav span{color:var(--dim);opacity:.5}
+@media(min-width:741px){html:not(.dashboard):not(.desk):not(.news):not([class*=f-]) .nav .site-account>:is(a,button):not(.account-join){opacity:.5}}
 .logo{color:transparent}
 
 /* 공통 페이지 틀: 게시판·방명록·캘린더·TRPG가 같은 폭(1240px)과 좌우 패딩(48px)을 써요. */

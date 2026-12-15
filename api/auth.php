@@ -40,7 +40,9 @@ function restore_admin_login(): void
 
 function route_me(): void
 {
-    ok(['admin' => is_admin(), 'csrf' => $_SESSION['csrf']]);
+    $member = function_exists('current_member') ? current_member() : null;
+    $membership = function_exists('member_settings') ? member_settings() : ['mode' => 'off', 'signup_notice' => ''];
+    ok(['admin' => is_admin(), 'member' => $member, 'membership' => $membership, 'csrf' => $_SESSION['csrf']]);
 }
 
 function route_login(): void

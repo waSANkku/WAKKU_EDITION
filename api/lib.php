@@ -36,6 +36,7 @@ function start_session(): void
     ]);
     session_start();
     if (function_exists('restore_admin_login')) { restore_admin_login(); }
+    if (function_exists('restore_member_login')) { restore_member_login(); }
     if (empty($_SESSION['csrf'])) {
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
     }

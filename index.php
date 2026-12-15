@@ -2,6 +2,8 @@
 if (!is_file(__DIR__ . '/api/config.php')) { header('Location: install/'); exit; }
 require __DIR__ . '/api/lib.php';
 require __DIR__ . '/api/db.php';
+require_once __DIR__ . '/api/ipban.php';
+ipban_enforce_page();
 require __DIR__ . '/api/manage.php';
 require_once __DIR__ . '/api/home.php';
 require_once __DIR__ . '/api/theme.php';

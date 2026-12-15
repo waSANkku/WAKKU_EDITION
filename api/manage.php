@@ -60,22 +60,31 @@ function admin_read(): void
 
 function instance(string $type): array
 {
+    $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
     $slug = (string) ($_GET[['board' => 'board', 'calendar' => 'calendar', 'album' => 'album'][$type] ?? 'book'] ?? $type);
-    $st = db()->prepare('SELECT * FROM boards WHERE slug = ? AND type = ?');
+    $st = $pdo->prepare('SELECT * FROM boards WHERE slug = ? AND type = ?');
     $st->execute([$slug, $type]);
     $row = $st->fetch();
     if (!$row || (!(int) $row['enabled'] && !is_admin())) { fail('사용할 수 없는 게시판이에요.', 404); }
+    if (function_exists('require_board_read')) { require_board_read($row); }
     return $row;
 }
 
 function site_payload(): array
 {
+    $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
     $theme = active_theme_data();   // 내 테마 적용 중이면 home='t' (MONO 등 기본 테마 처리를 끄기 위해)
     // 비활성 공간(가져오기 직후 등)은 메뉴·목록에는 안 나오지만, 관리자가 스킨 그대로 확인할 수 있게 따로 내려줘요.
-    $hidden = is_admin() ? db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
-    return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'dashboardGrid'=>dashboard_grid_data(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT id, slug, title, label, type, skin, write_policy FROM boards WHERE enabled = 1 ORDER BY id')->fetchAll(),
+    $hidden = is_admin() ? $pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
+    // 관리자 전용(read_policy='admin') 공간은 비관리자 메뉴에서 숨기고, 회원 전용(member)은 메뉴에 표시하되 클릭 시 로그인 안내를 띄워요.
+    $visibleFilter = is_admin() ? '' : " AND COALESCE(read_policy, 'public') <> 'admin'";
+    $membership = function_exists('member_settings') ? member_settings() : ['mode' => 'off', 'signup_notice' => ''];
+    return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'dashboardGrid'=>dashboard_grid_data(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'membership'=>$membership,
+        'boards'=>$pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy FROM boards WHERE enabled = 1' . $visibleFilter . ' ORDER BY id')->fetchAll(),
         'pages'=>array_merge([['slug'=>'intro','title'=>(string) (home_setting('home_intro')['title'] ?? 'INTRO')]], array_map(fn($p) => ['slug'=>$p['slug'],'title'=>$p['title']], pages_extra())),
-        'menus'=>db()->query('SELECT id, label, target, position, parent_id, icon FROM menus WHERE visible = 1 ORDER BY position, id')->fetchAll()];
+        'menus'=>$pdo->query('SELECT id, label, target, position, parent_id, icon FROM menus WHERE visible = 1 ORDER BY position, id')->fetchAll()];
 }
 
 function route_site(): void
@@ -86,8 +95,10 @@ function route_site(): void
 function route_manage(): void
 {
     admin_read();
-    ok(['skins'=>skin_public_catalog(), 'version'=>app_version(), 'update'=>update_available(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>db()->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
-        'menus'=>db()->query('SELECT * FROM menus ORDER BY position, id')->fetchAll()]);
+    $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
+    ok(['skins'=>skin_public_catalog(), 'version'=>app_version(), 'update'=>update_available(), 'bg'=>site_bg(), 'theme'=>active_theme_data(), 'site'=>site_settings(), 'space_oddity'=>space_oddity_available(), 'boards'=>$pdo->query('SELECT * FROM boards ORDER BY id')->fetchAll(),
+        'menus'=>$pdo->query('SELECT * FROM menus ORDER BY position, id')->fetchAll()]);
 }
 
 function route_settings_save(): void
@@ -137,12 +148,19 @@ function route_board_save(): void
     $title = trim((string) ($in['title'] ?? ''));
     $type = (string) ($in['type'] ?? 'board');
     $policy = (string) ($in['write_policy'] ?? 'admin');
+    $readPolicy = (string) ($in['read_policy'] ?? 'public');
     $skin = (string) ($in['skin'] ?? 'default');
     $label = trim((string) ($in['label'] ?? ''));
     if (!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D', $slug) || $title === '' || mb_strlen($title) > 80 || mb_strlen($label) > 24 || preg_match('/[\x00-\x1f\x7f<>]/', $label) ||
-        !in_array($type, ['board','guestbook','calendar','album'], true) || !in_array($policy, ['admin','public'], true) ||
-        ($type !== 'guestbook' && $policy !== 'admin')) { fail('이름·주소·유형·작성 정책을 확인해 주세요.'); }
+        !in_array($type, ['board','guestbook','calendar','album'], true) ||
+        !in_array($readPolicy, ['public','member','admin'], true) ||
+        !in_array($policy, ['admin','member','public'], true) ||
+        ($type === 'guestbook' ? false : ($type === 'board' ? $policy === 'public' : $policy !== 'admin'))) { fail('이름·주소·유형·권한 정책을 확인해 주세요.'); }
+    if ($type === 'board' && $policy === 'member' && !in_array($skin, ['default', 'compact'], true)) {
+        fail('회원 글쓰기는 기본 또는 간결하게 스킨 게시판에서만 사용할 수 있어요.');
+    }
     $pdo = db();
+    if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
     $selected = skin_catalog()[$skin] ?? null;
     if ($selected === null) {
         // 폴더를 잠시 내렸어도 기존 공간 설정을 저장할 때 스킨 ID는 보존해요.
@@ -155,16 +173,16 @@ function route_board_save(): void
     $st = $pdo->prepare('SELECT id FROM boards WHERE slug = ? AND id <> ?');
     $st->execute([$slug,$id]);
     if ($st->fetch()) { fail('이미 사용 중인 주소예요.', 409); }
-    $values = [$slug,$title,$label,$type,$skin,(int) !empty($in['enabled']),$policy,(int) ($in['show_recent'] ?? 1) ? 1 : 0];
+    $values = [$slug,$title,$label,$type,$skin,(int) !empty($in['enabled']),$policy,$readPolicy,(int) ($in['show_recent'] ?? 1) ? 1 : 0];
     if ($id) {
         $st = $pdo->prepare('SELECT type FROM boards WHERE id = ?'); $st->execute([$id]);
         $old = $st->fetchColumn();
         if (!$old) { fail('게시판을 찾을 수 없어요.',404); }
         if ($old !== $type) { fail('생성 후 유형은 바꿀 수 없어요. 새로 만들어 주세요.'); }
         $values[] = $id;
-        $pdo->prepare('UPDATE boards SET slug=?,title=?,label=?,type=?,skin=?,enabled=?,write_policy=?,show_recent=? WHERE id=?')->execute($values);
+        $pdo->prepare('UPDATE boards SET slug=?,title=?,label=?,type=?,skin=?,enabled=?,write_policy=?,read_policy=?,show_recent=? WHERE id=?')->execute($values);
     } else {
-        $pdo->prepare('INSERT INTO boards (slug,title,label,type,skin,enabled,write_policy,show_recent) VALUES (?,?,?,?,?,?,?,?)')->execute($values);
+        $pdo->prepare('INSERT INTO boards (slug,title,label,type,skin,enabled,write_policy,read_policy,show_recent) VALUES (?,?,?,?,?,?,?,?,?)')->execute($values);
         $id = (int) $pdo->lastInsertId();
     }
     ok(['id'=>$id]);
@@ -261,7 +279,7 @@ function route_reset_all(): void
     $tables = $sqlite ? $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN)
                       : $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     $tables = array_diff($tables, ['login_fail']);
-    $resetOrder = ['comments' => -1, 'neighbor_posts' => -1, 'boards' => 1];
+    $resetOrder = ['comments' => -1, 'neighbor_posts' => -1, 'member_remember' => -1, 'boards' => 1];
     usort($tables, static function ($a, $b) use ($resetOrder) { return ($resetOrder[$a] ?? 0) <=> ($resetOrder[$b] ?? 0); });
     foreach ($tables as $t) {
         $pdo->exec('DELETE FROM `' . str_replace('`', '', $t) . '`');
