@@ -1,9 +1,9 @@
 {
-  "version": "1.1.2",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.1.2",
+  "version": "1.2.0",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.2.0",
   "notes": [
-    "테마 스튜디오 플레이어 미리보기, 스킨 7종과 버튼 설정",
-    "기본 플레이리스트 지정 버튼과 포인트색 배지",
-    "게시글·댓글·방명록 이미지 이모티콘 관리 및 표시"
+    "회원제(자유 가입·관리자 승인제)·관리자 통합 로그인 및 공간별 열람·작성 권한",
+    "관리자 알림 탭 및 보안 설정(IP 차단·작성자 IP 기록·원클릭 차단)",
+    "이웃·외부 블로그 구독, 이모티콘 크기 설정, 전 테마 로그인/계정 UI 개선 및 보안 수정"
   ]
 }
