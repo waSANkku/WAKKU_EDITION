@@ -6,7 +6,9 @@ $error=''; $done=false; $backup=''; $slug='pair'; $title='페어'; $plan=[];
 header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
 if (is_admin()) {
     try {
-        $plan=pair_patch_plan($pairRoot);
+        // 최신 홈은 페어 스킨을 기본 포함해요(api/skins.php). 그때는 파일 패치 없이 DB 테이블과 게시판만 만들어요.
+        $builtin=function_exists('skin_catalog') && isset(skin_catalog()['pair']);
+        $plan=$builtin?[]:pair_patch_plan($pairRoot);
         if ($_SERVER['REQUEST_METHOD']==='POST') {
             if (!hash_equals($_SESSION['csrf'],(string)($_POST['csrf']??''))) { throw new RuntimeException('새로고침 후 다시 시도해 주세요.'); }
             $slug=trim((string)($_POST['slug']??'')); $title=trim((string)($_POST['title']??''));
@@ -18,7 +20,7 @@ if (is_admin()) {
             $lock=fopen($private.'/install.lock','c');
             if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) { throw new RuntimeException('다른 설치가 진행 중이에요.'); }
             try {
-                pair_schema($pdo); $plan=pair_patch_plan($pairRoot); $backup=pair_apply_patches($pairRoot,$plan);
+                pair_schema($pdo); $plan=$builtin?[]:pair_patch_plan($pairRoot); $backup=pair_apply_patches($pairRoot,$plan);
                 $pdo->beginTransaction();
                 if (!$board) { $pdo->prepare("INSERT INTO boards(slug,title,label,type,skin,enabled,write_policy,show_recent) VALUES(?,?,'PAIR','board','pair',1,'admin',0)")->execute([$slug,$title]); $id=(int)$pdo->lastInsertId(); }
                 else { $id=(int)$board['id']; }

@@ -24,7 +24,10 @@ function adaptLayout(root,n){
 }
 async function pairRequest(action,body,query=''){
  const response=await fetch('../skins/pair/endpoint.php?action='+action+'&board='+encodeURIComponent(BOARD)+query,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json','X-CSRF-Token':S.csrf}:{},body:body?JSON.stringify(body):undefined});
- const result=await response.json();if(!response.ok||!result.success)throw Error(result.error||'서버에 저장하지 못했어요.');return result.data;
+ // 호스팅의 403·404·413·500 오류 페이지는 JSON이 아닌 HTML이라, 원인을 알 수 있게 HTTP 상태로 안내해요.
+ const text=await response.text();let result=null;try{result=JSON.parse(text);}catch{}
+ if(!result||typeof result!=='object'){const hint={403:'웹 방화벽(보안 모듈)이 요청을 막았을 수 있어요. 이미지는 IMGUR나 주소 입력으로 첨부해 보세요.',200:'페어 API 대신 웹페이지가 응답했어요. 서버에 skins/pair/endpoint.php 파일이 있는지 확인해 주세요.',404:'서버에 skins/pair/endpoint.php 파일이 올라갔는지 확인해 주세요.',413:'보낸 데이터가 서버 업로드 한도보다 커요. 이미지를 줄이거나 IMGUR로 첨부해 주세요.',500:'서버 PHP 오류예요. 호스팅 오류 로그를 확인해 주세요.'}[response.status]||'잠시 후 다시 시도해 주세요.';throw Error('페어 서버 응답 오류 (HTTP '+response.status+'). '+hint);}
+ if(!response.ok||!result.success)throw Error(result.error||'서버에 저장하지 못했어요.');return result.data;
 }
 async function loadPairRecords(){
  const data=await pairRequest('list');PAIR_ADMIN=data.admin;S.csrf=data.csrf;PAIR_DOCS={};
