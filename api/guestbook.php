@@ -173,14 +173,17 @@ function route_guestbook_edit_own(): void
     $st = db()->prepare('SELECT LENGTH(image) AS has_image, ext_image, extra FROM guestbook WHERE id=? AND board_id=?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
-    $attached = !empty($row['has_image']) || (string) $row['ext_image'] !== '' || (string) $row['extra'] !== '';
+    if (!$row) { fail('방명록을 찾을 수 없어요.', 404); }
+    $fuse = ($book['skin'] ?? '') === 'fuse';
+    $nextExtra = ($fuse && array_key_exists('extra', $in)) ? fuse_extra($in) : (string) $row['extra'];
+    $attached = !empty($row['has_image']) || (string) $row['ext_image'] !== '' || $nextExtra !== '';
     if (($msg === '' && !$attached) || mb_strlen($msg, 'UTF-8') > 300) { fail('메시지는 1~300자로 입력해 주세요.'); }
-    spam_check($msg);
+    spam_check($msg, $nextExtra);
     $secret = array_key_exists('is_secret', $in) ? activity_secret($in) : null;      // 보내지 않으면 비밀글 설정은 그대로예요
-    if ($secret === null) { $sql = 'UPDATE guestbook SET msg=? WHERE id=? AND board_id=?'; }
-    elseif ($secret) { $sql = "UPDATE guestbook SET msg=?, is_secret=1, secret_pw=CASE WHEN secret_pw='' THEN delete_pw ELSE secret_pw END WHERE id=? AND board_id=?"; }      // 비밀글로 바꾸면 글 비밀번호로 열어요
-    else { $sql = "UPDATE guestbook SET msg=?, is_secret=0, secret_pw='' WHERE id=? AND board_id=?"; }      // 풀면 모두에게 공개돼요
-    db()->prepare($sql)->execute([$msg, $id, $book['id']]);
+    if ($secret === null) { $sql = 'UPDATE guestbook SET msg=?, extra=? WHERE id=? AND board_id=?'; }
+    elseif ($secret) { $sql = "UPDATE guestbook SET msg=?, extra=?, is_secret=1, secret_pw=CASE WHEN secret_pw='' THEN delete_pw ELSE secret_pw END WHERE id=? AND board_id=?"; }      // 비밀글로 바꾸면 글 비밀번호로 열어요
+    else { $sql = "UPDATE guestbook SET msg=?, extra=?, is_secret=0, secret_pw='' WHERE id=? AND board_id=?"; }      // 풀면 모두에게 공개돼요
+    db()->prepare($sql)->execute([$msg, $nextExtra, $id, $book['id']]);
     ok(['id' => $id]);
 }
 

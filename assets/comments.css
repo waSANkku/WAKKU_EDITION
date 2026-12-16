@@ -1,5 +1,5 @@
 /* 블로그형 댓글: 작성자, 본문, 첨부, 작성 도구를 같은 기준선에 정렬해요. */
-.comment-surface{--comment-line:#dbe3f0;--comment-muted:#53627e;margin-top:28px;padding:26px;background:var(--pbg,#f8faff);color:var(--m-fg-17233e,#17233e);border-top:1px solid var(--m-bd-dbe3f0,#dbe3f0);font-size:14px;min-width:0}
+.comment-surface{--comment-line:#dbe3f0;--comment-muted:#53627e;margin-top:28px;padding:26px 0;background:var(--pbg,#f8faff);color:var(--m-fg-17233e,#17233e);border-top:1px solid var(--m-bd-dbe3f0,#dbe3f0);font-size:14px;min-width:0}
 .comment-surface h3{font:700 18px/1.5 'Pretendard Variable',sans-serif;margin-bottom:10px}
 .comment-status{color:var(--comment-muted);font-size:13px;margin:8px 0}
 .comment-status:empty{display:none}
@@ -65,7 +65,7 @@
 .comments button:focus-visible,.comments summary:focus-visible,.compose-tool:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
 .activity-tools [hidden]{display:none!important}
 @media(max-width:640px){
- .comment-surface{padding:18px 14px}
+ .comment-surface{padding:18px 0}
  .comment-row{grid-template-columns:26px minmax(0,1fr);column-gap:9px}
  .comment-avatar{width:26px;height:26px;font-size:11px}
  .comment-row .meta{font-size:11px}

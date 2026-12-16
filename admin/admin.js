@@ -248,17 +248,27 @@ async function content() {
     else buttons.push(action('수정',async()=>{
       const row=$('content-list').querySelector('[data-edit="'+item.id+'"]'); if(row)return;
       const form=node('form');form.dataset.edit=item.id;
+      const isFuse=b.skin==='fuse';
       const nick=node('input');nick.value=item.nick;nick.required=true;nick.maxLength=20;nick.setAttribute('aria-label','닉네임');
-      const msg=node('textarea');msg.value=item.msg;msg.required=true;msg.maxLength=300;msg.setAttribute('aria-label','메시지');
-      const save=node('button','변경 저장');save.type='submit';form.append(nick,msg,save,action('취소',()=>form.remove()));
-      form.onsubmit=e=>{e.preventDefault();run(async()=>{await api('guestbook_edit',{id:item.id,nick:nick.value,msg:msg.value},q);await content();notice('메시지를 수정했어요.');});};
+      const msg=node('textarea');msg.value=item.msg;msg.required=!isFuse;msg.maxLength=300;msg.setAttribute('aria-label','메시지');
+      let extra=null;
+      if(isFuse){
+        extra=node('textarea');extra.rows=4;extra.maxLength=5000;extra.value=item.extra||'';
+        extra.placeholder='접은 글 (선택)';extra.setAttribute('aria-label','접은 글');
+      }
+      const save=node('button','변경 저장');save.type='submit';
+      form.append(...[nick,msg,extra,save,action('취소',()=>form.remove())].filter(Boolean));
+      form.onsubmit=e=>{e.preventDefault();run(async()=>{await api('guestbook_edit',{id:item.id,nick:nick.value,msg:msg.value,...(extra?{extra:extra.value}:{})},q);await content();notice('메시지를 수정했어요.');});};
       $('content-list').prepend(form);nick.focus();
     }));
     buttons.push(action('삭제',async()=>{if(confirm('이 글을 영구 삭제할까요?')){await api(b.type==='board'?'delete':'guestbook_delete',{id:item.id},q);await content();notice('삭제했어요.');}}));
     if(item.can_ban_ip){buttons.push(action('IP 차단',()=>window.banBySource?.(b.type==='board'?'post':'guestbook',item.id,b.type==='board'?item.title:item.nick)));}
     const metaParts=[item.created_at,`#${item.id}`,item.author_ip?`IP ${item.author_ip}`:''];
     const row=record(b.type==='board'?(item.campaign?`${item.campaign} : ${item.title}`:item.title):item.nick,metaParts.filter(Boolean).join(' · '),buttons);
-    if(b.type==='guestbook')row.firstChild.append(node('p',item.msg,'body'));
+    if(b.type==='guestbook'){
+      if(item.msg)row.firstChild.append(node('p',item.msg,'body'));
+      if(item.extra)row.firstChild.append(node('p','접은 글: '+item.extra,'body'));
+    }
     const check=node('input');check.type='checkbox';check.value=item.id;check.setAttribute('aria-label',`${b.type==='board'?item.title:item.nick} 선택`);checks.push(check);
     check.onchange=()=>{if(check.checked)selected.add(Number(item.id));else selected.delete(Number(item.id));sync();};
     const body=row.firstChild;body.classList.add('content-item');body.prepend(check);row.classList.add('content-record');
