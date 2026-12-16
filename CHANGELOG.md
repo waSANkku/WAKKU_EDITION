@@ -13,6 +13,22 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.2.1 — 2026-12-16
+
+**핵심 요약**: 후세터 방명록의 접은 글(`extra`) 수정 불가 문제와 누락된 수정 API 라우트를 고치고, 모바일 본문·접은 글 폰트 크기를 `14px`로 통일했습니다.
+
+- **업데이트 방식**: `1.2.0` 위에 덮어쓰기 (DB 구조 변경 없음, 기존 설정·데이터 유지)
+
+### 버그 수정
+- **후세터 접은 글 수정 지원**: 공개 수정 폼(`guestbook/guestbook.js`)과 관리자 게시글 관리(`admin/admin.js`)에 접은 글(`extra`, 최대 5000자) 편집 입력칸 추가, `route_guestbook_edit`·`route_guestbook_edit_own` 백엔드 저장 및 본문 없는 접은 글 전용 수정 허용, 비밀글 열람 직후 원문 동기화
+- **API 라우트 등록 복구**: `api/index.php`에 누락됐던 `guestbook_edit_own`·`comment_edit` 라우트 추가
+
+### 모바일 UI 개선
+- `assets/theme.js` 본문 글자 설정 대상(`BODY`)에 `.fuse-extra-body` 포함
+- 모바일(`740px` 이하)에서 후세터 본문(`.guest-message`)과 접은 글(`.fuse-extra-body`) 기본 크기를 `14px`로 통일, 작성·수정창 접은 글 입력칸(`14px`) 정렬 및 `fuse.css` 캐시 버스터 추가
+
+바뀐 파일: `admin/admin.js`, `api/guestbook.php`, `api/index.php`, `api/manage.php`, `assets/theme.js`, `guestbook/guestbook.css`, `guestbook/guestbook.js`, `skins/fuse/fuse.css`
+
 ## 1.2.0 — 2026-12-15
 
 **핵심 요약**: 회원제·통합 로그인, 관리자 알림, 보안 설정(IP 차단·작성자 IP 기록), 이웃·외부 블로그 구독, 이모티콘 크기 설정을 추가하고, 전 테마 로그인/계정 UI와 주요 보안 취약점을 개선했습니다.
