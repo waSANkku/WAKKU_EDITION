@@ -53,7 +53,7 @@
     if (p.paperCorners === false) rule(`${PAPER}::before,${PAPER}::after`, ['display:none!important']);
     if (p.btnRadius) rule('.btn', [`border-radius:${p.btnRadius}px!important`]);
     // 본문 글자: PC 값은 모든 화면에, 모바일 값(740px 이하)은 그 위에 덮어써요. 비워 두면 테마 기본(16px · 1.85).
-    const BODY = '.ql-snow .ql-editor.rich,.guest-message,.tp-syn';
+    const BODY = '.ql-snow .ql-editor.rich,.guest-message,.fuse-extra-body,.tp-syn';
     const bodyDecl = [];
     if (p.bodySize > 0) bodyDecl.push(`font-size:${Math.max(10, p.bodySize)}px!important`);
     if (p.bodyLh > 100) bodyDecl.push(`line-height:${p.bodyLh / 100}!important`);

@@ -260,12 +260,26 @@ function route_menu_delete(): void
 function route_guestbook_edit(): void
 {
     require_admin(); $book = instance('guestbook'); $in = json_body();
+    foreach (['nick', 'msg'] as $k) {
+        if (isset($in[$k]) && !is_string($in[$k])) { fail('입력 형식이 올바르지 않아요.'); }
+    }
+    $id = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$id || $id < 1) { fail('방명록을 찾을 수 없어요.', 404); }
     $nick = trim((string) ($in['nick'] ?? '')); $msg = trim((string) ($in['msg'] ?? ''));
-    if ($nick === '' || mb_strlen($nick)>20 || $msg === '' || mb_strlen($msg)>300) { fail('닉네임과 메시지 길이를 확인해 주세요.'); }
-    $st = db()->prepare('SELECT id FROM guestbook WHERE id=? AND board_id=?');
-    $st->execute([(int) ($in['id'] ?? 0),$book['id']]);
-    if (!$st->fetch()) { fail('방명록을 찾을 수 없어요.',404); }
-    db()->prepare('UPDATE guestbook SET nick=?,msg=? WHERE id=? AND board_id=?')->execute([$nick,$msg,(int) ($in['id'] ?? 0),$book['id']]); ok();
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id, extra, LENGTH(image) AS has_image, ext_image, is_secret FROM guestbook WHERE id=? AND board_id=?');
+    $st->execute([$id, $book['id']]);
+    $row = $st->fetch();
+    if (!$row) { fail('방명록을 찾을 수 없어요.', 404); }
+    $nextExtra = (($book['skin'] ?? '') === 'fuse' && array_key_exists('extra', $in)) ? fuse_extra($in) : (string) $row['extra'];
+    $attached = !empty($row['has_image']) || (string) $row['ext_image'] !== '' || $nextExtra !== '';
+    if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20 || ($msg === '' && !$attached) || mb_strlen($msg, 'UTF-8') > 300) {
+        fail('닉네임과 메시지 길이를 확인해 주세요.');
+    }
+    $nextSecret = array_key_exists('is_secret', $in) ? activity_secret($in) : (int) $row['is_secret'];
+    $pdo->prepare("UPDATE guestbook SET nick=?, msg=?, extra=?, is_secret=?, secret_pw=CASE WHEN ?=0 THEN '' ELSE secret_pw END WHERE id=? AND board_id=?")
+        ->execute([$nick, $msg, $nextExtra, $nextSecret, $nextSecret, $id, $book['id']]);
+    ok();
 }
 
 // 데이터 초기화: 모든 글·설정·업로드를 지우고 설치 직후 상태(테마 MONO)로 되돌려요. 사이트 이름·관리자 계정·로그인 시도 기록은 유지해요.

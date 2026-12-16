@@ -16,7 +16,7 @@ async function setupSkin() {
     state.skin = board.skin || 'default';
   } catch (error) { /* 스킨을 알 수 없으면 기본 방명록으로 열어요. */ }
   if (state.skin === 'fuse') {
-    await Promise.all([loadCss('../skins/fuse/fuse.css'), loadScript('../skins/fuse/fuse.js?v=20261108-2')]);
+    await Promise.all([loadCss('../skins/fuse/fuse.css?v=20261216-1'), loadScript('../skins/fuse/fuse.js?v=20261108-2')]);
     tk = NHFuse;
     byId('view').closest('section').before(form);      // 후세터: 입력란을 맨 위에
     form.classList.add('fuse-top');
@@ -111,11 +111,25 @@ function editEntry(item, content, trigger, own) {
     pw = el('input', null, 'in'); pw.type = 'password'; pw.maxLength = 72; pw.required = true; pw.autocomplete = 'off'; pw.setAttribute('aria-label', '글 비밀번호');
     label.append(pw); identity.append(label); box.append(identity);
   }
+  const maskedEdit = !!(item.locked || item.pw_locked);
   const msgWrap = el('label', null, 'compose-message');
   const area = el('textarea', null, 'in'); area.rows = 2; area.maxLength = 300; area.setAttribute('aria-label', '내용 수정');
-  if (item.locked || item.pw_locked) area.placeholder = '새 내용을 입력하세요.';      // 가려진 글은 원문을 모르니 비워 두고 새로 쓰게 해요
+  if (maskedEdit) area.placeholder = '새 내용을 입력하세요.';      // 가려진 글은 원문을 모르니 비워 두고 새로 쓰게 해요
   else area.value = item.msg;
   msgWrap.append(area);
+  let extraArea = null, extraWrap = null;
+  if (state.skin === 'fuse') {
+    extraWrap = el('label', null, 'fuse-extra-field');
+    extraArea = el('textarea', null, 'in'); extraArea.name = 'extra'; extraArea.rows = 4; extraArea.maxLength = 5000;
+    extraArea.setAttribute('aria-label', '접은 글');
+    if (maskedEdit) {
+      extraArea.placeholder = '접은 글 (새로 입력 시 덮어쓰기 · 비워 두면 기존 내용 유지)';
+    } else {
+      extraArea.value = item.extra || '';
+      extraArea.placeholder = '접은 글 (선택) — 비워 두면 접은 글이 삭제돼요.';
+    }
+    extraWrap.append(extraArea);
+  }
   const toolbar = el('div', null, 'compose-toolbar');
   const secretLabel = el('label', null, 'compose-secret');      // 글쓰기 툴바와 같은 커스텀 체크박스
   const secretBox = el('input'); secretBox.type = 'checkbox'; secretBox.checked = !!item.is_secret;
@@ -125,14 +139,25 @@ function editEntry(item, content, trigger, own) {
   const save = el('button', '저장', 'btn solid'); save.type = 'submit';
   toolbar.append(secretLabel, cancel, save);
   const note = el('p'); note.setAttribute('role', 'status');
-  box.append(msgWrap, toolbar, note);
+  box.append(...[msgWrap, extraWrap, toolbar, note].filter(Boolean));
   box.addEventListener('submit', async event => {
     event.preventDefault();
     const msg = area.value.trim();
-    if (!msg) { note.textContent = '내용을 입력해 주세요.'; return; }
+    const extraVal = extraArea ? extraArea.value.trim() : '';
+    const hasMedia = !!item.image_url || !!item.has_photo || (extraArea && maskedEdit && !!item.has_extra);
+    if (!msg && !extraVal && !hasMedia) { note.textContent = '내용을 입력해 주세요.'; return; }
+    if (Array.from(msg).length > 300) { note.textContent = '본문은 300자까지 쓸 수 있어요.'; return; }
+    if (extraArea && Array.from(extraVal).length > 5000) { note.textContent = '접은 글은 5000자까지 쓸 수 있어요.'; return; }
     save.disabled = true;
-    try { await api(own ? 'guestbook_edit_own' : 'guestbook_edit', { id: item.id, nick: item.nick, msg, is_secret: secretBox.checked, ...(pw ? { password: pw.value } : {}) }); await load(); }
-    catch (error) { note.textContent = error.message; save.disabled = false; }
+    try {
+      const payload = {
+        id: item.id, nick: item.nick, msg, is_secret: secretBox.checked,
+        ...(extraArea && (!maskedEdit || extraVal !== '') ? { extra: extraVal } : {}),
+        ...(pw ? { password: pw.value } : {})
+      };
+      await api(own ? 'guestbook_edit_own' : 'guestbook_edit', payload);
+      await load();
+    } catch (error) { note.textContent = error.message; save.disabled = false; }
   });
   content.hidden = true; trigger.disabled = true; content.after(box); area.focus();
 }
@@ -184,7 +209,7 @@ async function load() {
       tk.render(content, item, 'guest-message', BOOK, name, {
         admin: !!state.admin,
         unlock: (id, password) => api('fuse_unlock', { id, password }),
-        onUnlocked: () => addThread()
+        onUnlocked: unlocked => { if (unlocked) Object.assign(item, unlocked); addThread(); }
       });
       if (state.skin !== 'fuse' && item.locked && item.can_unlock) {
         const disclosure = el('details', null, 'guest-unlock-disclosure');

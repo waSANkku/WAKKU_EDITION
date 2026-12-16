@@ -10,12 +10,12 @@ function starts_with($s, $prefix) { return strncmp($s, $prefix, strlen($prefix))
 function is_admin() { return $GLOBALS['test_admin']; }
 function require_admin() { if (!is_admin()) fail('admin required'); }
 function json_body() { return $GLOBALS['test_input']; }
-function instance($type) { return ['id'=>1, 'skin'=>'fuse', 'write_policy'=>'public']; }
 function ok($data = null, $meta = null) { throw new TestResponse($data); }
 function fail($message, $code = 400) { throw new TestFailure($message, $code); }
 function spam_check(...$texts) {}                                   // 스팸 키워드는 이 테스트 범위 밖이에요
-function site_settings() { return ['admin_nick' => '관리자']; }
 require __DIR__ . '/../api/db.php';
+require __DIR__ . '/../api/theme.php';
+require __DIR__ . '/../api/manage.php';
 require __DIR__ . '/../api/activity.php';
 require __DIR__ . '/../api/comments.php';
 require __DIR__ . '/../api/fuse.php';
@@ -26,11 +26,12 @@ function call_route($name, $input) {
     throw new Exception('Missing response');
 }
 function check($condition, $message) { if (!$condition) throw new Exception($message); }
-$_SESSION = []; $_FILES = []; $_GET = [];
+$_SESSION = []; $_FILES = []; $_GET = ['book' => 'guestbook'];
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 // Use real schema migrations, then repeat to verify idempotence.
 $pdo = db(); migrate($pdo, true);
-check((int) $pdo->query('SELECT MAX(version) FROM schema_version')->fetchColumn() === 35, 'schema version');
+$pdo->exec("UPDATE boards SET skin = 'fuse', write_policy = 'public' WHERE slug = 'guestbook' AND type = 'guestbook'");
+check((int) $pdo->query('SELECT MAX(version) FROM schema_version')->fetchColumn() >= 38, 'schema version >= 38');
 $upgrade = new PDO('sqlite::memory:');
 $upgrade->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 $upgrade->exec('CREATE TABLE schema_version(version INT); INSERT INTO schema_version VALUES(29); CREATE TABLE guestbook(id INTEGER PRIMARY KEY)');
@@ -93,4 +94,54 @@ guest_session();
 $ownPost = call_route('route_guestbook_save', ['nick'=>'작성자', 'msg'=>'내 비밀글', 'is_secret'=>true, 'secret_pw'=>'view', 'delete_password'=>'del'])['id'];
 call_route('route_guestbook_delete', ['id'=>$ownPost]);
 check((int) $pdo->query('SELECT COUNT(*) FROM guestbook WHERE id=' . (int) $ownPost)->fetchColumn() === 0, 'author session deleted own post');
-echo "PASS: migrations, extra save/list/unlock/admin, anonymous delete authentication, password boundaries, unlock is not ownership\n";
+
+// 4) 후세터 접은 글(extra) 수정 검증: 관리자 수정(route_guestbook_edit) + 작성자 본인 수정(route_guestbook_edit_own) + 라우트 등록
+$_SERVER['REMOTE_ADDR'] = '127.0.0.2';
+$apiIndex = (string) file_get_contents(__DIR__ . '/../api/index.php');
+check(strpos($apiIndex, "'guestbook_edit_own'") !== false, 'api/index.php registers guestbook_edit_own');
+check(strpos($apiIndex, "'comment_edit'") !== false, 'api/index.php registers comment_edit');
+
+guest_session();
+$editTarget = call_route('route_guestbook_save', [
+    'nick' => '작성자', 'msg' => '원본 본문', 'extra' => '원본 접은 글',
+    'is_secret' => true, 'secret_pw' => 'viewpw', 'delete_password' => 'delpw'
+])['id'];
+
+// 작성자(비밀번호 확인)가 접은 글·본문을 수정하고, 본문 비운 채 접은 글만 남기는 수정도 허용돼야 해요.
+guest_session();
+call_route('route_guestbook_edit_own', [
+    'id' => $editTarget, 'password' => 'delpw', 'msg' => '', 'extra' => '수정된 접은 글', 'is_secret' => false
+]);
+$r1 = $pdo->query('SELECT msg, extra, is_secret FROM guestbook WHERE id=' . (int) $editTarget)->fetch();
+check($r1['msg'] === '' && $r1['extra'] === '수정된 접은 글' && (int) $r1['is_secret'] === 0, 'author edited extra-only & cleared secret');
+
+// 세션 작성자가 접은 글 비우기(삭제) -> 본문이 있어야 통과하고 extra가 빈 문자열로 저장돼요.
+try {
+    call_route('route_guestbook_edit_own', ['id' => $editTarget, 'password' => 'delpw', 'msg' => '', 'extra' => '']);
+    throw new Exception('empty msg and extra accepted');
+} catch (TestFailure $e) { check($e->getCode() === 400, 'rejects empty msg when clearing extra'); }
+call_route('route_guestbook_edit_own', ['id' => $editTarget, 'password' => 'delpw', 'msg' => '본문 복구', 'extra' => '']);
+$r2 = $pdo->query('SELECT msg, extra FROM guestbook WHERE id=' . (int) $editTarget)->fetch();
+check($r2['msg'] === '본문 복구' && $r2['extra'] === '', 'author cleared extra while keeping msg');
+
+// 5000자 초과 접은 글은 거절돼야 해요.
+try {
+    call_route('route_guestbook_edit_own', ['id' => $editTarget, 'password' => 'delpw', 'msg' => '본문', 'extra' => str_repeat('가', 5001)]);
+    throw new Exception('overlong extra accepted');
+} catch (TestFailure $e) { check($e->getCode() === 400, 'rejects extra over 5000 chars'); }
+
+// 관리자 수정(route_guestbook_edit): 접은 글·비밀글 설정 및 본문 비운 접은 글 전용 수정
+$GLOBALS['test_admin'] = true;
+call_route('route_guestbook_edit', [
+    'id' => $editTarget, 'nick' => '수정닉', 'msg' => '', 'extra' => '관리자가 고친 접은 글', 'is_secret' => true
+]);
+$r3 = $pdo->query('SELECT nick, msg, extra, is_secret FROM guestbook WHERE id=' . (int) $editTarget)->fetch();
+check($r3['nick'] === '수정닉' && $r3['msg'] === '' && $r3['extra'] === '관리자가 고친 접은 글' && (int) $r3['is_secret'] === 1, 'admin edited extra and is_secret');
+call_route('route_guestbook_edit', [
+    'id' => $editTarget, 'nick' => '수정닉', 'msg' => '최종 본문', 'extra' => '', 'is_secret' => false
+]);
+$r4 = $pdo->query('SELECT msg, extra, is_secret FROM guestbook WHERE id=' . (int) $editTarget)->fetch();
+check($r4['msg'] === '최종 본문' && $r4['extra'] === '' && (int) $r4['is_secret'] === 0, 'admin cleared extra and secret');
+$GLOBALS['test_admin'] = false;
+
+echo "PASS: migrations, extra save/list/unlock/edit/admin, anonymous delete & edit authentication, password boundaries, unlock is not ownership\n";
