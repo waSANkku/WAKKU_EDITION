@@ -332,7 +332,7 @@
     async function openReviewForm(editing = null) {
       openBtn.hidden = true;
       const nick = h('input', { class: 'tp-in', maxlength: 20, placeholder: '닉네임', 'aria-label': '닉네임' });
-      const pw = h('input', { class: 'tp-in', type: 'password', maxlength: 72, autocomplete: 'new-password', placeholder: '삭제 비밀번호 (4자 이상)', 'aria-label': '삭제 비밀번호' });
+      const pw = h('input', { class: 'tp-in', type: 'password', maxlength: 72, autocomplete: 'new-password', placeholder: '삭제 비밀번호', 'aria-label': '삭제 비밀번호' });
       const title = h('input', { class: 'tp-in big', maxlength: 200, placeholder: '제목', 'aria-label': '제목' });
       if (editing) {
         nick.value = editing.nick; title.value = editing.title;
@@ -441,12 +441,12 @@
     if (a === 'campaign') return campaign(decodeURIComponent(b || ''));
     if (a === 'campedit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.3');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.4');
       return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load });
     }
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.3');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.4');
       return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load });
     }
     if (a === 'login') { location.assign('../admin/'); return; }

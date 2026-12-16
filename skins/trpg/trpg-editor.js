@@ -238,7 +238,7 @@
     // --- 세션룸 / 비밀번호
     const session = input({ type: 'url', maxlength: 2048, placeholder: 'https://… (선택)', value: post.session_url });
     // 비밀번호는 중요하지 않은 용도라 관리자 편집폼에 현재 값을 그대로 보여줘요(평문 저장).
-    const pw = input({ type: 'text', maxlength: 72, autocomplete: 'off', placeholder: post.has_password && !post.password ? '기존 비밀번호 유지 (표시 불가) · 바꾸려면 입력' : '비워두면 공개 (4자 이상)', value: post.password || '' });
+    const pw = input({ type: 'text', maxlength: 72, autocomplete: 'off', placeholder: post.has_password && !post.password ? '기존 비밀번호 유지 (표시 불가) · 바꾸려면 입력' : '비워두면 공개', value: post.password || '' });
     const clearPw = h('input', { type: 'checkbox' });
     const pwExtra = post.has_password ? h('label', { class: 'tp-check' }, clearPw, h('span', null, '비밀번호 해제 (공개로 전환)')) : null;
 

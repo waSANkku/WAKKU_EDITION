@@ -172,7 +172,6 @@ function route_trpg_save(): void
     $now = date('Y-m-d H:i:s');
     $pw = $in['password'] ?? '';
     if (!is_string($pw) || strlen($pw) > 72 || strpos($pw, "\0") !== false) { fail('비밀번호는 72바이트 이하로 입력해 주세요.'); }
-    if ($pw !== '' && mb_strlen($pw, 'UTF-8') < 4) { fail('비밀번호는 4자 이상으로 입력해 주세요.'); }
     if ($id > 0) {
         $st = $pdo->prepare('SELECT pw_hash, pw_plain FROM posts WHERE id = ? AND board_id = ?');
         $st->execute([$id, $board['id']]);
@@ -401,8 +400,8 @@ function route_trpg_review_save(): void
     $pw = (string) ($in['password'] ?? '');
     if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20) { fail('닉네임은 1~20자로 입력해 주세요.'); }
     if ($title === '' || mb_strlen($title, 'UTF-8') > 200) { fail('제목은 1~200자로 입력해 주세요.'); }
-    if (!$editId && (mb_strlen($pw, 'UTF-8') < 4 || strlen($pw) > 72 || strpos($pw, "\0") !== false || trim($pw) === '')) {
-        fail('삭제 비밀번호는 4자 이상, 72바이트 이하로 입력해 주세요.');
+    if (!$editId && ($pw === '' || strlen($pw) > 72 || strpos($pw, "\0") !== false || trim($pw) === '')) {
+        fail('삭제 비밀번호는 1자 이상, 72바이트 이하로 입력해 주세요.');
     }
     $body = sanitize_html((string) ($in['body'] ?? ''));
     if (trim(strip_tags($body, '<img><hr>')) === '') { fail('후기 내용을 입력해 주세요.'); }
