@@ -106,19 +106,18 @@ window.NHComments = (() => {
         const result = await api('comments');
         const pages = Math.max(1, Math.ceil(result.meta.total / 20));
         if (page > pages) { page = pages; return load(); }
+        const classic = (result.meta?.author_style || session()?.board?.author_style || 'blog') === 'classic';
+        host.classList.toggle('comment-classic', classic);
         heading.textContent = `댓글 ${result.meta.total}`;
         if (onCountChange) onCountChange(result.meta.total);
         list.replaceChildren();
         for (const item of result.data) {
           const row = make('article', null, 'comment-row');
           const meta = make('header');
-          const del = deleteControl(item); del.style.marginLeft = '-6px';      // 수정·삭제 사이 6px
-          meta.append(make('strong', item.nick), make('time', item.created_at, 'meta'));
-          if (session().admin && item.author_ip) meta.append(make('span', item.author_ip, 'meta'));
-          meta.append(editControl(item, row), del);
-          if (session().admin && item.can_ban_ip) {
+          const del = deleteControl(item); del.style.marginLeft = '0';      // 수정·삭제 사이 8px
+          const banBtn = (session().admin && item.can_ban_ip) ? (() => {
             const ban = make('button', 'IP 차단'); ban.type = 'button';
-            Object.assign(ban.style, { marginLeft: '-4px', padding: '0', border: '0', background: 'none', color: 'var(--comment-muted)', font: 'inherit', fontSize: '12px', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' });
+            Object.assign(ban.style, { marginLeft: '0', padding: '0', border: '0', background: 'none', color: 'var(--comment-muted)', font: 'inherit', fontSize: '12px', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer' });
             ban.addEventListener('click', async () => {
               if (!confirm(`"${item.nick}" 작성자의 IP를 차단할까요?\n(쓰기·가입·로그인 영구 차단 · 관리자 > 보안 설정에서 해제·변경 가능)`)) return;
               ban.disabled = true;
@@ -128,13 +127,42 @@ window.NHComments = (() => {
               } catch (e) { status.textContent = e.message; }
               finally { ban.disabled = false; }
             });
-            meta.append(ban);
-          }
+            return ban;
+          })() : null;
           const content = make('div', null, 'comment-content');
           NHActivity.render(content, item);
-          const avatar = make('span', Array.from(item.nick)[0] || '·', 'comment-avatar');
-          avatar.setAttribute('aria-hidden', 'true');
-          row.append(avatar, meta, content); list.append(row);
+          const fallbackChar = Array.from(item.nick)[0] || '·';
+          let avatar;
+          if (classic) {
+            meta.append(make('strong', item.nick), make('time', item.created_at, 'meta'));
+            if (session().admin && item.author_ip) meta.append(make('span', item.author_ip, 'meta'));
+            meta.append(editControl(item, row), del);
+            if (banBtn) meta.append(banBtn);
+            avatar = make('span', fallbackChar, 'comment-avatar');
+            avatar.setAttribute('aria-hidden', 'true');
+            row.append(avatar, meta, content);
+          } else {
+            meta.append(make('strong', item.nick));
+            if (item.is_admin) meta.append(make('span', '관리자', 'comment-badge is-admin'));
+            else if (item.is_author) meta.append(make('span', '작성자', 'comment-badge is-author'));
+            meta.append(editControl(item, row), del);
+            if (banBtn) meta.append(banBtn);
+            const foot = make('div', null, 'comment-foot');
+            foot.append(make('time', item.created_at, 'meta'));
+            if (session().admin && item.author_ip) foot.append(make('span', item.author_ip, 'meta'));
+            if (item.avatar_url) {
+              avatar = make('span', null, 'comment-avatar has-img');
+              const img = document.createElement('img');
+              img.src = item.avatar_url; img.alt = ''; img.loading = 'lazy';
+              img.addEventListener('error', () => { avatar.classList.remove('has-img'); avatar.textContent = fallbackChar; });
+              avatar.append(img);
+            } else {
+              avatar = make('span', fallbackChar, 'comment-avatar');
+            }
+            avatar.setAttribute('aria-hidden', 'true');
+            row.append(avatar, meta, content, foot);
+          }
+          list.append(row);
         }
         status.textContent = result.meta.total ? '' : '첫 댓글을 남겨 주세요.';
         pager.replaceChildren();

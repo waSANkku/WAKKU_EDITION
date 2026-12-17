@@ -77,12 +77,12 @@ function site_payload(): array
     if (function_exists('member_ensure_tables')) { member_ensure_tables($pdo); }
     $theme = active_theme_data();   // 내 테마 적용 중이면 home='t' (MONO 등 기본 테마 처리를 끄기 위해)
     // 비활성 공간(가져오기 직후 등)은 메뉴·목록에는 안 나오지만, 관리자가 스킨 그대로 확인할 수 있게 따로 내려줘요.
-    $hidden = is_admin() ? $pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
+    $hidden = is_admin() ? $pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy, author_style FROM boards WHERE enabled = 0 ORDER BY id')->fetchAll() : [];
     // 관리자 전용(read_policy='admin') 공간은 비관리자 메뉴에서 숨기고, 회원 전용(member)은 메뉴에 표시하되 클릭 시 로그인 안내를 띄워요.
     $visibleFilter = is_admin() ? '' : " AND COALESCE(read_policy, 'public') <> 'admin'";
     $membership = function_exists('member_settings') ? member_settings() : ['mode' => 'off', 'signup_notice' => ''];
     return ['skins'=>skin_public_catalog(), 'hidden_boards'=>$hidden, 'bg'=>site_bg(), 'theme'=>$theme, 'music'=>music_list(), 'dashboardGrid'=>dashboard_grid_data(), 'site'=>$theme ? ['home'=>'t'] + site_settings() : site_settings(), 'space_oddity'=>space_oddity_available(), 'membership'=>$membership,
-        'boards'=>$pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy FROM boards WHERE enabled = 1' . $visibleFilter . ' ORDER BY id')->fetchAll(),
+        'boards'=>$pdo->query('SELECT id, slug, title, label, type, skin, write_policy, read_policy, author_style FROM boards WHERE enabled = 1' . $visibleFilter . ' ORDER BY id')->fetchAll(),
         'pages'=>array_merge([['slug'=>'intro','title'=>(string) (home_setting('home_intro')['title'] ?? 'INTRO')]], array_map(fn($p) => ['slug'=>$p['slug'],'title'=>$p['title']], pages_extra())),
         'menus'=>$pdo->query('SELECT id, label, target, position, parent_id, icon FROM menus WHERE visible = 1 ORDER BY position, id')->fetchAll()];
 }
@@ -111,17 +111,25 @@ function route_settings_save(): void
     $nav = (string) ($in['nav'] ?? (site_settings()['nav'] ?? 'top'));   // 메뉴 프리셋: 상단 / 상단+아이콘 / 좌측 / 좌측 아이콘만
     $adminNick = trim((string) ($in['admin_nick'] ?? '')) ?: '관리자';   // 관리자가 방명록에 쓸 때 기본 닉네임
     if (mb_strlen($adminNick, 'UTF-8') > 20 || preg_match('/[\x00-\x1f\x7f<>]/', $adminNick)) { fail('관리자 닉네임은 20자 이하로 입력해 주세요.'); }
-    // 파비콘·커서: 관리자가 올린 이미지 경로(uploads/<hex>.<ext>)만 허용, 빈 값이면 기본값
+    // 파비콘·커서·관리자 아바타·링크 썸네일: 관리자가 올린 이미지 경로(uploads/<hex>.<ext>)만 허용, 빈 값이면 기본값
+    $uploadKeys = ['favicon', 'cursor', 'admin_avatar', 'og_image'];
     $icons = [];
-    foreach (['favicon', 'cursor'] as $k) {
+    foreach ($uploadKeys as $k) {
         $v = trim((string) ($in[$k] ?? ''));
-        if ($v !== '' && !preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $v)) { fail('파비콘·커서 이미지를 확인해 주세요.'); }
+        if ($v !== '' && !preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $v)) { fail('올린 이미지 경로를 확인해 주세요.'); }
         $icons[$k] = $v;
     }
     if ($title === '' || mb_strlen($title) > 80 || !in_array($home, ['c','m','d','w','n','k','j','o','s','g'], true) || !in_array($nav, ['top','top-icon','top-center','top-float','side','side-icon','side-right','bottom','bottom-text','float','float-right','editorial','index','dock','dock-text','drawer','command'], true)) { fail('사이트명과 메인 화면을 확인해 주세요.'); }
     $old = site_settings();   // 발췌 설정은 이 폼에 없으니 그대로 이어받아요
     $keep = ['excerpt_on'=>!empty($old['excerpt_on']), 'excerpt_boards'=>array_values((array) ($old['excerpt_boards'] ?? []))];
     db()->prepare("UPDATE settings SET value = ? WHERE name = 'site'")->execute([json_encode(['title'=>$title,'home'=>$home,'nav'=>$nav,'admin_nick'=>$adminNick] + $icons + $keep, JSON_UNESCAPED_UNICODE)]);
+    $keptFiles = array_values(array_filter($icons, static function ($p) { return $p !== ''; }));
+    foreach ($uploadKeys as $k) {
+        $prev = function_exists('valid_upload_image_path') ? valid_upload_image_path((string) ($old[$k] ?? '')) : '';
+        if ($prev !== '' && !in_array($prev, $keptFiles, true) && function_exists('delete_upload_file')) {
+            delete_upload_file($prev);
+        }
+    }
     ok();
 }
 
@@ -150,12 +158,16 @@ function route_board_save(): void
     $policy = (string) ($in['write_policy'] ?? 'admin');
     $readPolicy = (string) ($in['read_policy'] ?? 'public');
     $skin = (string) ($in['skin'] ?? 'default');
+    $authorStyle = (string) ($in['author_style'] ?? 'blog');
     $label = trim((string) ($in['label'] ?? ''));
     if (!preg_match('/^[a-z][a-z0-9_-]{0,39}$/D', $slug) || $title === '' || mb_strlen($title) > 80 || mb_strlen($label) > 24 || preg_match('/[\x00-\x1f\x7f<>]/', $label) ||
         !in_array($type, ['board','guestbook','calendar','album'], true) ||
         !in_array($readPolicy, ['public','member','admin'], true) ||
         !in_array($policy, ['admin','member','public'], true) ||
         ($type === 'guestbook' ? false : ($type === 'board' ? $policy === 'public' : $policy !== 'admin'))) { fail('이름·주소·유형·권한 정책을 확인해 주세요.'); }
+    if (!in_array($authorStyle, ['blog', 'classic'], true)) {
+        fail('작성자 표시 방식을 확인해 주세요.');
+    }
     if ($type === 'board' && $policy === 'member' && !in_array($skin, ['default', 'compact'], true)) {
         fail('회원 글쓰기는 기본 또는 간결하게 스킨 게시판에서만 사용할 수 있어요.');
     }
@@ -173,16 +185,16 @@ function route_board_save(): void
     $st = $pdo->prepare('SELECT id FROM boards WHERE slug = ? AND id <> ?');
     $st->execute([$slug,$id]);
     if ($st->fetch()) { fail('이미 사용 중인 주소예요.', 409); }
-    $values = [$slug,$title,$label,$type,$skin,(int) !empty($in['enabled']),$policy,$readPolicy,(int) ($in['show_recent'] ?? 1) ? 1 : 0];
+    $values = [$slug,$title,$label,$type,$skin,$authorStyle,(int) !empty($in['enabled']),$policy,$readPolicy,(int) ($in['show_recent'] ?? 1) ? 1 : 0];
     if ($id) {
         $st = $pdo->prepare('SELECT type FROM boards WHERE id = ?'); $st->execute([$id]);
         $old = $st->fetchColumn();
         if (!$old) { fail('게시판을 찾을 수 없어요.',404); }
         if ($old !== $type) { fail('생성 후 유형은 바꿀 수 없어요. 새로 만들어 주세요.'); }
         $values[] = $id;
-        $pdo->prepare('UPDATE boards SET slug=?,title=?,label=?,type=?,skin=?,enabled=?,write_policy=?,read_policy=?,show_recent=? WHERE id=?')->execute($values);
+        $pdo->prepare('UPDATE boards SET slug=?,title=?,label=?,type=?,skin=?,author_style=?,enabled=?,write_policy=?,read_policy=?,show_recent=? WHERE id=?')->execute($values);
     } else {
-        $pdo->prepare('INSERT INTO boards (slug,title,label,type,skin,enabled,write_policy,read_policy,show_recent) VALUES (?,?,?,?,?,?,?,?,?)')->execute($values);
+        $pdo->prepare('INSERT INTO boards (slug,title,label,type,skin,author_style,enabled,write_policy,read_policy,show_recent) VALUES (?,?,?,?,?,?,?,?,?,?)')->execute($values);
         $id = (int) $pdo->lastInsertId();
     }
     ok(['id'=>$id]);
@@ -267,11 +279,12 @@ function route_guestbook_edit(): void
     if (!$id || $id < 1) { fail('방명록을 찾을 수 없어요.', 404); }
     $nick = trim((string) ($in['nick'] ?? '')); $msg = trim((string) ($in['msg'] ?? ''));
     $pdo = db();
-    $st = $pdo->prepare('SELECT id, extra, LENGTH(image) AS has_image, ext_image, is_secret FROM guestbook WHERE id=? AND board_id=?');
+    $st = $pdo->prepare('SELECT id, extra, image, LENGTH(image) AS has_image, LENGTH(og_thumb) AS has_thumb, ext_image, is_secret, is_spoiler FROM guestbook WHERE id=? AND board_id=?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
     if (!$row) { fail('방명록을 찾을 수 없어요.', 404); }
-    $nextExtra = (($book['skin'] ?? '') === 'fuse' && array_key_exists('extra', $in)) ? fuse_extra($in) : (string) $row['extra'];
+    $fuse = ($book['skin'] ?? '') === 'fuse';
+    $nextExtra = ($fuse && array_key_exists('extra', $in)) ? fuse_extra($in) : (string) $row['extra'];
     $attached = !empty($row['has_image']) || (string) $row['ext_image'] !== '' || $nextExtra !== '';
     if ($nick === '' || mb_strlen($nick, 'UTF-8') > 20 || ($msg === '' && !$attached) || mb_strlen($msg, 'UTF-8') > 300) {
         fail('닉네임과 메시지 길이를 확인해 주세요.');
@@ -279,6 +292,23 @@ function route_guestbook_edit(): void
     $nextSecret = array_key_exists('is_secret', $in) ? activity_secret($in) : (int) $row['is_secret'];
     $pdo->prepare("UPDATE guestbook SET nick=?, msg=?, extra=?, is_secret=?, secret_pw=CASE WHEN ?=0 THEN '' ELSE secret_pw END WHERE id=? AND board_id=?")
         ->execute([$nick, $msg, $nextExtra, $nextSecret, $nextSecret, $id, $book['id']]);
+    if ($fuse) {
+        $hasImg = !empty($row['has_image']) || (string) $row['ext_image'] !== '';
+        if ($nextSecret && $hasImg && empty($row['has_thumb'])) {
+            $rawImg = $row['image'];
+            if (is_resource($rawImg)) { $rawImg = stream_get_contents($rawImg); }
+            $thumb = fuse_make_thumb(is_string($rawImg) && $rawImg !== '' ? $rawImg : null, (string) $row['ext_image']);
+            if ($thumb !== null) {
+                $up = $pdo->prepare('UPDATE guestbook SET og_thumb = ? WHERE id = ? AND board_id = ?');
+                $up->bindValue(1, $thumb, PDO::PARAM_LOB);
+                $up->bindValue(2, $id, PDO::PARAM_INT);
+                $up->bindValue(3, (int) $book['id'], PDO::PARAM_INT);
+                $up->execute();
+            }
+        } elseif (!$nextSecret && empty($row['is_spoiler'])) {
+            $pdo->prepare('UPDATE guestbook SET og_thumb = NULL WHERE id = ? AND board_id = ?')->execute([$id, $book['id']]);
+        }
+    }
     ok();
 }
 

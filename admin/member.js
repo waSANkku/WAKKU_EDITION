@@ -25,6 +25,11 @@
     editForm.elements.status.value = m.status || 'active';
     editForm.elements.memo.value = m.memo || '';
     editForm.elements.new_password.value = '';
+    const avatarRow = $('member-edit-avatar-row');
+    if (avatarRow) {
+      avatarRow.hidden = !m.avatar;
+      editForm.elements.avatar_clear.checked = false;
+    }
     $('member-edit-title').textContent = `${m.nick} (@${m.username}) 정보 수정`;
     editForm.hidden = false;
     editForm.scrollIntoView({ block: 'nearest' });
@@ -71,6 +76,10 @@
         pBtns.push(action('IP 차단', () => window.banBySource?.('member', m.id, `${m.nick} (@${m.username})`)));
       }
       const r = record(`${m.nick} (@${m.username})`, [`신청일: ${m.created_at}`, mIp ? `IP ${mIp}` : ''].filter(Boolean).join(' · '), pBtns);
+      if (m.avatar) {
+        const av = node('img'); av.src = '../' + m.avatar; av.alt = ''; av.className = 'member-row-avatar';
+        r.firstChild.querySelector('strong').prepend(av);
+      }
       r.firstChild.querySelector('strong').append(node('span', '대기', 'badge pending'));
       if (m.bio) r.firstChild.append(node('p', `가입 인사: ${m.bio}`, 'member-bio'));
       return r;
@@ -110,6 +119,10 @@
         notice('회원을 삭제했어요.');
       }));
       const r = record(`${m.nick} (@${m.username})`, sub, btns);
+      if (m.avatar) {
+        const av = node('img'); av.src = '../' + m.avatar; av.alt = ''; av.className = 'member-row-avatar';
+        r.firstChild.querySelector('strong').prepend(av);
+      }
       if (m.status !== 'active') {
         r.firstChild.querySelector('strong').append(node('span', STATUS_LABELS[m.status] || m.status, 'badge ' + m.status));
       }
@@ -175,7 +188,8 @@
             nick: editForm.elements.nick.value.trim(),
             status: editForm.elements.status.value,
             memo: editForm.elements.memo.value.trim(),
-            new_password: editForm.elements.new_password.value
+            new_password: editForm.elements.new_password.value,
+            avatar_clear: !!editForm.elements.avatar_clear?.checked
           });
           editForm.hidden = true;
           await loadMembers(false);

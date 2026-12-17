@@ -113,6 +113,24 @@ function route_upload_chunk(): void
 
 function starts_with(string $s, string $prefix): bool { return strncmp($s, $prefix, strlen($prefix)) === 0; }
 
+function valid_upload_image_path(string $relPath): string
+{
+    $relPath = trim($relPath);
+    return preg_match('~^uploads/[0-9a-f]{32}\.(?:png|jpe?g|gif|webp)$~D', $relPath) ? $relPath : '';
+}
+
+function delete_upload_file(string $relPath): void
+{
+    if (!preg_match('~^uploads/([0-9a-f]{32}\.(?:png|jpe?g|gif|webp))$~D', trim($relPath), $m)) {
+        return;
+    }
+    $dir = function_exists('upload_dir') ? upload_dir() : dirname(__DIR__) . '/uploads';
+    $path = $dir . '/' . $m[1];
+    if (is_file($path)) {
+        @unlink($path);
+    }
+}
+
 // ---------------------------------------------------------------- sanitizer (allow-list, DOM based)
 const TAG_ATTRS = [
     'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'strike' => [],

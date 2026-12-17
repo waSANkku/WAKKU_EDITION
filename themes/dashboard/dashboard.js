@@ -114,7 +114,15 @@
       const a = el('a', 'ADMIN'); a.href = new URL('admin/', root).href;
       li.append(a); ul.append(li);
     } else if (user?.member) {
-      navBtn(user.member.nick, () => window.WakkuMemberOpen?.('profile'));
+      const li = el('li'); li.className = 'account-li';
+      const a = el('a'); a.href = '#';
+      a.append(document.createTextNode(user.member.nick));
+      if ((user.member.unread_notifs || 0) > 0) {
+        const dot = el('span', undefined, 'account-notif-dot'); dot.setAttribute('aria-label', '읽지 않은 알림 있음');
+        a.append(dot);
+      }
+      a.addEventListener('click', e => { e.preventDefault(); window.WakkuMemberOpen?.('profile'); });
+      li.append(a); ul.append(li);
       navBtn('로그아웃', async () => {
         try {
           await fetch(new URL('api/index.php?r=member_logout', root), {

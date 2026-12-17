@@ -12,8 +12,8 @@ function member_ensure_tables(PDO $pdo): void
     static $done = false;
     if ($done) { return; }
     try {
-        $pdo->query('SELECT id, username, status FROM members LIMIT 1');
-        $pdo->query('SELECT read_policy FROM boards LIMIT 1');
+        $pdo->query('SELECT id, username, status, avatar, notif_seen_at, notif_read_ids FROM members LIMIT 1');
+        $pdo->query('SELECT read_policy, author_style FROM boards LIMIT 1');
         $pdo->query('SELECT member_id, author_nick FROM posts LIMIT 1');
         $pdo->query('SELECT member_id FROM guestbook LIMIT 1');
         $pdo->query('SELECT member_id FROM comments LIMIT 1');
@@ -25,6 +25,12 @@ function member_ensure_tables(PDO $pdo): void
     $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
     if (function_exists('migrate_membership')) {
         migrate_membership($pdo, $sqlite);
+    }
+    if (function_exists('migrate_member_extras')) {
+        migrate_member_extras($pdo, $sqlite);
+    }
+    if (function_exists('migrate_board_author_style')) {
+        migrate_board_author_style($pdo, $sqlite);
     }
     $done = true;
 }
@@ -145,7 +151,7 @@ function current_member(bool $fresh = false): ?array
     try {
         $pdo = db();
         member_ensure_tables($pdo);
-        $st = $pdo->prepare("SELECT id, username, nick, status FROM members WHERE id = ?");
+        $st = $pdo->prepare("SELECT id, username, nick, status, avatar FROM members WHERE id = ?");
         $st->execute([$id]);
         $row = $st->fetch();
         if (!$row || (string) $row['status'] !== 'active') {
@@ -154,11 +160,15 @@ function current_member(bool $fresh = false): ?array
             $cachedRow = null;
             return null;
         }
+        $avatar = function_exists('valid_upload_image_path')
+            ? valid_upload_image_path((string) ($row['avatar'] ?? ''))
+            : (string) ($row['avatar'] ?? '');
         $cachedId = $id;
         $cachedRow = [
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
             'nick' => (string) $row['nick'],
+            'avatar' => $avatar,
         ];
         return $cachedRow;
     } catch (Throwable $e) {
@@ -420,10 +430,88 @@ function route_member_logout(): void
     ok(['member' => null]);
 }
 
+function member_save_avatar_upload(): ?string
+{
+    if (!isset($_FILES['avatar'])) { return null; }
+    $f = $_FILES['avatar'];
+    if (!is_array($f) || !is_int($f['error'] ?? null)) { fail('프로필 이미지 형식이 올바르지 않아요.'); }
+    if ($f['error'] === UPLOAD_ERR_NO_FILE) { return null; }
+    if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE) { fail('프로필 이미지는 최대 2MB까지 올릴 수 있어요.', 413); }
+    if ($f['error'] !== UPLOAD_ERR_OK || !is_string($f['tmp_name'] ?? null) || !is_uploaded_file($f['tmp_name'])) {
+        fail('프로필 이미지를 올리지 못했어요. 다시 선택해 주세요.');
+    }
+    if ((int) $f['size'] > 2 * 1024 * 1024) { fail('프로필 이미지는 최대 2MB까지 올릴 수 있어요.', 413); }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    $size = @getimagesize($f['tmp_name']);
+    $extMap = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+    if (!isset($extMap[$mime]) || !$size || ($size['mime'] ?? '') !== $mime) {
+        fail('JPG, PNG, GIF, WEBP 이미지만 올릴 수 있어요.', 415);
+    }
+    if ($size[0] > 4096 || $size[1] > 4096) {
+        fail('이미지 가로·세로는 각각 4096픽셀 이하여야 해요.');
+    }
+    $raw = file_get_contents($f['tmp_name']);
+    if ($raw === false) { fail('프로필 이미지를 읽지 못했어요.', 500); }
+
+    $dir = function_exists('upload_dir') ? upload_dir() : dirname(__DIR__) . '/uploads';
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+        fail('업로드 폴더를 만들 수 없어요.', 500);
+    }
+
+    $ext = $extMap[$mime];
+    $outPath = null;
+    if ($mime !== 'image/gif' && function_exists('imagecreatefromstring')) {
+        $src = @imagecreatefromstring($raw);
+        if ($src) {
+            $sw = imagesx($src);
+            $sh = imagesy($src);
+            $side = min($sw, $sh);
+            $target = min(256, $side);
+            $sx = (int) (($sw - $side) / 2);
+            $sy = (int) (($sh - $side) / 2);
+            $dst = imagecreatetruecolor($target, $target);
+            if ($mime === 'image/png' || $mime === 'image/webp') {
+                imagealphablending($dst, false);
+                imagesavealpha($dst, true);
+                $trans = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+                imagefilledrectangle($dst, 0, 0, $target - 1, $target - 1, $trans);
+            }
+            imagecopyresampled($dst, $src, 0, 0, $sx, $sy, $target, $target, $side, $side);
+            $saveMime = $mime;
+            if ($saveMime === 'image/webp' && !function_exists('imagewebp')) {
+                $saveMime = 'image/png';
+                $ext = 'png';
+            }
+            $name = bin2hex(random_bytes(16)) . '.' . $ext;
+            $full = $dir . '/' . $name;
+            $saved = false;
+            if ($saveMime === 'image/jpeg') { $saved = @imagejpeg($dst, $full, 85); }
+            elseif ($saveMime === 'image/png') { $saved = @imagepng($dst, $full, 6); }
+            elseif ($saveMime === 'image/webp') { $saved = @imagewebp($dst, $full, 85); }
+            @imagedestroy($src);
+            @imagedestroy($dst);
+            if ($saved) { $outPath = 'uploads/' . $name; }
+        }
+    }
+    if ($outPath === null) {
+        $name = bin2hex(random_bytes(16)) . '.' . $ext;
+        $full = $dir . '/' . $name;
+        if (file_put_contents($full, $raw) === false) {
+            fail('프로필 이미지를 저장하지 못했어요.', 500);
+        }
+        $outPath = 'uploads/' . $name;
+    }
+    return $outPath;
+}
+
 function route_member_profile_save(): void
 {
     $member = require_member();
-    $in = json_body();
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 3 * 1024 * 1024) {
+        fail('첨부를 포함한 요청은 3MB 이하여야 해요.', 413);
+    }
+    $multipart = starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data');
+    $in = $multipart ? $_POST : json_body();
     foreach (['nick', 'current', 'new'] as $k) {
         if (isset($in[$k]) && !is_string($in[$k])) { fail('입력 형식이 올바르지 않아요.'); }
     }
@@ -431,28 +519,342 @@ function route_member_profile_save(): void
     spam_check($nick);
     $currentPw = (string) ($in['current'] ?? '');
     $newPw = (string) ($in['new'] ?? '');
+    $clearAvatar = in_array($in['avatar_clear'] ?? false, [true, 1, '1', 'true'], true);
 
     $pdo = db();
     member_ensure_tables($pdo);
+    $st = $pdo->prepare('SELECT password_hash, avatar FROM members WHERE id = ?');
+    $st->execute([$member['id']]);
+    $row = $st->fetch();
+    if (!$row) { fail('회원 정보를 찾을 수 없어요.', 404); }
+
     if ($newPw !== '') {
         member_validate_password($newPw);
-        $st = $pdo->prepare('SELECT password_hash FROM members WHERE id = ?');
-        $st->execute([$member['id']]);
-        $hash = (string) $st->fetchColumn();
+        $hash = (string) $row['password_hash'];
         if ($currentPw === '' || !password_verify($currentPw, $hash)) {
             fail('현재 비밀번호가 맞지 않아요.', 401);
         }
-        $nextHash = password_hash($newPw, PASSWORD_DEFAULT);
-        $pdo->prepare('UPDATE members SET nick = ?, password_hash = ? WHERE id = ?')->execute([$nick, $nextHash, $member['id']]);
-        $pdo->prepare('DELETE FROM member_remember WHERE member_id = ?')->execute([$member['id']]);
-        member_remember_cookie('', time() - 3600);
-    } else {
-        $pdo->prepare('UPDATE members SET nick = ? WHERE id = ?')->execute([$nick, $member['id']]);
     }
-    // 본인이 작성한 일반 게시판 글의 author_nick도 최신 닉네임으로 동기화해요.
-    $pdo->prepare('UPDATE posts SET author_nick = ? WHERE member_id = ?')->execute([$nick, $member['id']]);
+
+    $oldAvatar = function_exists('valid_upload_image_path')
+        ? valid_upload_image_path((string) ($row['avatar'] ?? ''))
+        : '';
+    $newAvatar = member_save_avatar_upload();
+    $nextAvatar = $newAvatar !== null ? $newAvatar : ($clearAvatar ? '' : $oldAvatar);
+
+    try {
+        if ($newPw !== '') {
+            $nextHash = password_hash($newPw, PASSWORD_DEFAULT);
+            $pdo->prepare('UPDATE members SET nick = ?, avatar = ?, password_hash = ? WHERE id = ?')->execute([$nick, $nextAvatar, $nextHash, $member['id']]);
+            $pdo->prepare('DELETE FROM member_remember WHERE member_id = ?')->execute([$member['id']]);
+            member_remember_cookie('', time() - 3600);
+        } else {
+            $pdo->prepare('UPDATE members SET nick = ?, avatar = ? WHERE id = ?')->execute([$nick, $nextAvatar, $member['id']]);
+        }
+        // 본인이 작성한 일반 게시판 글의 author_nick도 최신 닉네임으로 동기화해요.
+        $pdo->prepare('UPDATE posts SET author_nick = ? WHERE member_id = ?')->execute([$nick, $member['id']]);
+    } catch (Throwable $e) {
+        if ($newAvatar !== null && function_exists('delete_upload_file')) {
+            delete_upload_file($newAvatar);
+        }
+        throw $e;
+    }
+
+    if ($oldAvatar !== '' && $oldAvatar !== $nextAvatar && function_exists('delete_upload_file')) {
+        delete_upload_file($oldAvatar);
+    }
 
     ok(['member' => current_member(true)]);
+}
+
+function route_member_withdraw(): void
+{
+    $member = require_member();
+    $in = json_body();
+    $pw = $in['password'] ?? '';
+    if (!is_string($pw) || $pw === '' || strlen($pw) > 72 || strpos($pw, "\0") !== false) {
+        fail('비밀번호를 입력해 주세요.');
+    }
+    $pdo = db();
+    member_ensure_tables($pdo);
+    $st = $pdo->prepare('SELECT password_hash, avatar FROM members WHERE id = ?');
+    $st->execute([$member['id']]);
+    $row = $st->fetch();
+    if (!$row || !password_verify($pw, (string) $row['password_hash'])) {
+        member_rate_limit(5);
+        fail('비밀번호가 맞지 않아요.', 401);
+    }
+    $oldAvatar = function_exists('valid_upload_image_path')
+        ? valid_upload_image_path((string) ($row['avatar'] ?? ''))
+        : '';
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM member_remember WHERE member_id = ?')->execute([$member['id']]);
+        $pdo->prepare('UPDATE posts SET member_id = NULL WHERE member_id = ?')->execute([$member['id']]);
+        $pdo->prepare('UPDATE guestbook SET member_id = NULL WHERE member_id = ?')->execute([$member['id']]);
+        $pdo->prepare('UPDATE comments SET member_id = NULL WHERE member_id = ?')->execute([$member['id']]);
+        $pdo->prepare('DELETE FROM members WHERE id = ?')->execute([$member['id']]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    if ($oldAvatar !== '' && function_exists('delete_upload_file')) {
+        delete_upload_file($oldAvatar);
+    }
+    forget_member_login();
+    unset($_SESSION['member_id']);
+    if (PHP_SAPI !== 'cli' || session_status() === PHP_SESSION_ACTIVE) {
+        @session_regenerate_id(true);
+    }
+    current_member(true);
+    ok(['withdrawn' => true]);
+}
+
+function member_excerpt(string $msg, bool $hasImage, int $maxLen = 120): string
+{
+    $clean = trim((string) preg_replace('/\s+/u', ' ', $msg));
+    if ($clean === '' && $hasImage) { return '(사진 첨부)'; }
+    if (mb_strlen($clean, 'UTF-8') > $maxLen) {
+        return mb_substr($clean, 0, $maxLen, 'UTF-8') . '…';
+    }
+    return $clean;
+}
+
+function member_notif_state(PDO $pdo, int $memberId): array
+{
+    $st = $pdo->prepare('SELECT created_at, notif_seen_at, notif_read_ids FROM members WHERE id = ?');
+    $st->execute([$memberId]);
+    $row = $st->fetch();
+    if (!$row) {
+        return ['cutoff' => date('Y-m-d H:i:s'), 'read_ids' => []];
+    }
+    $createdAt = (string) ($row['created_at'] ?? '');
+    $seenAt = (string) ($row['notif_seen_at'] ?? '');
+    $defaultCut = date('Y-m-d H:i:s', time() - 7 * 86400);
+    if ($createdAt !== '' && $createdAt > $defaultCut) {
+        $defaultCut = $createdAt;
+    }
+    $cutoff = $seenAt !== '' ? $seenAt : $defaultCut;
+    $idsRaw = json_decode((string) ($row['notif_read_ids'] ?? ''), true);
+    $ids = [];
+    if (is_array($idsRaw)) {
+        foreach ($idsRaw as $v) {
+            $s = (string) $v;
+            if (preg_match('/^comment:[1-9][0-9]*$/D', $s)) {
+                $ids[] = $s;
+            }
+        }
+    }
+    return ['cutoff' => $cutoff, 'read_ids' => array_slice($ids, -200)];
+}
+
+function member_fetch_notifications(PDO $pdo, int $memberId, int $limit = 50): array
+{
+    $state = member_notif_state($pdo, $memberId);
+    $cutoff = $state['cutoff'];
+    $readSet = array_flip($state['read_ids']);
+    $boardFilter = board_read_filter_sql('b');
+
+    $sql = "SELECT c.id, c.nick, c.msg, c.created_at, c.is_secret, c.member_id, LENGTH(c.image) AS has_image,
+                c.post_id, c.guestbook_id,
+                p.title AS post_title, p.member_id AS post_member_id,
+                g.msg AS gb_msg, g.member_id AS gb_member_id,
+                b.slug AS board_slug, b.title AS board_title
+            FROM comments c
+            LEFT JOIN posts p ON p.id = c.post_id
+            LEFT JOIN guestbook g ON g.id = c.guestbook_id
+            JOIN boards b ON b.id = COALESCE(p.board_id, g.board_id)
+            WHERE b.enabled = 1{$boardFilter}
+              AND COALESCE(c.member_id, -1) <> ?
+              AND ((c.post_id IS NOT NULL AND p.member_id = ?) OR (c.guestbook_id IS NOT NULL AND g.member_id = ?))
+            ORDER BY c.id DESC
+            LIMIT ?";
+    $st = $pdo->prepare($sql);
+    $st->bindValue(1, $memberId, PDO::PARAM_INT);
+    $st->bindValue(2, $memberId, PDO::PARAM_INT);
+    $st->bindValue(3, $memberId, PDO::PARAM_INT);
+    $st->bindValue(4, $limit, PDO::PARAM_INT);
+    $st->execute();
+
+    $items = [];
+    $unread = 0;
+    foreach ($st->fetchAll() as $r) {
+        $id = (int) $r['id'];
+        $uid = 'comment:' . $id;
+        $slug = rawurlencode((string) ($r['board_slug'] ?? ''));
+        $isPost = !empty($r['post_id']);
+        if ($isPost) {
+            $kind = 'post_comment';
+            $targetTitle = (string) ($r['post_title'] ?: '게시글 #' . (int) $r['post_id']);
+            $url = 'board/?board=' . $slug . '#/post/' . (int) $r['post_id'];
+        } else {
+            $kind = 'guestbook_comment';
+            $gbSnippet = member_excerpt((string) ($r['gb_msg'] ?? ''), false, 24);
+            $targetTitle = $gbSnippet !== '' ? '내 방명록 · ' . $gbSnippet : '내 방명록';
+            $url = 'guestbook/?book=' . $slug . '&entry=' . (int) $r['guestbook_id'];
+        }
+        $secret = !empty($r['is_secret']);
+        $created = (string) $r['created_at'];
+        $isUnread = ($created > $cutoff) && !isset($readSet[$uid]);
+        if ($isUnread) { $unread++; }
+        $items[] = [
+            'uid' => $uid,
+            'kind' => $kind,
+            'actor' => (string) $r['nick'],
+            'is_admin' => $r['member_id'] !== null && (int) $r['member_id'] === 0,
+            'target_title' => $targetTitle,
+            'space' => (string) ($r['board_title'] ?? ''),
+            'excerpt' => $secret ? '비밀 댓글이 달렸어요.' : member_excerpt((string) $r['msg'], !empty($r['has_image'])),
+            'url' => $url,
+            'created_at' => $created,
+            'is_secret' => $secret,
+            'unread' => $isUnread,
+        ];
+    }
+    return ['unread_count' => $unread, 'items' => $items];
+}
+
+function member_unread_notif_count(array $member): int
+{
+    try {
+        $pdo = db();
+        member_ensure_tables($pdo);
+        return member_fetch_notifications($pdo, (int) $member['id'], 50)['unread_count'];
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+function route_member_activity(): void
+{
+    $member = current_member();
+    if ($member === null) { fail('회원 로그인이 필요해요.', 401); }
+    $pdo = db();
+    member_ensure_tables($pdo);
+    $mid = (int) $member['id'];
+    $filter = board_read_filter_sql('b');
+
+    $pSt = $pdo->prepare("SELECT p.id, p.title, p.spoiler, p.created_at, b.slug AS board_slug, b.title AS board_title
+        FROM posts p JOIN boards b ON b.id = p.board_id
+        WHERE p.member_id = ? AND b.enabled = 1{$filter}
+        ORDER BY p.id DESC LIMIT 30");
+    $pSt->execute([$mid]);
+    $posts = [];
+    foreach ($pSt->fetchAll() as $r) {
+        $title = !empty($r['spoiler']) ? '스포일러 글' : (string) $r['title'];
+        $posts[] = [
+            'id' => (int) $r['id'],
+            'title' => $title,
+            'space' => (string) $r['board_title'],
+            'created_at' => (string) $r['created_at'],
+            'url' => 'board/?board=' . rawurlencode((string) $r['board_slug']) . '#/post/' . (int) $r['id'],
+        ];
+    }
+
+    $gSt = $pdo->prepare("SELECT g.id, g.msg, g.is_secret, g.created_at, LENGTH(g.image) AS has_image, g.ext_image, b.slug AS board_slug, b.title AS board_title
+        FROM guestbook g JOIN boards b ON b.id = g.board_id
+        WHERE g.member_id = ? AND b.enabled = 1{$filter}
+        ORDER BY g.id DESC LIMIT 30");
+    $gSt->execute([$mid]);
+    $guestbook = [];
+    foreach ($gSt->fetchAll() as $r) {
+        $hasImg = !empty($r['has_image']) || (string) ($r['ext_image'] ?? '') !== '';
+        $guestbook[] = [
+            'id' => (int) $r['id'],
+            'excerpt' => member_excerpt((string) $r['msg'], $hasImg, 100),
+            'is_secret' => !empty($r['is_secret']),
+            'space' => (string) $r['board_title'],
+            'created_at' => (string) $r['created_at'],
+            'url' => 'guestbook/?book=' . rawurlencode((string) $r['board_slug']) . '&entry=' . (int) $r['id'],
+        ];
+    }
+
+    $cSt = $pdo->prepare("SELECT c.id, c.msg, c.is_secret, c.created_at, LENGTH(c.image) AS has_image,
+            c.post_id, c.guestbook_id, c.trpg_review_id, c.album_photo_id,
+            p.title AS post_title, r.post_id AS rev_post_id, g.nick AS gb_nick, g.msg AS gb_msg, a.title AS album_title,
+            b.slug AS board_slug, b.title AS board_title
+        FROM comments c
+        LEFT JOIN trpg_reviews r ON r.id = c.trpg_review_id
+        LEFT JOIN posts p ON p.id = COALESCE(c.post_id, r.post_id)
+        LEFT JOIN guestbook g ON g.id = c.guestbook_id
+        LEFT JOIN album_photos a ON a.id = c.album_photo_id
+        JOIN boards b ON b.id = COALESCE(p.board_id, g.board_id, a.board_id)
+        WHERE c.member_id = ? AND b.enabled = 1{$filter}
+        ORDER BY c.id DESC LIMIT 40");
+    $cSt->execute([$mid]);
+    $comments = [];
+    foreach ($cSt->fetchAll() as $r) {
+        $slug = rawurlencode((string) ($r['board_slug'] ?? ''));
+        $targetTitle = '';
+        $url = '#content';
+        if (!empty($r['post_id'])) {
+            $targetTitle = (string) ($r['post_title'] ?: '게시글 #' . (int) $r['post_id']);
+            $url = 'board/?board=' . $slug . '#/post/' . (int) $r['post_id'];
+        } elseif (!empty($r['trpg_review_id'])) {
+            $pid = (int) ($r['rev_post_id'] ?? 0);
+            $targetTitle = (($r['post_title'] ?? '') !== '' ? (string) $r['post_title'] . ' · 후기' : 'TRPG 후기');
+            $url = $pid > 0 ? 'board/?board=' . $slug . '#/post/' . $pid : 'board/?board=' . $slug;
+        } elseif (!empty($r['guestbook_id'])) {
+            $gbSnippet = member_excerpt((string) ($r['gb_msg'] ?? ''), false, 20);
+            $gbOwner = (string) ($r['gb_nick'] ?? '방명록');
+            $targetTitle = $gbSnippet !== '' ? $gbOwner . ' · ' . $gbSnippet : $gbOwner . '님 방명록';
+            $url = 'guestbook/?book=' . $slug . '&entry=' . (int) $r['guestbook_id'];
+        } elseif (!empty($r['album_photo_id'])) {
+            $targetTitle = (string) ($r['album_title'] ?: '앨범 사진 #' . (int) $r['album_photo_id']);
+            $url = 'album/?album=' . $slug . '&photo=' . (int) $r['album_photo_id'];
+        }
+        $comments[] = [
+            'id' => (int) $r['id'],
+            'excerpt' => member_excerpt((string) $r['msg'], !empty($r['has_image']), 100),
+            'target_title' => $targetTitle,
+            'is_secret' => !empty($r['is_secret']),
+            'space' => (string) ($r['board_title'] ?? ''),
+            'created_at' => (string) $r['created_at'],
+            'url' => $url,
+        ];
+    }
+
+    ok(['posts' => $posts, 'guestbook' => $guestbook, 'comments' => $comments]);
+}
+
+function route_member_notifications(): void
+{
+    $member = current_member();
+    if ($member === null) { fail('회원 로그인이 필요해요.', 401); }
+    $pdo = db();
+    member_ensure_tables($pdo);
+    ok(member_fetch_notifications($pdo, (int) $member['id'], 50));
+}
+
+function route_member_notification_seen(): void
+{
+    $member = require_member();
+    $in = json_body();
+    $pdo = db();
+    member_ensure_tables($pdo);
+    $mid = (int) $member['id'];
+
+    if (!empty($in['all'])) {
+        $pdo->prepare("UPDATE members SET notif_seen_at = ?, notif_read_ids = '[]' WHERE id = ?")
+            ->execute([date('Y-m-d H:i:s'), $mid]);
+    } else {
+        $uid = (string) ($in['uid'] ?? '');
+        if (!preg_match('/^comment:[1-9][0-9]*$/D', $uid)) {
+            fail('알림 항목 형식이 올바르지 않아요.');
+        }
+        $state = member_notif_state($pdo, $mid);
+        $ids = $state['read_ids'];
+        if (!in_array($uid, $ids, true)) {
+            $ids[] = $uid;
+            if (count($ids) > 200) { $ids = array_slice($ids, -200); }
+            $pdo->prepare('UPDATE members SET notif_read_ids = ? WHERE id = ?')
+                ->execute([json_encode(array_values($ids)), $mid]);
+        }
+    }
+    ok(['unread_count' => member_fetch_notifications($pdo, $mid, 50)['unread_count']]);
 }
 
 // ------------------------------------------------------------------ 관리자 회원 관리 라우트
@@ -463,10 +865,11 @@ function route_members(): void
     $pdo = db();
     member_ensure_tables($pdo);
     if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
-    $rows = $pdo->query('SELECT id, username, nick, status, bio, memo, created_at, last_login_at, signup_ip, last_ip FROM members ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'active\' THEN 1 ELSE 2 END, id DESC')->fetchAll();
+    $rows = $pdo->query('SELECT id, username, nick, status, bio, memo, avatar, created_at, last_login_at, signup_ip, last_ip FROM members ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'active\' THEN 1 ELSE 2 END, id DESC')->fetchAll();
     $pending = 0;
     foreach ($rows as &$r) {
         $r['id'] = (int) $r['id'];
+        $r['avatar'] = function_exists('valid_upload_image_path') ? valid_upload_image_path((string) ($r['avatar'] ?? '')) : '';
         if ($r['status'] === 'pending') { $pending++; }
     }
     unset($r);
@@ -549,17 +952,25 @@ function route_member_update(): void
 
     $pdo = db();
     member_ensure_tables($pdo);
-    $st = $pdo->prepare('SELECT id FROM members WHERE id = ?');
+    $st = $pdo->prepare('SELECT id, avatar FROM members WHERE id = ?');
     $st->execute([$id]);
-    if (!$st->fetch()) { fail('회원을 찾을 수 없어요.', 404); }
+    $existing = $st->fetch();
+    if (!$existing) { fail('회원을 찾을 수 없어요.', 404); }
+
+    $clearAvatar = !empty($in['avatar_clear']);
+    $oldAvatar = function_exists('valid_upload_image_path') ? valid_upload_image_path((string) ($existing['avatar'] ?? '')) : '';
+    $nextAvatar = $clearAvatar ? '' : $oldAvatar;
 
     if ($newPw !== '') {
         member_validate_password($newPw);
-        $pdo->prepare('UPDATE members SET nick = ?, status = ?, memo = ?, password_hash = ? WHERE id = ?')
-            ->execute([$nick, $status, $memo, password_hash($newPw, PASSWORD_DEFAULT), $id]);
+        $pdo->prepare('UPDATE members SET nick = ?, status = ?, memo = ?, avatar = ?, password_hash = ? WHERE id = ?')
+            ->execute([$nick, $status, $memo, $nextAvatar, password_hash($newPw, PASSWORD_DEFAULT), $id]);
     } else {
-        $pdo->prepare('UPDATE members SET nick = ?, status = ?, memo = ? WHERE id = ?')
-            ->execute([$nick, $status, $memo, $id]);
+        $pdo->prepare('UPDATE members SET nick = ?, status = ?, memo = ?, avatar = ? WHERE id = ?')
+            ->execute([$nick, $status, $memo, $nextAvatar, $id]);
+    }
+    if ($clearAvatar && $oldAvatar !== '' && function_exists('delete_upload_file')) {
+        delete_upload_file($oldAvatar);
     }
     if ($status !== 'active' || $newPw !== '') {
         $pdo->prepare('DELETE FROM member_remember WHERE member_id = ?')->execute([$id]);
@@ -575,13 +986,18 @@ function route_member_delete(): void
     if (!$id || $id < 1) { fail('회원 번호가 올바르지 않아요.'); }
     $pdo = db();
     member_ensure_tables($pdo);
-    $st = $pdo->prepare('SELECT id FROM members WHERE id = ?');
+    $st = $pdo->prepare('SELECT id, avatar FROM members WHERE id = ?');
     $st->execute([$id]);
-    if (!$st->fetch()) { fail('회원을 찾을 수 없어요.', 404); }
+    $existing = $st->fetch();
+    if (!$existing) { fail('회원을 찾을 수 없어요.', 404); }
+    $oldAvatar = function_exists('valid_upload_image_path') ? valid_upload_image_path((string) ($existing['avatar'] ?? '')) : '';
     $pdo->prepare('DELETE FROM member_remember WHERE member_id = ?')->execute([$id]);
     $pdo->prepare('UPDATE posts SET member_id = NULL WHERE member_id = ?')->execute([$id]);
     $pdo->prepare('UPDATE guestbook SET member_id = NULL WHERE member_id = ?')->execute([$id]);
     $pdo->prepare('UPDATE comments SET member_id = NULL WHERE member_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM members WHERE id = ?')->execute([$id]);
+    if ($oldAvatar !== '' && function_exists('delete_upload_file')) {
+        delete_upload_file($oldAvatar);
+    }
     ok(['id' => (int) $id]);
 }

@@ -74,7 +74,7 @@ function guestbook_locked(bool $secret, string $pw, int $id): bool
 
 // $partialView: 후세터 스킨만 true. 비밀번호 비밀글을 [ ]→○ 본문으로 일부 보여줘요.
 // 다른 스킨은 false라서 비밀번호를 맞히기 전까지 글을 통째로 잠그고, 작성자에게 can_unlock(비밀번호로 열기)만 알려줘요.
-function activity_present(array $row, string $type, bool $partialView = true): array
+function activity_present(array $row, string $type, bool $partialView = true, array $opts = []): array
 {
     $secret = (bool) $row['is_secret'];
     $guest = array_key_exists('secret_pw', $row);      // 방명록 글만 열람 비밀번호를 가져요(댓글 응답 모양은 그대로)
@@ -82,10 +82,28 @@ function activity_present(array $row, string $type, bool $partialView = true): a
     unset($row['secret_pw']);
     $member = !is_admin() && function_exists('current_member') ? current_member() : null;
     $ownMember = $member !== null && !empty($row['member_id']) && (int) $row['member_id'] === $member['id'];
-    $isAdminAuthor = array_key_exists('member_id', $row) && $row['member_id'] !== null && (int) $row['member_id'] === 0;
     $rawIp = (string) ($row['ip'] ?? '');
     $rawHash = (string) ($row['ip_hash'] ?? '');
-    unset($row['member_id'], $row['ip'], $row['ip_hash']);
+    $adminNick = trim((string) ($opts['admin_nick'] ?? ''));
+    $isLegacyAdmin = array_key_exists('member_id', $row) && $row['member_id'] === null
+        && $rawIp === ''
+        && $adminNick !== '' && trim((string) ($row['nick'] ?? '')) === $adminNick
+        && ($type !== 'guestbook' || empty($row['can_delete']));
+    $isAdminAuthor = (array_key_exists('member_id', $row) && $row['member_id'] !== null && (int) $row['member_id'] === 0)
+        || ($type === 'guestbook' && !empty($row['is_notice']))
+        || $isLegacyAdmin;
+    $parentMemberId = (int) ($opts['parent_member_id'] ?? 0);
+    $isParentAuthor = !$isAdminAuthor && $parentMemberId > 0 && !empty($row['member_id']) && (int) $row['member_id'] === $parentMemberId;
+    $adminAvatar = (string) ($opts['admin_avatar'] ?? '');
+    $memberAvatar = (string) ($row['member_avatar'] ?? '');
+    $rawAvatar = $isAdminAuthor ? $adminAvatar : $memberAvatar;
+    $avatarPath = function_exists('valid_upload_image_path') ? valid_upload_image_path($rawAvatar) : '';
+    $row['avatar_url'] = $avatarPath !== '' ? '../' . $avatarPath : null;
+    $row['is_admin'] = $isAdminAuthor;
+    if ($type === 'comment') {
+        $row['is_author'] = $isParentAuthor;
+    }
+    unset($row['member_id'], $row['member_avatar'], $row['ip'], $row['ip_hash']);
     // 비밀번호 비밀글: 잠겨 있어도 [ ]를 ○로 바꾼 본문은 보여요. [ ] 안 글·접은 글·사진은 서버에서 빼고 보내요.
     $partial = $secret && $pw !== '' && !$ownMember && guestbook_locked(true, $pw, (int) $row['id']);
     $locked = $secret && !is_admin() && !$ownMember && $pw === '';

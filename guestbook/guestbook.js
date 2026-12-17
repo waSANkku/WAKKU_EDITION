@@ -173,22 +173,19 @@ async function load() {
     threadCleanups.forEach(dispose => dispose()); threadCleanups = [];
     byId('view').replaceChildren();
     const notices = result.data.filter(i => i.is_notice), normal = result.data.filter(i => !i.is_notice);
+    const classicStyle = (state.board?.author_style || 'blog') === 'classic';
     // 공지는 항상 맨 위, 나머지는 후세터는 최신 글이 위
     for (const item of [...notices, ...(state.skin === 'fuse' ? normal : normal.reverse())]) {
       const card = el('article', null, item.is_notice ? 'guest-card notice' : 'guest-card');
       card.id = 'entry-' + item.id;
-      const header = el('header');
-      const name = el('h2', item.nick);
-      if (item.is_notice) header.append(el('span', '공지', 'notice-badge'));
-      if (tk.nameExtras) name.append(...tk.nameExtras(item));      // 후세터: 닉네임 옆 SPOILER 표식
-      header.append(name, el('time', item.created_at, 'meta'));
-      if (state.admin && item.author_ip) header.append(el('span', item.author_ip, 'meta'));
-      if (state.admin) { const edit = button('편집', () => editEntry(item, content, edit)); header.append(edit); }
-      else if (item.mine || +item.can_delete > 0) { const edit = button('편집', () => editEntry(item, content, edit, true)); header.append(edit); }      // 비밀번호로 연 작성자 본인
+      const content = el('div', null, 'guest-content');
+      const actionNodes = [];
+      if (state.admin) { const edit = button('편집', () => editEntry(item, content, edit)); actionNodes.push(edit); }
+      else if (item.mine || +item.can_delete > 0) { const edit = button('편집', () => editEntry(item, content, edit, true)); actionNodes.push(edit); }      // 비밀번호로 연 작성자 본인
       if (state.admin || item.mine || +item.can_delete > 0) {
         const del = button('삭제', () => removeEntry(item.id, del, !state.admin && item.mine));
         del.setAttribute('aria-label', item.nick + '님의 메시지 삭제');
-        header.append(del);
+        actionNodes.push(del);
       }
       if (state.admin && item.can_ban_ip) {
         const ban = button('IP 차단', async () => {
@@ -200,10 +197,50 @@ async function load() {
           } catch (error) { byId('list-status').textContent = error.message; }
           finally { ban.disabled = false; }
         });
-        header.append(ban);
+        actionNodes.push(ban);
       }
-      if (tk.headerExtras) header.append(...tk.headerExtras(item, BOOK, text => { byId('list-status').textContent = text; }));
-      const content = el('div', null, 'guest-content');
+      if (tk.headerExtras) actionNodes.push(...tk.headerExtras(item, BOOK, text => { byId('list-status').textContent = text; }));
+      const name = el('h2', item.nick);
+      let header;
+      if (classicStyle) {
+        header = el('header', null, 'guest-head-classic');
+        if (item.is_notice) header.append(el('span', '공지', 'notice-badge'));
+        if (tk.nameExtras) name.append(...tk.nameExtras(item));      // 후세터: 닉네임 옆 SPOILER 표식
+        header.append(name, el('time', item.created_at, 'meta'));
+        if (state.admin && item.author_ip) header.append(el('span', item.author_ip, 'meta'));
+        if (actionNodes.length) header.append(...actionNodes);
+      } else {
+        header = el('header', null, 'guest-head');
+        const author = el('div', null, 'guest-author');
+        const fallbackChar = Array.from(item.nick)[0] || '·';
+        let avatar;
+        if (item.avatar_url) {
+          avatar = el('span', null, 'guest-avatar has-img');
+          const img = document.createElement('img'); img.src = item.avatar_url; img.alt = ''; img.loading = 'lazy';
+          img.addEventListener('error', () => { avatar.classList.remove('has-img'); avatar.textContent = fallbackChar; });
+          avatar.append(img);
+        } else {
+          avatar = el('span', fallbackChar, 'guest-avatar');
+        }
+        avatar.setAttribute('aria-hidden', 'true');
+        const authorMeta = el('div', null, 'guest-author-meta');
+        const nameRow = el('div', null, 'guest-author-name');
+        if (item.is_notice) nameRow.append(el('span', '공지', 'notice-badge'));
+        if (item.is_admin) name.append(el('span', '관리자', 'comment-badge is-admin'));
+        if (tk.nameExtras) name.append(...tk.nameExtras(item));      // 후세터: 닉네임 옆 SPOILER 표식
+        nameRow.append(name);
+        const subRow = el('div', null, 'guest-author-sub');
+        subRow.append(el('time', item.created_at, 'meta'));
+        if (state.admin && item.author_ip) subRow.append(el('span', item.author_ip, 'meta'));
+        authorMeta.append(nameRow, subRow);
+        author.append(avatar, authorMeta);
+        header.append(author);
+        if (actionNodes.length) {
+          const actions = el('div', null, 'guest-actions');
+          actions.append(...actionNodes);
+          header.append(actions);
+        }
+      }
       let addThread = () => {};
       // 후세터 비밀번호 비밀글: 비밀번호를 맞히면 원문을 받아 다시 그리고, 그때부터 댓글도 열어요.
       tk.render(content, item, 'guest-message', BOOK, name, {

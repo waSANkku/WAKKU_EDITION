@@ -13,21 +13,23 @@ function comment_target(array $in): array
     $id = filter_var($in['target_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) { fail('원글 번호가 올바르지 않아요.'); }
     if ($type === 'album_photo') {      // 앨범은 공개 게시판이라 비밀글·잠금이 없어요. 비활성화된 앨범만 막아요.
-        $st = $pdo->prepare('SELECT b.enabled, b.read_policy FROM album_photos a JOIN boards b ON b.id=a.board_id WHERE a.id=?');
+        $st = $pdo->prepare('SELECT b.enabled, b.read_policy, b.author_style FROM album_photos a JOIN boards b ON b.id=a.board_id WHERE a.id=?');
         $st->execute([$id]);
         $parent = $st->fetch();
         if (!$parent || (!is_admin() && !$parent['enabled'])) { fail('원글을 찾을 수 없어요.', 404); }
         if (function_exists('require_board_read')) { require_board_read($parent); }
-        return ['album_photo_id', $id];
+        $authorStyle = (($parent['author_style'] ?? 'blog') === 'classic') ? 'classic' : 'blog';
+        return ['album_photo_id', $id, $authorStyle];
     }
     if ($type === 'trpg_review') {
-        $st = $pdo->prepare('SELECT p.id, p.pw_hash, b.enabled, b.read_policy FROM trpg_reviews r JOIN posts p ON p.id=r.post_id JOIN boards b ON b.id=p.board_id WHERE r.id=?');
+        $st = $pdo->prepare('SELECT p.id, p.pw_hash, b.enabled, b.read_policy, b.author_style FROM trpg_reviews r JOIN posts p ON p.id=r.post_id JOIN boards b ON b.id=p.board_id WHERE r.id=?');
         $st->execute([$id]);
         $parent = $st->fetch();
         if (!$parent || (!is_admin() && !$parent['enabled'])) { fail('원글을 찾을 수 없어요.', 404); }
         if (function_exists('require_board_read')) { require_board_read($parent); }
         if (!is_admin() && post_locked((string) $parent['pw_hash'], (int) $parent['id'])) { fail('원글을 찾을 수 없어요.', 404); }
-        return ['trpg_review_id', $id];
+        $authorStyle = (($parent['author_style'] ?? 'blog') === 'classic') ? 'classic' : 'blog';
+        return ['trpg_review_id', $id, $authorStyle];
     }
     $table = $type === 'post' ? 'posts' : 'guestbook';
     if ($type === 'guestbook') {      // 공지에는 댓글을 달 수 없어요
@@ -39,7 +41,7 @@ function comment_target(array $in): array
     $pw = $type === 'post' ? 'p.pw_hash' : "''";
     $spw = $type === 'guestbook' ? 'p.secret_pw' : "''";     // 후세터 비밀글 열람 비밀번호를 맞힌 세션은 댓글도 볼 수 있어요
     $gm = $type === 'guestbook' ? 'p.member_id' : 'NULL';
-    $st = $pdo->prepare("SELECT b.enabled, b.read_policy, b.write_policy, b.type AS board_type, $secret AS is_secret, $pw AS pw_hash, $spw AS secret_pw, $gm AS parent_member_id FROM $table p JOIN boards b ON b.id = p.board_id WHERE p.id = ?");
+    $st = $pdo->prepare("SELECT b.enabled, b.read_policy, b.write_policy, b.type AS board_type, b.author_style, $secret AS is_secret, $pw AS pw_hash, $spw AS secret_pw, $gm AS parent_member_id FROM $table p JOIN boards b ON b.id = p.board_id WHERE p.id = ?");
     $st->execute([$id]);
     $parent = $st->fetch();
     if (!$parent || (!is_admin() && !$parent['enabled'])) { fail('원글을 찾을 수 없어요.', 404); }
@@ -49,7 +51,8 @@ function comment_target(array $in): array
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($parent['board_type'] ?? '') === 'guestbook' && ($parent['write_policy'] ?? '') === 'member' && !is_admin() && !(function_exists('is_member') && is_member())) {
         fail('회원 로그인이 필요한 공간이에요.', 401);
     }
-    return [$type === 'post' ? 'post_id' : 'guestbook_id', $id];
+    $authorStyle = (($parent['author_style'] ?? 'blog') === 'classic') ? 'classic' : 'blog';
+    return [$type === 'post' ? 'post_id' : 'guestbook_id', $id, $authorStyle];
 }
 
 function comment_ip(): string
@@ -72,20 +75,34 @@ function comment_limit(string $table, int $limit): void
 
 function route_comments(): void
 {
-    list($column, $id) = comment_target($_GET);
+    list($column, $id, $authorStyle) = comment_target($_GET);
     $page = max(1, min(1000000, (int) ($_GET['page'] ?? 1)));
     $pdo = db();
     if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
+    $parentMemberId = 0;
+    if ($column === 'post_id' || $column === 'guestbook_id') {
+        $pTable = $column === 'post_id' ? 'posts' : 'guestbook';
+        $pSt = $pdo->prepare("SELECT member_id FROM $pTable WHERE id = ?");
+        $pSt->execute([$id]);
+        $pm = $pSt->fetchColumn();
+        if ($pm !== false && $pm !== null && (int) $pm > 0) {
+            $parentMemberId = (int) $pm;
+        }
+    }
+    $site = function_exists('site_settings') ? site_settings() : [];
+    $adminAvatar = (string) ($site['admin_avatar'] ?? '');
+    $adminNick = (string) ($site['admin_nick'] ?? '관리자');
     $st = $pdo->prepare("SELECT COUNT(*) FROM comments WHERE $column = ?");
     $st->execute([$id]);
     $total = (int) $st->fetchColumn();
-    $st = $pdo->prepare("SELECT id, nick, msg, created_at, is_secret, member_id, ip, ip_hash, LENGTH(image) AS has_image FROM comments WHERE $column = ? ORDER BY id ASC LIMIT ? OFFSET ?");
+    $st = $pdo->prepare("SELECT c.id, c.nick, c.msg, c.created_at, c.is_secret, c.member_id, c.ip, c.ip_hash, m.avatar AS member_avatar, LENGTH(c.image) AS has_image FROM comments c LEFT JOIN members m ON m.id = c.member_id AND c.member_id > 0 WHERE c.$column = ? ORDER BY c.id ASC LIMIT ? OFFSET ?");
     $st->bindValue(1, $id, PDO::PARAM_INT);
     $st->bindValue(2, 20, PDO::PARAM_INT);
     $st->bindValue(3, ($page - 1) * 20, PDO::PARAM_INT);
     $st->execute();
-    $rows = array_map(function ($row) { return activity_present($row, 'comment'); }, $st->fetchAll());
-    ok($rows, ['total' => $total, 'page' => $page, 'limit' => 20]);
+    $opts = ['parent_member_id' => $parentMemberId, 'admin_avatar' => $adminAvatar, 'admin_nick' => $adminNick];
+    $rows = array_map(function ($row) use ($opts) { return activity_present($row, 'comment', true, $opts); }, $st->fetchAll());
+    ok($rows, ['total' => $total, 'page' => $page, 'limit' => 20, 'author_style' => $authorStyle]);
 }
 
 function route_comment_save(): void

@@ -84,6 +84,8 @@ try {
         'neighbor_refresh' => [true, 'route_neighbor_refresh'], 'neighbor_seen' => [true, 'route_neighbor_seen'],
         'member_register' => [true, 'route_member_register'], 'member_login' => [true, 'route_member_login'],
         'member_logout' => [true, 'route_member_logout'], 'member_profile_save' => [true, 'route_member_profile_save'],
+        'member_withdraw' => [true, 'route_member_withdraw'], 'member_activity' => [false, 'route_member_activity'],
+        'member_notifications' => [false, 'route_member_notifications'], 'member_notification_seen' => [true, 'route_member_notification_seen'],
         'members' => [false, 'route_members'], 'member_settings_save' => [true, 'route_member_settings_save'],
         'member_approve' => [true, 'route_member_approve'], 'member_update' => [true, 'route_member_update'], 'member_delete' => [true, 'route_member_delete'],
         'notifications' => [false, 'route_notifications'], 'notification_seen' => [true, 'route_notification_seen'],
