@@ -13,6 +13,37 @@
 - `.htaccess`를 직접 고쳐서 쓰고 있다면(예: HTTPS 강제 이동) 덮어쓰기 전에 **백업**해 두세요.
 - 바뀐 파일만 올리고 싶다면 아래 버전별 "바뀐 파일"만 덮어써도 돼요.
 
+## 1.2.2 — 2026-12-17
+
+**핵심 요약**: 회원·관리자 프로필 아바타(댓글·방명록 원형 아바타 및 `관리자`/`작성자` 뱃지), 회원 모달 「내 활동」·「알림」·「회원 탈퇴」, 브라우저 이미지 자르기·90° 회전·자동 축소, 사이트 기본 OG 링크 썸네일과 후세터 비밀글 블라인드 썸네일을 추가했습니다.
+
+- **업데이트 방식**: `1.2.1` 위에 덮어쓰기 (기존 설정·데이터 유지, 최초 접속 시 DB `v39`~`v40` 자동 마이그레이션)
+
+### 신규 기능
+- **회원 · 관리자 프로필 아바타 (`v39`)**
+  - 회원 「내 정보」 및 관리자 「사이트 설정」에서 프로필 이미지를 설정·초기화할 수 있고, 교체·초기화·탈퇴·관리자 삭제 시 기존 이미지 파일을 즉시 삭제
+  - 댓글과 방명록 작성자 영역에 설정된 원형 아바타(미설정 시 첫 글자 원형 폴백)와 알약형 `관리자`·`작성자` 뱃지 표시
+  - `v1.2.0` 이전 기존 관리자 댓글·방명록·공지글에도 관리자 아바타·뱃지 자동 반영(비회원 닉네임 사칭 차단)
+- **회원 모달 확장 (「내 활동」 · 「알림」 · 「회원 탈퇴」)**
+  - 「내 활동」: 내가 쓴 게시글·방명록·댓글 모아보기 및 원글 바로가기
+  - 「알림」: 내 게시글·방명록에 달린 새 댓글 알림, 계정 버튼 알림 점, 개별·전체 읽음 처리, 타인 비밀 댓글 본문 보호
+  - 「회원 탈퇴」: 비밀번호 재확인 후 계정 삭제, 아바타 파일 삭제 및 글/댓글 작성자 연결 해제
+- **이미지 자르기 · 90° 회전 · 자동 용량/해상도 축소 (`assets/image-crop.js`)**
+  - 관리자 사이트 설정(프로필·OG 썸네일·파비콘·커서), 회원 프로필 이미지, 댓글·방명록 첨부, 관리자 소개 에디터 업로드 시 브라우저에서 자동 축소·압축해 저장 속도를 개선하고 대용량(5MB+) 이미지 업로드 실패를 방지
+- **사이트 기본 OG 링크 썸네일 & 후세터 비밀글 블라인드**
+  - 관리자 「사이트 설정」에서 기본 링크 썸네일(`og_image`) 설정 지원 (`index.php`, `page.php`, 후세터·앨범 공유 폴백 연동, 비공개 공간 OG 비노출)
+  - 후세터(`fuse`) 방명록 비밀글·스포일러 글에 이미지가 첨부된 경우 블러 + 어두운 가림막 + 자물쇠 아이콘을 그린 `960×504` 블라인드 JPEG 썸네일 제공(기존 비밀글도 공유 시 자동 생성)
+
+### 버그 수정 · UI 개선
+- **댓글 · 방명록 작성자 UI 개편 및 공간별 표시 설정 (`v40`)**:
+  - 네이버 블로그 스타일의 원형 아바타·2단 작성자/시각 배치·우측 편집/삭제 버튼 분리 적용
+  - **관리자 → 게시판 관리 → 공간 설정**의 「작성자 표시」에서 게시판·방명록·앨범마다 **신버전 · 프로필 아바타형**과 **구버전 · 기존 간결형**을 선택 가능
+- **페어 스킨 설치 및 TRPG 비밀번호 완화 반영**: 본체 내장 환경에서 페어 설치 시 불필요한 파일 패치 건너뛰기 및 오류 안내 개선, TRPG 글·후기 비밀번호 최소 길이 1자 이상 허용
+
+새 파일: `assets/image-crop.js`
+
+바뀐 파일: `VERSION`, `latest.json`, `CHANGELOG.md`, `index.php`, `page.php`, `admin/admin.css`, `admin/admin.js`, `admin/index.html`, `admin/member.js`, `album/index.html`, `api/activity.php`, `api/album.php`, `api/auth.php`, `api/comments.php`, `api/db.php`, `api/fuse.php`, `api/guestbook.php`, `api/index.php`, `api/ipban.php`, `api/lib.php`, `api/manage.php`, `api/member.php`, `api/skins.php`, `api/trpg.php`, `assets/activity.js`, `assets/comments.css`, `assets/comments.js`, `assets/site.js`, `assets/style.css`, `board/index.html`, `calendar/index.html`, `guestbook/guestbook.css`, `guestbook/guestbook.js`, `guestbook/index.html`, `skins/pair/install.php`, `skins/pair/pair.js`, `skins/trpg/trpg-editor.js`, `skins/trpg/trpg.js`, `themes/custom/index.html`, `themes/dashboard/dashboard.js`, `themes/dashboard/index.html`, `themes/mono/frame.html`, `themes/mono/intro.html`, `themes/mono/poster.html`
+
 ## 1.2.1 — 2026-12-16
 
 **핵심 요약**: 후세터 방명록의 접은 글(`extra`) 수정 불가 문제와 누락된 수정 API 라우트를 고치고, 모바일 본문·접은 글 폰트 크기를 `14px`로 통일했습니다.
