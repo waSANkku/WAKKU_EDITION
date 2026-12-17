@@ -7,6 +7,7 @@ ipban_enforce_page();
 require __DIR__ . '/api/manage.php';
 require_once __DIR__ . '/api/home.php';
 require_once __DIR__ . '/api/theme.php';
+require_once __DIR__ . '/api/fuse.php';
 $theme = active_theme_data();
 $musicSitePoint = ($theme['colors']['pt'] ?? '') ?: site_bg()['pt'];
 if (($_GET['music_preview'] ?? '') === '1') {
@@ -45,28 +46,10 @@ if ($theme) {
 $p = (string) ($_GET['p'] ?? '');
 $src = preg_match('~^(?:board|guestbook|calendar|album|themes/mono|themes/dashboard|themes/custom)/(?:[\w-]+\.html)?(?:\?[\w=&%.\-]*)?(?:#[\w/%.\-]*)?$~D', $p) ? $p : $home;
 $h = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
-// 링크 미리보기(OG): TRPG 글 주소(?p=board/?board=slug#/post/N)면 그 글의 제목·개요·썸네일을 넣어요.
-// 메신저 크롤러는 로그인하지 않은 방문자로 보고, 비밀번호 글도 썸네일(세션카드)·개요를 보여주고, 스포일러로 건 항목만 가려요.
+// 링크 미리보기(OG): 게시글·후세터 방명록·게시판 및 사이트 기본 썸네일을 넣어요.
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
 $base = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
-$og = ['title' => (string) $site['title'], 'desc' => '', 'image' => '', 'url' => $base . ($p !== '' && $src === $p ? '?p=' . rawurlencode($p) : '')];
-if (preg_match('~^board/(?:index\.html)?\?(?:[\w=&%.\-]*&)?board=([\w-]+)[\w=&%.\-]*#/post/(\d+)~', $src, $m)) {
-    try {
-        $st = db()->prepare("SELECT p.title, p.spoiler, p.spoiler_thumb, p.spoiler_syn, p.synopsis, p.thumb, p.pw_hash FROM posts p JOIN boards b ON b.id = p.board_id
-            WHERE b.slug = ? AND b.type = 'board' AND b.skin = 'trpg' AND b.enabled = 1 AND p.id = ?");
-        $st->execute([$m[1], (int) $m[2]]);
-        if ($r = $st->fetch()) {
-            $locked = (string) $r['pw_hash'] !== '';
-            $og['title'] = (!empty($r['spoiler']) ? '스포일러 글' : (string) $r['title']) . ' · ' . $site['title'];
-            if (empty($r['spoiler_syn'])) { $og['desc'] = mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $r['synopsis']))), 0, 150); }
-            $thumb = (string) $r['thumb'];
-            if (empty($r['spoiler_thumb']) && $thumb !== '') {
-                if (preg_match('~^\.\./(uploads/[a-f0-9]{32}\.(?:jpg|png|gif|webp))$~D', $thumb, $u)) { $og['image'] = $base . $u[1]; }
-                elseif (preg_match('~^https?://~i', $thumb)) { $og['image'] = $thumb; }
-            }
-        }
-    } catch (Throwable $e) { /* 기본 미리보기 */ }
-}
+$og = site_og_meta($src, $site, $base, $base . ($p !== '' && $src === $p ? '?p=' . rawurlencode($p) : ''));
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache');
 ?>

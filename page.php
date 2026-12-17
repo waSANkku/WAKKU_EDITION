@@ -12,8 +12,25 @@ try {
         require_once __DIR__ . '/api/ipban.php';
         ipban_enforce_page();
         require __DIR__ . '/api/manage.php';
-        foreach (['home', 'theme', 'music'] as $lib) { require_once __DIR__ . '/api/' . $lib . '.php'; }   // site_payload()가 쓰는 함수들
+        foreach (['home', 'theme', 'music', 'fuse'] as $lib) { require_once __DIR__ . '/api/' . $lib . '.php'; }   // site_payload()가 쓰는 함수들
         $payload = site_payload();
+        $siteCfg = site_settings();
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http';
+        $base = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
+        $qs = $_GET; unset($qs['f']);
+        $srcForOg = $f . ($qs ? '?' . http_build_query($qs) : '');
+        $og = site_og_meta($srcForOg, $siteCfg, $base, $base . $srcForOg);
+        $eh = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
+        $ogTags = '<meta property="og:type" content="website">'
+            . '<meta property="og:site_name" content="' . $eh((string) ($siteCfg['title'] ?? '')) . '">'
+            . '<meta property="og:title" content="' . $eh($og['title']) . '">'
+            . '<meta property="og:url" content="' . $eh($og['url']) . '">';
+        if ($og['desc'] !== '') {
+            $ogTags .= '<meta property="og:description" content="' . $eh($og['desc']) . '"><meta name="description" content="' . $eh($og['desc']) . '">';
+        }
+        if ($og['image'] !== '') {
+            $ogTags .= '<meta property="og:image" content="' . $eh($og['image']) . '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="' . $eh($og['image']) . '">';
+        }
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
         $tag = '<script>window.WakkuBoot=' . $json . ';</script>';
         // Make theme data available in the head, before default styles can paint.
@@ -24,7 +41,7 @@ try {
         $initialBg = ($theme['bg']['module'] ?? '') === 'deep'
             ? ($bgOptions['deep']['waterTop'] ?? '#0e6d9c')
             : (($previewLook === '' ? $theme['bg']['color'] ?? null : null) ?? (['m'=>'#f2f1ed', 'd'=>'#f2f1ed', 'w'=>'#dedcd5', 'n'=>'#111111', 'k'=>'#0d0f15', 'j'=>'#1b1d24', 'o'=>'#2a2622', 's'=>'#0b0d10', 'g'=>'#1f232b'][$homeKey] ?? '#05060f'));
-        $early = $tag . '<style>html{background:' . htmlspecialchars($initialBg, ENT_QUOTES, 'UTF-8') . '}html.theme-loading body{visibility:hidden}</style>'
+        $early = $ogTags . $tag . '<style>html{background:' . htmlspecialchars($initialBg, ENT_QUOTES, 'UTF-8') . '}html.theme-loading body{visibility:hidden}</style>'
             . '<script>document.documentElement.classList.add("theme-loading");window.WakkuReveal=function(){document.documentElement.classList.remove("theme-loading")};setTimeout(window.WakkuReveal,4000)</script>';
         $html = preg_replace_callback('~<head>~i', function ($m) use ($early) { return $m[0] . $early; }, $html, 1);
         // MONO / DASHBOARD면 서버가 처음부터 클래스와 CSS를 넣어서, 페이지를 옮길 때 어두운 화면이 번쩍이지 않게 해요.

@@ -11,13 +11,15 @@ function route_guestbook(): void
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $count=$pdo->prepare('SELECT COUNT(*) FROM guestbook WHERE board_id=?'); $count->execute([$book['id']]);
     $total=(int) $count->fetchColumn();
-    $st = $pdo->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, is_spoiler, ext_image, extra, is_notice, member_id, ip, ip_hash, LENGTH(delete_pw) AS can_delete, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE board_id=? ORDER BY is_notice DESC, id DESC LIMIT ? OFFSET ?');
+    $st = $pdo->prepare('SELECT g.id, g.nick, g.msg, g.created_at, g.is_secret, g.secret_pw, g.is_spoiler, g.ext_image, g.extra, g.is_notice, g.member_id, g.ip, g.ip_hash, m.avatar AS member_avatar, LENGTH(g.delete_pw) AS can_delete, LENGTH(g.image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=g.id) AS comment_count FROM guestbook g LEFT JOIN members m ON m.id = g.member_id AND g.member_id > 0 WHERE g.board_id=? ORDER BY g.is_notice DESC, g.id DESC LIMIT ? OFFSET ?');
     $st->bindValue(1, (int) $book['id'], PDO::PARAM_INT);
     $st->bindValue(2, 10, PDO::PARAM_INT);
     $st->bindValue(3, ($page - 1) * 10, PDO::PARAM_INT);
     $st->execute();
     $fuseSkin = $book['skin'] === 'fuse';
-    $rows = array_map(function ($row) use ($fuseSkin) { $row = activity_present($row, 'guestbook', $fuseSkin); $row['is_notice'] = (bool) $row['is_notice']; return $row; }, $st->fetchAll());
+    $site = function_exists('site_settings') ? site_settings() : [];
+    $opts = ['admin_avatar' => (string) ($site['admin_avatar'] ?? ''), 'admin_nick' => (string) ($site['admin_nick'] ?? '관리자')];
+    $rows = array_map(function ($row) use ($fuseSkin, $opts) { $row = activity_present($row, 'guestbook', $fuseSkin, $opts); $row['is_notice'] = (bool) $row['is_notice']; return $row; }, $st->fetchAll());
     ok($rows, ['total' => $total, 'page' => $page, 'limit' => 10]);
 }
 
@@ -102,7 +104,7 @@ function route_guestbook_save(): void
         $ext = image_host_upload('imgur', (string) $image);
         $image = null; $mime = null;
     }
-    if ($spoiler) { $thumb = fuse_make_thumb($source, $ext); }     // 공유 카드(트위터 등)용 블러 이미지
+    if ($fuse && ($spoiler || $secret)) { $thumb = fuse_make_thumb($source, $ext); }     // 공유 카드(트위터 등)용 블라인드 이미지
     $notice = is_admin() && !empty($in['notice']) ? 1 : 0;      // 공지는 관리자만
     if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
     $rawIp = is_admin() ? '' : (function_exists('client_ip') ? client_ip() : '');
@@ -170,7 +172,7 @@ function route_guestbook_edit_own(): void
     if (!guestbook_can_edit($id, (int) $book['id'], $in['password'] ?? '')) { fail('수정할 수 없어요. 글 비밀번호를 확인해 주세요.', 403); }
     if (isset($in['msg']) && !is_string($in['msg'])) { fail('입력 형식이 올바르지 않아요.'); }
     $msg = trim((string) ($in['msg'] ?? ''));
-    $st = db()->prepare('SELECT LENGTH(image) AS has_image, ext_image, extra FROM guestbook WHERE id=? AND board_id=?');
+    $st = db()->prepare('SELECT image, ext_image, extra, is_spoiler, LENGTH(image) AS has_image, LENGTH(og_thumb) AS has_thumb FROM guestbook WHERE id=? AND board_id=?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
     if (!$row) { fail('방명록을 찾을 수 없어요.', 404); }
@@ -183,7 +185,25 @@ function route_guestbook_edit_own(): void
     if ($secret === null) { $sql = 'UPDATE guestbook SET msg=?, extra=? WHERE id=? AND board_id=?'; }
     elseif ($secret) { $sql = "UPDATE guestbook SET msg=?, extra=?, is_secret=1, secret_pw=CASE WHEN secret_pw='' THEN delete_pw ELSE secret_pw END WHERE id=? AND board_id=?"; }      // 비밀글로 바꾸면 글 비밀번호로 열어요
     else { $sql = "UPDATE guestbook SET msg=?, extra=?, is_secret=0, secret_pw='' WHERE id=? AND board_id=?"; }      // 풀면 모두에게 공개돼요
-    db()->prepare($sql)->execute([$msg, $nextExtra, $id, $book['id']]);
+    $pdo = db();
+    $pdo->prepare($sql)->execute([$msg, $nextExtra, $id, $book['id']]);
+    if ($fuse && $secret !== null) {
+        $hasImg = !empty($row['has_image']) || (string) $row['ext_image'] !== '';
+        if ($secret && $hasImg && empty($row['has_thumb'])) {
+            $rawImg = $row['image'];
+            if (is_resource($rawImg)) { $rawImg = stream_get_contents($rawImg); }
+            $thumb = fuse_make_thumb(is_string($rawImg) && $rawImg !== '' ? $rawImg : null, (string) $row['ext_image']);
+            if ($thumb !== null) {
+                $up = $pdo->prepare('UPDATE guestbook SET og_thumb = ? WHERE id = ? AND board_id = ?');
+                $up->bindValue(1, $thumb, PDO::PARAM_LOB);
+                $up->bindValue(2, $id, PDO::PARAM_INT);
+                $up->bindValue(3, (int) $book['id'], PDO::PARAM_INT);
+                $up->execute();
+            }
+        } elseif (!$secret && empty($row['is_spoiler'])) {
+            $pdo->prepare('UPDATE guestbook SET og_thumb = NULL WHERE id = ? AND board_id = ?')->execute([$id, $book['id']]);
+        }
+    }
     ok(['id' => $id]);
 }
 

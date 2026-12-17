@@ -209,7 +209,7 @@ function ipban_enforce_api(string $route, bool $isPost): void
     if (!in_array($route, ['login', 'logout', 'me'], true) && ipban_find_active('all') !== null) {
         fail('접근이 제한된 IP입니다.', 403);
     }
-    if ($isPost && !in_array($route, ['login', 'logout', 'member_logout'], true) && ipban_find_active('write') !== null) {
+    if ($isPost && !in_array($route, ['login', 'logout', 'member_logout', 'member_notification_seen'], true) && ipban_find_active('write') !== null) {
         fail('차단된 IP에서는 이 작업을 할 수 없어요.', 403);
     }
 }

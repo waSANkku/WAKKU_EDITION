@@ -347,6 +347,12 @@
       nav.querySelectorAll('.nav-lock').forEach(el => el.remove());
     }
     const mode = user.membership?.mode || 'off';
+    const getJson = async route => {
+      const response = await fetch(new URL('api/index.php?r=' + route, root), { credentials: 'same-origin' });
+      const out = await response.json();
+      if (!response.ok || !out.success) throw new Error(out.error || '요청에 실패했어요.');
+      return out.data;
+    };
     const postJson = async (route, payload) => {
       const response = await fetch(new URL('api/index.php?r=' + route, root), {
         method: 'POST', credentials: 'same-origin',
@@ -357,6 +363,19 @@
       if (!response.ok || !out.success) throw new Error(out.error || '요청에 실패했어요.');
       return out.data;
     };
+    const postForm = async (route, formData) => {
+      const response = await fetch(new URL('api/index.php?r=' + route, root), {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': user.csrf },
+        body: formData
+      });
+      const out = await response.json();
+      if (!response.ok || !out.success) throw new Error(out.error || '요청에 실패했어요.');
+      return out.data;
+    };
+
+    let unreadCount = Math.max(0, Number(user.member?.unread_notifs || 0));
+    let syncAccountUnread = () => {};
 
     // 회원 로그인 / 가입 / 내 정보 모달
     let dlg = null;
@@ -443,31 +462,288 @@
         } catch (err) { setStatus(err.message); rBtn.disabled = false; }
       };
 
-      // 내 정보 수정 폼
-      const profileForm = document.createElement('form'); profileForm.hidden = true;
+      // 로그인 회원용 상단 3탭 (내 정보 / 내 활동 / 알림)
+      const memberTabs = document.createElement('div'); memberTabs.className = 'member-dialog-tabs'; memberTabs.hidden = true;
+      const tabBadge = document.createElement('span'); tabBadge.className = 'member-tab-badge';
+      const updateTabBadge = count => {
+        unreadCount = Math.max(0, Number(count || 0));
+        tabBadge.hidden = unreadCount < 1;
+        tabBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+        syncAccountUnread();
+      };
+      const tabDefs = [['profile', '내 정보'], ['activity', '내 활동'], ['notifs', '알림']];
+      const tabBtns = {};
+      for (const [k, label] of tabDefs) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'member-tab-btn';
+        b.textContent = label;
+        if (k === 'notifs') b.append(tabBadge);
+        b.onclick = () => switchTab(k);
+        tabBtns[k] = b;
+        memberTabs.append(b);
+      }
+      updateTabBadge(unreadCount);
+
+      // 내 정보 수정 + 프로필 이미지 + 회원 탈퇴
+      const profilePane = document.createElement('div'); profilePane.className = 'member-pane'; profilePane.hidden = true;
+      const profileForm = document.createElement('form');
+      const avatarField = document.createElement('div'); avatarField.className = 'member-avatar-editor';
+      const avatarPreview = document.createElement('div'); avatarPreview.className = 'member-avatar-preview';
+      const avatarInput = document.createElement('input'); avatarInput.type = 'file';
+      avatarInput.accept = 'image/png,image/jpeg,image/gif,image/webp'; avatarInput.hidden = true;
+      const avatarActions = document.createElement('div'); avatarActions.className = 'member-avatar-actions';
+      const avatarPickBtn = document.createElement('button'); avatarPickBtn.type = 'button'; avatarPickBtn.textContent = '이미지 선택';
+      const avatarEditBtn = document.createElement('button'); avatarEditBtn.type = 'button'; avatarEditBtn.textContent = '편집'; avatarEditBtn.hidden = true;
+      const avatarClearBtn = document.createElement('button'); avatarClearBtn.type = 'button'; avatarClearBtn.textContent = '기본으로';
+      const avatarHint = document.createElement('small'); avatarHint.textContent = '댓글·방명록 표시 (자르기·회전 및 자동 축소 지원)';
+      let pendingAvatarFile = null, pendingAvatarRaw = null, pendingAvatarUrl = '', avatarCleared = false;
+      let cropLoader = null;
+      const loadImageCrop = () => {
+        if (window.NHImageCrop) return Promise.resolve(window.NHImageCrop);
+        if (!cropLoader) cropLoader = new Promise((ok, fail) => {
+          const s = document.createElement('script');
+          s.src = new URL('assets/image-crop.js?v=20261217-2', root).href;
+          s.onload = () => ok(window.NHImageCrop);
+          s.onerror = () => { cropLoader = null; fail(new Error('이미지 편집기를 불러오지 못했어요.')); };
+          document.head.append(s);
+        });
+        return cropLoader;
+      };
+      const paintAvatarPreview = () => {
+        avatarPreview.replaceChildren();
+        const saved = user.member?.avatar ? new URL(user.member.avatar, root).href : '';
+        const src = pendingAvatarUrl || (!avatarCleared ? saved : '');
+        if (src) {
+          const im = document.createElement('img'); im.src = src; im.alt = '프로필 이미지 미리보기';
+          avatarPreview.append(im);
+          avatarClearBtn.hidden = false;
+        } else {
+          avatarPreview.textContent = Array.from(user.member?.nick || '?')[0] || '?';
+          avatarClearBtn.hidden = true;
+        }
+        avatarEditBtn.hidden = !pendingAvatarFile;
+        avatarHint.textContent = pendingAvatarFile && window.NHImageCrop
+          ? `선택됨: ${pendingAvatarFile.name} (${NHImageCrop.formatBytes(pendingAvatarFile.size)})`
+          : '댓글·방명록 표시 (자르기·회전 및 자동 축소 지원)';
+      };
+      const editAvatarFile = async raw => {
+        setStatus('');
+        try {
+          const crop = await loadImageCrop();
+          const edited = await crop.open(raw, {
+            title: '프로필 이미지 편집',
+            aspect: 1,
+            maxDim: 256,
+            maxBytes: 400 * 1024,
+            format: 'auto',
+            allowOriginalGif: true,
+          });
+          if (!edited) return;
+          if (pendingAvatarUrl) URL.revokeObjectURL(pendingAvatarUrl);
+          if (!pendingAvatarRaw) pendingAvatarRaw = raw;
+          pendingAvatarFile = edited;
+          pendingAvatarUrl = URL.createObjectURL(edited);
+          avatarCleared = false;
+          paintAvatarPreview();
+        } catch (err) { setStatus(err.message || '이미지를 처리하지 못했어요.'); }
+      };
+      avatarPickBtn.onclick = () => avatarInput.click();
+      avatarInput.onchange = async () => {
+        const f = avatarInput.files[0]; avatarInput.value = ''; if (!f) return;
+        pendingAvatarRaw = null;
+        await editAvatarFile(f);
+      };
+      avatarEditBtn.onclick = async () => {
+        if (pendingAvatarRaw || pendingAvatarFile) await editAvatarFile(pendingAvatarRaw || pendingAvatarFile);
+      };
+      avatarClearBtn.onclick = () => {
+        if (pendingAvatarUrl) { URL.revokeObjectURL(pendingAvatarUrl); pendingAvatarUrl = ''; }
+        pendingAvatarFile = null;
+        pendingAvatarRaw = null;
+        avatarCleared = true;
+        paintAvatarPreview();
+      };
+      avatarActions.append(avatarPickBtn, avatarEditBtn, avatarClearBtn, avatarHint);
+      avatarField.append(avatarPreview, avatarInput, avatarActions);
+      paintAvatarPreview();
+
       const pNick = field('닉네임 (1~20자)', 'nick', 'text', { maxLength: 20, required: true, value: user.member?.nick || '' });
       const pCur = field('현재 비밀번호 (비밀번호 변경 시)', 'current', 'password', { maxLength: 72, autocomplete: 'current-password' });
       const pNew = field('새 비밀번호 (8자 이상 · 선택)', 'new', 'password', { minLength: 8, maxLength: 72, autocomplete: 'new-password' });
       const pBtn = document.createElement('button'); pBtn.type = 'submit'; pBtn.className = 'member-dialog-submit'; pBtn.textContent = '변경사항 저장';
-      profileForm.append(pNick.lbl, pCur.lbl, pNew.lbl, pBtn);
+      profileForm.append(avatarField, pNick.lbl, pCur.lbl, pNew.lbl, pBtn);
       profileForm.onsubmit = async e => {
         e.preventDefault(); setStatus(''); pBtn.disabled = true;
         try {
-          await postJson('member_profile_save', { nick: pNick.inp.value, current: pCur.inp.value, new: pNew.inp.value });
+          const fd = new FormData();
+          fd.append('nick', pNick.inp.value);
+          fd.append('current', pCur.inp.value);
+          fd.append('new', pNew.inp.value);
+          fd.append('avatar_clear', avatarCleared ? '1' : '0');
+          if (pendingAvatarFile) fd.append('avatar', pendingAvatarFile, pendingAvatarFile.name);
+          await postForm('member_profile_save', fd);
           location.reload();
         } catch (err) { setStatus(err.message); pBtn.disabled = false; }
       };
 
+      const withdrawBox = document.createElement('details'); withdrawBox.className = 'member-withdraw';
+      const withdrawSum = document.createElement('summary'); withdrawSum.textContent = '회원 탈퇴';
+      const withdrawForm = document.createElement('form');
+      const withdrawNote = document.createElement('p'); withdrawNote.className = 'member-withdraw-note';
+      withdrawNote.textContent = '탈퇴하면 계정과 프로필 이미지가 삭제되며 복구할 수 없어요. 작성한 글과 댓글은 남지만 작성자 계정 연결은 해제됩니다.';
+      const wPw = field('본인 확인 비밀번호', 'password', 'password', { maxLength: 72, required: true, autocomplete: 'current-password' });
+      const wBtn = document.createElement('button'); wBtn.type = 'submit'; wBtn.className = 'member-withdraw-btn'; wBtn.textContent = '탈퇴하기';
+      withdrawForm.append(withdrawNote, wPw.lbl, wBtn);
+      withdrawForm.onsubmit = async e => {
+        e.preventDefault(); setStatus('');
+        if (!confirm('정말 회원 탈퇴를 진행할까요? 되돌릴 수 없어요.')) return;
+        wBtn.disabled = true;
+        try {
+          await postJson('member_withdraw', { password: wPw.inp.value });
+          location.reload();
+        } catch (err) { setStatus(err.message); wBtn.disabled = false; }
+      };
+      withdrawBox.append(withdrawSum, withdrawForm);
+      profilePane.append(profileForm, withdrawBox);
+
+      // 내 활동 패널
+      const activityPane = document.createElement('div'); activityPane.className = 'member-pane'; activityPane.hidden = true;
+      const actBar = document.createElement('div'); actBar.className = 'member-activity-filters';
+      let actFilter = 'all', actData = null;
+      const actList = document.createElement('div'); actList.className = 'member-feed-list';
+      const drawActivity = () => {
+        actList.replaceChildren();
+        if (!actData) return;
+        const merged = [];
+        if (actFilter === 'all' || actFilter === 'posts') {
+          for (const p of actData.posts || []) merged.push({ kindLabel: '게시글', title: p.title, excerpt: '', space: p.space, created_at: p.created_at, url: p.url });
+        }
+        if (actFilter === 'all' || actFilter === 'guestbook') {
+          for (const g of actData.guestbook || []) merged.push({ kindLabel: g.is_secret ? '비밀 방명록' : '방명록', title: g.excerpt || '(내용 없음)', excerpt: '', space: g.space, created_at: g.created_at, url: g.url });
+        }
+        if (actFilter === 'all' || actFilter === 'comments') {
+          for (const c of actData.comments || []) merged.push({ kindLabel: c.is_secret ? '비밀 댓글' : '댓글', title: c.target_title, excerpt: c.excerpt, space: c.space, created_at: c.created_at, url: c.url });
+        }
+        merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        if (!merged.length) {
+          const empty = document.createElement('p'); empty.className = 'member-feed-empty'; empty.textContent = '작성한 활동 내역이 아직 없어요.';
+          actList.append(empty); return;
+        }
+        for (const it of merged) {
+          const a = document.createElement('a'); a.className = 'member-feed-item';
+          a.href = new URL(it.url, root).href;
+          a.onclick = e => { e.preventDefault(); host.close(); location.assign(a.href); };
+          const meta = document.createElement('div'); meta.className = 'member-feed-meta';
+          const badge = document.createElement('span'); badge.className = 'member-feed-badge'; badge.textContent = it.kindLabel;
+          const metaText = document.createElement('span'); metaText.textContent = `${it.space} · ${(it.created_at || '').slice(0, 16)}`;
+          meta.append(badge, metaText);
+          const title = document.createElement('strong'); title.className = 'member-feed-title'; title.textContent = it.title;
+          a.append(meta, title);
+          if (it.excerpt) {
+            const ex = document.createElement('p'); ex.className = 'member-feed-excerpt'; ex.textContent = it.excerpt;
+            a.append(ex);
+          }
+          actList.append(a);
+        }
+      };
+      for (const [fk, fl] of [['all', '전체'], ['posts', '게시글'], ['guestbook', '방명록'], ['comments', '댓글']]) {
+        const fb = document.createElement('button'); fb.type = 'button'; fb.textContent = fl;
+        fb.setAttribute('aria-pressed', String(fk === actFilter));
+        fb.onclick = () => {
+          actFilter = fk;
+          actBar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === fb)));
+          drawActivity();
+        };
+        actBar.append(fb);
+      }
+      activityPane.append(actBar, actList);
+      const loadActivity = async () => {
+        actList.replaceChildren(Object.assign(document.createElement('p'), { className: 'member-feed-empty', textContent: '불러오는 중…' }));
+        try { actData = await getJson('member_activity'); drawActivity(); }
+        catch (err) { actList.replaceChildren(); setStatus(err.message); }
+      };
+
+      // 알림 패널 (내 글·내 방명록에 달린 새 댓글)
+      const notifPane = document.createElement('div'); notifPane.className = 'member-pane'; notifPane.hidden = true;
+      const notifBar = document.createElement('div'); notifBar.className = 'member-notif-bar';
+      const notifSummary = document.createElement('span'); notifSummary.className = 'member-notif-summary';
+      const notifReadAll = document.createElement('button'); notifReadAll.type = 'button'; notifReadAll.textContent = '모두 읽음';
+      const notifList = document.createElement('div'); notifList.className = 'member-feed-list';
+      let notifData = null;
+      const drawNotifs = () => {
+        notifList.replaceChildren();
+        const items = notifData?.items || [];
+        updateTabBadge(notifData?.unread_count || 0);
+        notifSummary.textContent = unreadCount ? `읽지 않은 알림 ${unreadCount}개` : '새 알림이 없어요';
+        notifReadAll.disabled = unreadCount < 1;
+        if (!items.length) {
+          const empty = document.createElement('p'); empty.className = 'member-feed-empty'; empty.textContent = '아직 도착한 댓글 알림이 없어요.';
+          notifList.append(empty); return;
+        }
+        for (const it of items) {
+          const row = document.createElement('a');
+          row.className = 'member-feed-item' + (it.unread ? ' unread' : '');
+          row.href = new URL(it.url, root).href;
+          row.onclick = async e => {
+            e.preventDefault();
+            if (it.unread) {
+              it.unread = false;
+              try {
+                const res = await postJson('member_notification_seen', { uid: it.uid });
+                updateTabBadge(res.unread_count);
+              } catch {}
+            }
+            host.close();
+            location.assign(row.href);
+          };
+          const meta = document.createElement('div'); meta.className = 'member-feed-meta';
+          const badge = document.createElement('span'); badge.className = 'member-feed-badge';
+          badge.textContent = it.kind === 'post_comment' ? '게시글 댓글' : '방명록 댓글';
+          const actor = document.createElement('span');
+          actor.textContent = `${it.actor}${it.is_admin ? ' (관리자)' : ''} · ${it.space} · ${(it.created_at || '').slice(0, 16)}`;
+          meta.append(badge, actor);
+          const title = document.createElement('strong'); title.className = 'member-feed-title'; title.textContent = it.target_title;
+          const ex = document.createElement('p'); ex.className = 'member-feed-excerpt'; ex.textContent = it.excerpt;
+          row.append(meta, title, ex);
+          notifList.append(row);
+        }
+      };
+      notifReadAll.onclick = async () => {
+        notifReadAll.disabled = true; setStatus('');
+        try {
+          const res = await postJson('member_notification_seen', { all: true });
+          if (notifData) {
+            notifData.unread_count = res.unread_count;
+            for (const it of notifData.items || []) it.unread = false;
+          }
+          drawNotifs();
+        } catch (err) { setStatus(err.message); notifReadAll.disabled = false; }
+      };
+      notifBar.append(notifSummary, notifReadAll);
+      notifPane.append(notifBar, notifList);
+      const loadNotifs = async () => {
+        notifList.replaceChildren(Object.assign(document.createElement('p'), { className: 'member-feed-empty', textContent: '불러오는 중…' }));
+        try { notifData = await getJson('member_notifications'); drawNotifs(); }
+        catch (err) { notifList.replaceChildren(); setStatus(err.message); }
+      };
+
       const switchTab = modeTab => {
         setStatus('');
-        const isProf = modeTab === 'profile';
+        const isLoggedTab = modeTab === 'profile' || modeTab === 'activity' || modeTab === 'notifs';
+        memberTabs.hidden = !isLoggedTab;
         loginForm.hidden = modeTab !== 'login';
         signupForm.hidden = modeTab !== 'register';
-        profileForm.hidden = !isProf;
-        titleEl.textContent = isProf ? `내 정보 (@${user.member?.username || ''})` : modeTab === 'register' ? '회원가입' : '로그인';
+        profilePane.hidden = modeTab !== 'profile';
+        activityPane.hidden = modeTab !== 'activity';
+        notifPane.hidden = modeTab !== 'notifs';
+        for (const [k, b] of Object.entries(tabBtns)) {
+          b.setAttribute('aria-selected', String(k === modeTab));
+        }
+        titleEl.textContent = isLoggedTab ? `내 계정 (@${user.member?.username || ''})` : modeTab === 'register' ? '회원가입' : '로그인';
+        if (modeTab === 'activity') loadActivity();
+        if (modeTab === 'notifs') loadNotifs();
       };
       host.addEventListener('click', e => { if (e.target === host) host.close(); });
-      body.append(loginForm, signupForm, profileForm, statusEl);
+      body.append(memberTabs, loginForm, signupForm, profilePane, activityPane, notifPane, statusEl);
       host.append(head, body);
       document.body.append(host);
       dlg = { host, switchTab, pNick, pCur, pNew };
@@ -499,8 +775,14 @@
     }
 
     if (user.member) {
-      const profBtn = document.createElement('button'); profBtn.type = 'button'; profBtn.textContent = user.member.nick;
-      profBtn.title = '내 정보 및 비밀번호 변경';
+      const profBtn = document.createElement('button'); profBtn.type = 'button';
+      profBtn.append(document.createTextNode(user.member.nick));
+      const dot = document.createElement('span'); dot.className = 'account-notif-dot';
+      dot.setAttribute('aria-label', '읽지 않은 알림 있음');
+      dot.hidden = unreadCount < 1;
+      profBtn.append(dot);
+      syncAccountUnread = () => { dot.hidden = unreadCount < 1; };
+      profBtn.title = '내 정보 · 활동 · 알림';
       profBtn.onclick = () => window.WakkuMemberOpen('profile');
       const logout = document.createElement('button'); logout.type = 'button'; logout.textContent = '로그아웃'; logout.className = 'account-main';
       const status = document.createElement('span'); status.className = 'account-status'; status.setAttribute('role', 'status');

@@ -50,6 +50,9 @@ function syncBoardPolicies() {
   if(optM) optM.disabled=!allowMember;
   if(wp.value==='public' && !allowPublic) wp.value='admin';
   if(wp.value==='member' && !allowMember) wp.value='admin';
+  const authorField=$('board-author-style-field');
+  if(authorField) authorField.hidden=type==='calendar';
+  if(f.author_style && !f.author_style.value) f.author_style.value='blog';
 }
 // INTRO body is owner-authored HTML: CodeMirror + sandboxed live preview styled like the public INTRO page.
 const INTRO_HEAD='<meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><style>html{background:#f5f7fc;color:#10162e;font:16px/1.85 "Pretendard Variable",Pretendard,sans-serif;overflow-wrap:anywhere}body{margin:18px 22px}a{color:#1d4ed8}img{max-width:100%;height:auto}</style>';
@@ -58,34 +61,67 @@ const introHtml=b=>/<[a-z!\/]/i.test(b)?b:b.replace(/[&<>"]/g,c=>({'&':'&amp;','
 const intro={kind:'rich',rich:null,code:null,richHtml:'',html:'',timer:0,started:false};
 function introPreview(){$('intro-preview').srcdoc=INTRO_HEAD+intro.html;}
 function introView(m){$('intro-split').className='ed-split mode-'+m;$('intro-seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));intro.code?.refresh();}
-// 파비콘·커서: 선택 즉시 업로드해 hidden 입력에 경로를 넣고, 저장 버튼에서 함께 저장해요.
+// 파비콘·커서·관리자 아바타·링크 썸네일: 자르기·회전·자동 축소 후 미리보기만 띄우고, 변경사항 저장 시 업로드·기존 파일 정리를 함께 처리해요.
+const SITE_UPLOAD_KEYS=['favicon','cursor','admin_avatar','og_image'];
+const SITE_UPLOAD_OPTS={
+  admin_avatar:{title:'관리자 프로필 이미지 편집',aspect:1,maxDim:256,maxBytes:400*1024,format:'auto',allowOriginalGif:true},
+  og_image:{title:'링크 썸네일 (OG) 편집',aspect:1200/630,outWidth:1200,outHeight:630,maxBytes:600*1024,format:'image/jpeg'},
+  favicon:{title:'파비콘 편집',aspect:1,maxDim:128,maxBytes:200*1024,format:'image/png'},
+  cursor:{title:'마우스 커서 편집',aspect:1,maxDim:64,maxBytes:100*1024,format:'image/png',allowOriginalGif:true}
+};
+const pendingSiteFiles={},pendingSiteRaw={},pendingSiteUrls={};
+function revokePendingSite(k){
+  if(pendingSiteUrls[k]){URL.revokeObjectURL(pendingSiteUrls[k]);delete pendingSiteUrls[k];}
+  delete pendingSiteFiles[k];delete pendingSiteRaw[k];
+}
 function upState(k, displayName){
+  const pending=pendingSiteFiles[k];
   const v=$('site-form').elements[k].value;
+  const shown=pending?`${pending.name} (${window.NHImageCrop?NHImageCrop.formatBytes(pending.size):''})`:(v?(displayName||v.split('/').pop()):'');
   const name=document.querySelector(`[data-up-name=${k}]`);
-  name.textContent=v?(displayName||v.split('/').pop()):'';
-  name.title=name.textContent;
-  name.parentElement.hidden=!v;
-  document.querySelector(`[data-up-state=${k}]`).hidden=!!v;
-  const im=document.querySelector(`[data-up-prev=${k}]`),x=document.querySelector(`[data-up-clear=${k}]`);
-  im.hidden=x.hidden=!v;
-  if(v)im.src='../'+v;
+  name.textContent=shown;
+  name.title=shown;
+  name.parentElement.hidden=!shown;
+  document.querySelector(`[data-up-state=${k}]`).hidden=!!shown;
+  const im=document.querySelector(`[data-up-prev=${k}]`),x=document.querySelector(`[data-up-clear=${k}]`),ed=document.querySelector(`[data-up-edit=${k}]`);
+  im.hidden=x.hidden=!shown;
+  if(ed)ed.hidden=!pending;
+  if(pending)im.src=pendingSiteUrls[k];
+  else if(v)im.src='../'+v;
+  else im.removeAttribute('src');
+}
+async function pickSiteImage(k, f){
+  try{
+    const edited=window.NHImageCrop?await NHImageCrop.open(f,SITE_UPLOAD_OPTS[k]):f;
+    if(!edited)return;
+    if(pendingSiteUrls[k])URL.revokeObjectURL(pendingSiteUrls[k]);
+    if(!pendingSiteRaw[k])pendingSiteRaw[k]=f;
+    pendingSiteFiles[k]=edited;
+    pendingSiteUrls[k]=URL.createObjectURL(edited);
+    upState(k);notice('편집했어요. 변경사항 저장을 눌러 적용하세요.');
+  }catch(e){notice(e.message||'이미지를 처리하지 못했어요.',true);}
 }
 document.querySelectorAll('[data-up]').forEach(inp=>inp.onchange=async()=>{
-  const k=inp.dataset.up,f=inp.files[0];if(!f)return;
-  const fd=new FormData();fd.append('file',f);
-  try{
-    const res=await fetch('../api/index.php?r=upload',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:fd}),out=await res.json();
-    if(!out.success)throw new Error(out.error);
-    $('site-form').elements[k].value='uploads/'+out.data.name;upState(k,f.name);notice('올렸어요. 변경사항 저장을 눌러 적용하세요.');
-  }catch(e){notice(e.message||'업로드에 실패했어요.',true);}
-  inp.value='';
+  const k=inp.dataset.up,f=inp.files[0];inp.value='';if(!f)return;
+  delete pendingSiteRaw[k];
+  await pickSiteImage(k,f);
 });
-document.querySelectorAll('[data-up-clear]').forEach(b=>b.onclick=()=>{const k=b.dataset.upClear;$('site-form').elements[k].value='';upState(k);});
-async function introImage(){   // RICH toolbar "image": choose -> upload -> url
+document.querySelectorAll('[data-up-edit]').forEach(b=>b.onclick=async()=>{
+  const k=b.dataset.upEdit,src=pendingSiteRaw[k]||pendingSiteFiles[k];
+  if(src)await pickSiteImage(k,src);
+});
+document.querySelectorAll('[data-up-clear]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.upClear;
+  revokePendingSite(k);
+  $('site-form').elements[k].value='';
+  upState(k);
+});
+async function introImage(){   // RICH toolbar "image": choose -> shrink -> upload -> url
   const [f]=await NHFilePicker.choose('image/*',false);if(!f)return null;
   notice('이미지를 올리는 중…');
   try{
-    const fd=new FormData();fd.append('file',f);
+    const ready=window.NHImageCrop?await NHImageCrop.shrink(f,{maxDim:1920,maxBytes:1.8*1024*1024,format:'auto'}):f;
+    const fd=new FormData();fd.append('file',ready,ready.name);
     const res=await fetch('../api/index.php?r=upload',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:fd}),out=await res.json();
     if(!out.success)throw new Error(out.error);notice('이미지를 넣었어요.');return out.data.url;
   }catch(e){notice(e.message||'업로드에 실패했어요.',true);return null;}
@@ -134,6 +170,7 @@ const queryKey=type=>type==='board'?'board':type==='calendar'?'calendar':type===
 const TYPE_NAMES={board:'게시판',calendar:'캘린더',album:'앨범',guestbook:'방명록'};
 const READ_NAMES={public:'전체 공개',member:'회원 공개',admin:'관리자 전용'};
 const WRITE_NAMES={admin:'관리자 작성',member:'회원 작성',public:'누구나 작성'};
+const AUTHOR_STYLE_NAMES={blog:'신버전 아바타형',classic:'구버전 간결형'};
 const url=b=>`../${b.type}/?${queryKey(b.type)}=${encodeURIComponent(b.slug)}`;
 function record(title,description,buttons) {const row=node('div',undefined,'record'),body=node('div');body.append(node('strong',title),node('p',description));const a=node('div',undefined,'actions');a.append(...buttons);row.append(body,a);return row;}
 function renderExcerpt(){
@@ -172,11 +209,12 @@ async function refresh() {
   pagesData=(await api('pages')).data.pages;renderPages();
   $('site-label').textContent=model.site.title;
   if(model.space_oddity===false)$('site-form').elements.home.querySelector('option[value=c]')?.remove();
+  for(const k of SITE_UPLOAD_KEYS){revokePendingSite(k);if($('site-form').elements[k])$('site-form').elements[k].value='';}
   for(const [k,v]of Object.entries(model.site)) if($('site-form').elements[k]) $('site-form').elements[k].value=v;
   renderExcerpt();
-  for(const k of ['favicon','cursor']) upState(k);
+  for(const k of SITE_UPLOAD_KEYS) upState(k);
   window.navPreviewLoad?.();
-  $('board-list').replaceChildren(...model.boards.map(b=>record(b.title,`${TYPE_NAMES[b.type]||b.type} / ${b.slug} / ${+b.enabled?'공개':'비활성'} / ${READ_NAMES[b.read_policy||'public']||'전체 공개'} / ${WRITE_NAMES[b.write_policy||'admin']||'관리자 작성'} / ${model.skins?.[b.skin]?.label || b.skin}`,[link('열기',url(b)),...(b.type==='board'&&b.skin==='trpg'?[action('룰 관리',()=>boardRules(b))]:[]),...(model.skins?.[b.skin]?.manage_on_board?[link('게시판에서 관리',url(b))]:[action('글 관리',()=>{$('content-board').value=b.id;contentPage=1;location.hash='content';})]),action('수정',()=>{fill('board-form',b);$('board-form-title').textContent='공간 설정';$('board-form').elements.type.disabled=true;}),action('삭제',async()=>{if(confirm(`“${b.title}”을 삭제할까요? 글이 있는 공간은 삭제되지 않습니다.`)){await api('board_delete',{id:b.id});await refresh();notice('공간을 삭제했어요.');}})])));
+  $('board-list').replaceChildren(...model.boards.map(b=>record(b.title,`${TYPE_NAMES[b.type]||b.type} / ${b.slug} / ${+b.enabled?'공개':'비활성'} / ${READ_NAMES[b.read_policy||'public']||'전체 공개'} / ${WRITE_NAMES[b.write_policy||'admin']||'관리자 작성'} / ${model.skins?.[b.skin]?.label || b.skin}${b.type==='calendar'?'':` / ${AUTHOR_STYLE_NAMES[b.author_style||'blog']||'신버전 아바타형'}`}`,[link('열기',url(b)),...(b.type==='board'&&b.skin==='trpg'?[action('룰 관리',()=>boardRules(b))]:[]),...(model.skins?.[b.skin]?.manage_on_board?[link('게시판에서 관리',url(b))]:[action('글 관리',()=>{$('content-board').value=b.id;contentPage=1;location.hash='content';})]),action('수정',()=>{fill('board-form',b);$('board-form-title').textContent='공간 설정';$('board-form').elements.type.disabled=true;}),action('삭제',async()=>{if(confirm(`“${b.title}”을 삭제할까요? 글이 있는 공간은 삭제되지 않습니다.`)){await api('board_delete',{id:b.id});await refresh();notice('공간을 삭제했어요.');}})])));
   const targets=$('menu-form').elements.target; targets.replaceChildren(new Option('메인 화면','home'),new Option('묶음 (드롭다운)','group'),...pagesData.map(p=>new Option('페이지: '+p.title,'page:'+p.slug)),...model.boards.map(b=>new Option(b.title,'board:'+b.id)));
   const parents=$('menu-form').elements.parent_id; parents.replaceChildren(new Option('최상위 (상단 메뉴에 바로 표시)','0'),...model.menus.filter(m=>m.target==='group').map(m=>new Option('「'+m.label+'」 묶음 안','' +m.id)));
   const syncParent=()=>{const g=targets.value==='group';parents.disabled=g;if(g)parents.value='0';};
@@ -346,7 +384,7 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>$(b.dataset.cancel).hidden=true);
-$('new-board').onclick=()=>{fill('board-form',{id:'',label:'',type:'board',skin:'default',read_policy:'public',write_policy:'admin',enabled:1,show_recent:1});$('board-form-title').textContent='새 공간 만들기';$('board-form').elements.type.disabled=false;};
+$('new-board').onclick=()=>{fill('board-form',{id:'',label:'',type:'board',skin:'default',author_style:'blog',read_policy:'public',write_policy:'admin',enabled:1,show_recent:1});$('board-form-title').textContent='새 공간 만들기';$('board-form').elements.type.disabled=false;};
 $('new-menu').onclick=()=>{fill('menu-form',{id:'',target:'home',parent_id:0,position:0,visible:1});$('menu-form').elements.parent_id.disabled=false;};
 $('board-form').elements.type.onchange=e=>{$('board-form').elements.write_policy.value=e.target.value==='guestbook'?'public':'admin';syncBoardSkins();syncBoardPolicies();};
 $('board-form').elements.skin.onchange=syncBoardPolicies;
@@ -354,7 +392,20 @@ syncBoardSkins();
 syncBoardPolicies();
 $('content-board').onchange=()=>run(async()=>{contentPage=1;await content();});
 for(const [id,route]of [['site-form','settings_save'],['board-form','board_save'],['menu-form','menu_save']]) $(id).onsubmit=e=>{
-  e.preventDefault();run(async()=>{const f=e.target,b=f.querySelector('button.primary');b.disabled=true;try{const v=values(f);if(id==='board-form')v.type=f.elements.type.value;await api(route,v);if(id!=='site-form')f.hidden=true;await refresh();notice('저장했어요.');}finally{b.disabled=false;}});
+  e.preventDefault();run(async()=>{const f=e.target,b=f.querySelector('button.primary');b.disabled=true;try{
+    if(id==='site-form'){
+      if(Object.keys(pendingSiteFiles).length)notice('이미지를 올리는 중…');
+      for(const k of SITE_UPLOAD_KEYS){
+        if(!pendingSiteFiles[k])continue;
+        const fd=new FormData();fd.append('file',pendingSiteFiles[k],pendingSiteFiles[k].name);
+        const res=await fetch('../api/index.php?r=upload',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:fd}),out=await res.json();
+        if(!out.success)throw new Error(out.error||'이미지를 올리지 못했어요.');
+        f.elements[k].value='uploads/'+out.data.name;
+        revokePendingSite(k);
+      }
+    }
+    const v=values(f);if(id==='board-form')v.type=f.elements.type.value;await api(route,v);if(id!=='site-form')f.hidden=true;await refresh();notice('저장했어요.');
+  }finally{b.disabled=false;}});
 };
 $('login-form').onsubmit=e=>{e.preventDefault();run(async()=>{const b=e.target.querySelector('button');b.disabled=true;try{csrf=(await api('login',values(e.target))).data.csrf;e.target.reset();location.assign('../');}finally{b.disabled=false;}});};
 $('reset-all').onclick=()=>run(async()=>{if(!confirm('모든 데이터를 지우고 설치 직후 상태로 되돌릴까요?\n글·설정·업로드가 전부 삭제됩니다.')||!confirm('정말 초기화할까요? 이 작업은 되돌릴 수 없어요.'))return;await api('reset_all',{confirm:'RESET'});alert('초기화했어요.');location.reload();});

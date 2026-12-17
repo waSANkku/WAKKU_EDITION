@@ -98,19 +98,77 @@ window.NHActivity = (() => {
     const preview = el('div', null, 'attachment-preview'); preview.hidden = true;
     const picker = el('div', null, 'emoticon-picker'); picker.hidden = true;
     picker.setAttribute('aria-label', '사용자 정의 이모티콘 선택');
-    let image = null, url = null;
+    let image = null, rawImage = null, url = null, cropLoader = null;
+    const loadCrop = () => {
+      if (window.NHImageCrop) return Promise.resolve(window.NHImageCrop);
+      if (!cropLoader) cropLoader = new Promise((ok, fail) => {
+        const s = document.createElement('script');
+        s.src = abs('../assets/image-crop.js?v=20261217-2');
+        s.onload = () => ok(window.NHImageCrop);
+        s.onerror = () => { cropLoader = null; fail(new Error('이미지 편집기를 불러오지 못했어요.')); };
+        document.head.append(s);
+      });
+      return cropLoader;
+    };
     const dispose = () => { if (url) URL.revokeObjectURL(url); url = null; };
-    function resetImage() { dispose(); image = null; file.value = ''; preview.replaceChildren(); preview.hidden = true; }
-    file.addEventListener('change', () => {
+    function resetImage() { dispose(); image = null; rawImage = null; file.value = ''; preview.replaceChildren(); preview.hidden = true; }
+    function showPreview(imgFile) {
+      dispose();
+      image = imgFile; url = URL.createObjectURL(imgFile);
+      const img = el('img'); img.src = url; img.alt = '첨부할 사진 미리보기';
+      const sizeText = window.NHImageCrop ? ` (${NHImageCrop.formatBytes(imgFile.size)})` : '';
+      const editBtn = el('button', '자르기 · 회전', 'compose-crop'); editBtn.type = 'button';
+      editBtn.addEventListener('click', async () => {
+        try {
+          const crop = await loadCrop();
+          const edited = await crop.open(rawImage || image, {
+            title: '첨부 이미지 편집',
+            aspect: null,
+            allowAspectSwitch: true,
+            maxDim: 1600,
+            maxBytes: 1.5 * 1024 * 1024,
+            format: 'auto',
+          });
+          if (edited) showPreview(edited);
+        } catch (err) { notice.textContent = err.message || '이미지를 편집하지 못했어요.'; }
+      });
+      const remove = el('button', '사진 삭제', 'compose-tool'); remove.type = 'button'; remove.addEventListener('click', resetImage);
+      preview.replaceChildren(img, el('span', imgFile.name + sizeText), editBtn, remove);
+      preview.hidden = false; notice.textContent = '';
+    }
+    file.addEventListener('change', async () => {
       const selected = file.files[0]; resetImage();
       if (!selected) return;
-      if (!['image/jpeg','image/png','image/gif','image/webp'].includes(selected.type) || selected.size > 2 * 1024 * 1024) {
-        notice.textContent = 'JPG, PNG, GIF, WEBP 사진 한 장을 2MB 이하로 선택해 주세요.'; return;
+      if (!['image/jpeg','image/png','image/gif','image/webp'].includes(selected.type) || selected.size > 25 * 1024 * 1024) {
+        notice.textContent = 'JPG, PNG, GIF, WEBP 사진 한 장을 25MB 이하로 선택해 주세요.'; return;
       }
-      image = selected; url = URL.createObjectURL(selected);
-      const img = el('img'); img.src = url; img.alt = '첨부할 사진 미리보기';
-      const remove = el('button', '사진 삭제', 'compose-tool'); remove.type = 'button'; remove.addEventListener('click', resetImage);
-      preview.append(img, el('span', selected.name), remove); preview.hidden = false; notice.textContent = '';
+      rawImage = selected;
+      let ready = selected;
+      if (selected.type !== 'image/gif' && (selected.size > 1.5 * 1024 * 1024 || selected.type === 'image/png' || selected.type === 'image/webp')) {
+        notice.textContent = '이미지를 최적화하는 중이에요…';
+        try {
+          const crop = await loadCrop();
+          ready = await crop.shrink(selected, { maxDim: 1600, maxBytes: 1.5 * 1024 * 1024, format: 'auto' });
+        } catch {}
+      } else if (selected.type === 'image/gif' && selected.size > 2 * 1024 * 1024) {
+        try {
+          const crop = await loadCrop();
+          ready = await crop.open(selected, {
+            title: '2MB 초과 GIF — 자르기/축소해 정지 이미지로 첨부',
+            aspect: null,
+            allowAspectSwitch: true,
+            maxDim: 1600,
+            maxBytes: 1.5 * 1024 * 1024,
+            format: 'auto',
+          });
+          if (!ready) { resetImage(); return; }
+        } catch { ready = selected; }
+      }
+      if (ready.size > 2 * 1024 * 1024) {
+        resetImage();
+        notice.textContent = '이미지는 2MB 이하만 첨부할 수 있어요.'; return;
+      }
+      showPreview(ready);
     });
     emoji.addEventListener('click', async () => {
       picker.hidden = !picker.hidden; emoji.setAttribute('aria-expanded', String(!picker.hidden));

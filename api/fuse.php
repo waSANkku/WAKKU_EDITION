@@ -45,7 +45,7 @@ function route_fuse_unlock(): void
     $id = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
     $pw = $in['password'] ?? '';
     if (!$id || $id < 1 || !is_string($pw) || $pw === '' || strlen($pw) > 72) { fail('비밀번호를 입력해 주세요.'); }
-    $st = db()->prepare('SELECT id, nick, msg, created_at, is_secret, secret_pw, delete_pw, is_spoiler, ext_image, extra, LENGTH(image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=guestbook.id) AS comment_count FROM guestbook WHERE id = ? AND board_id = ?');
+    $st = db()->prepare('SELECT g.id, g.nick, g.msg, g.created_at, g.is_secret, g.secret_pw, g.delete_pw, g.is_spoiler, g.ext_image, g.extra, g.is_notice, g.member_id, g.ip, m.avatar AS member_avatar, LENGTH(g.delete_pw) AS can_delete, LENGTH(g.image) AS has_image, (SELECT COUNT(*) FROM comments c WHERE c.guestbook_id=g.id) AS comment_count FROM guestbook g LEFT JOIN members m ON m.id = g.member_id AND g.member_id > 0 WHERE g.id = ? AND g.board_id = ?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
     if (!$row || empty($row['is_secret']) || (string) $row['secret_pw'] === '') { fail('글을 찾을 수 없어요.', 404); }
@@ -57,7 +57,11 @@ function route_fuse_unlock(): void
         if ((string) $row['delete_pw'] !== '' && password_verify($pw, (string) $row['delete_pw'])) { $_SESSION['gb_owner'][(int) $id] = true; }
     }
     unset($row['delete_pw']);      // 해시는 응답에 넣지 않아요
-    ok(activity_present($row, 'guestbook'));
+    $site = function_exists('site_settings') ? site_settings() : [];
+    ok(activity_present($row, 'guestbook', true, [
+        'admin_avatar' => (string) ($site['admin_avatar'] ?? ''),
+        'admin_nick' => (string) ($site['admin_nick'] ?? '관리자'),
+    ]));
 }
 
 // 외부 이미지 주소: https만 허용해요(주소창이 https인 페이지에서 섞인 콘텐츠로 막히지 않게).
@@ -113,7 +117,32 @@ function fuse_jpeg($img): string
     ob_start(); imagejpeg($img, null, 72); return (string) ob_get_clean();
 }
 
-// 스포일러 이미지는 48픽셀로 줄였다가 다시 키워 흐려요. 원본 내용을 알아볼 수 없는 수준이에요.
+function fuse_draw_blind_overlay($img, int $w, int $h): void
+{
+    imagealphablending($img, true);
+    $veil = imagecolorallocatealpha($img, 12, 16, 28, 52);
+    imagefilledrectangle($img, 0, 0, $w - 1, $h - 1, $veil);
+
+    $cx = (int) ($w / 2);
+    $cy = (int) ($h / 2);
+    $badgeBg = imagecolorallocatealpha($img, 16, 22, 40, 34);
+    $badgeBorder = imagecolorallocatealpha($img, 255, 255, 255, 68);
+    imagefilledellipse($img, $cx, $cy, 136, 136, $badgeBg);
+    imageellipse($img, $cx, $cy, 136, 136, $badgeBorder);
+
+    $white = imagecolorallocatealpha($img, 255, 255, 255, 8);
+    $dark = imagecolorallocate($img, 20, 27, 48);
+    imagesetthickness($img, 5);
+    imagearc($img, $cx, $cy - 10, 34, 34, 180, 360, $white);
+    imageline($img, $cx - 17, $cy - 10, $cx - 17, $cy - 2, $white);
+    imageline($img, $cx + 17, $cy - 10, $cx + 17, $cy - 2, $white);
+    imagesetthickness($img, 1);
+    imagefilledrectangle($img, $cx - 24, $cy - 4, $cx + 24, $cy + 30, $white);
+    imagefilledellipse($img, $cx, $cy + 10, 9, 9, $dark);
+    imagefilledrectangle($img, $cx - 2, $cy + 12, $cx + 2, $cy + 22, $dark);
+}
+
+// 스포일러·비밀글 이미지는 32픽셀로 줄였다가 다시 키워 흐린 뒤 어두운 가림막과 자물쇠 아이콘을 씌워요.
 function fuse_blur_jpeg(string $bytes): ?string
 {
     if (!function_exists('imagecreatefromstring')) { return null; }
@@ -125,26 +154,34 @@ function fuse_blur_jpeg(string $bytes): ?string
     $ratio = FUSE_OG_W / FUSE_OG_H;
     if ($sw / $sh > $ratio) { $cw = (int) round($sh * $ratio); $ch = $sh; $cx = (int) (($sw - $cw) / 2); $cy = 0; }
     else { $cw = $sw; $ch = (int) round($sw / $ratio); $cx = 0; $cy = (int) (($sh - $ch) / 2); }
-    $small = imagecreatetruecolor(48, 25);
+    $small = imagecreatetruecolor(32, 17);
     imagefill($small, 0, 0, imagecolorallocate($small, 255, 255, 255));
-    imagecopyresampled($small, $src, 0, 0, $cx, $cy, 48, 25, $cw, $ch);
+    imagecopyresampled($small, $src, 0, 0, $cx, $cy, 32, 17, $cw, $ch);
     for ($i = 0; $i < 3; $i++) { imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR); }    // 작은 상태에서 먼저 번지게 해야 경계가 부드러워요
     $out = imagecreatetruecolor(FUSE_OG_W, FUSE_OG_H);
-    imagecopyresampled($out, $small, 0, 0, 0, 0, FUSE_OG_W, FUSE_OG_H, 48, 25);
+    imagecopyresampled($out, $small, 0, 0, 0, 0, FUSE_OG_W, FUSE_OG_H, 32, 17);
     for ($i = 0; $i < 2; $i++) { imagefilter($out, IMG_FILTER_GAUSSIAN_BLUR); }
-    return fuse_jpeg($out);
+    fuse_draw_blind_overlay($out, FUSE_OG_W, FUSE_OG_H);
+    $jpeg = fuse_jpeg($out);
+    @imagedestroy($src);
+    @imagedestroy($small);
+    @imagedestroy($out);
+    return $jpeg;
 }
 
-// 이미지를 읽지 못했을 때도 원본 대신 단색 카드를 써서 스포일러가 새지 않게 해요.
+// 이미지를 읽지 못했을 때도 원본 대신 단색 블라인드 카드를 써서 내용이 새지 않게 해요.
 function fuse_placeholder_jpeg(): ?string
 {
     if (!function_exists('imagecreatetruecolor')) { return null; }
     $img = imagecreatetruecolor(FUSE_OG_W, FUSE_OG_H);
-    imagefill($img, 0, 0, imagecolorallocate($img, 52, 70, 112));
-    return fuse_jpeg($img);
+    imagefill($img, 0, 0, imagecolorallocate($img, 32, 43, 68));
+    fuse_draw_blind_overlay($img, FUSE_OG_W, FUSE_OG_H);
+    $jpeg = fuse_jpeg($img);
+    @imagedestroy($img);
+    return $jpeg;
 }
 
-// 저장 직전에 호출: 스포일러 글의 공유 카드용 블러 이미지를 만들어요. 이미지가 없으면 null.
+// 저장 직전에 호출: 스포일러·비밀글의 공유 카드용 블러 이미지를 만들어요. 이미지가 없으면 null.
 function fuse_make_thumb(?string $bytes, string $extUrl): ?string
 {
     if ($bytes === null && $extUrl === '') { return null; }
@@ -160,7 +197,104 @@ function fuse_base_url(): string
     $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
     if (!preg_match('/^[A-Za-z0-9.\-]+(:\d{1,5})?$/D', $host)) { $host = 'localhost'; }
     $dir = rtrim(str_replace('\\', '/', dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/api/index.php')))), '/');
-    return (!empty($_SERVER['HTTPS']) ? 'https://' : 'http://') . $host . $dir;
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    return ($https ? 'https://' : 'http://') . $host . $dir;
+}
+
+function site_default_og_image(string $base): string
+{
+    if (!function_exists('site_settings')) { return ''; }
+    $raw = (string) (site_settings()['og_image'] ?? '');
+    $path = function_exists('valid_upload_image_path') ? valid_upload_image_path($raw) : '';
+    return $path !== '' ? rtrim($base, '/') . '/' . $path : '';
+}
+
+function site_og_meta(string $src, array $site, string $base, string $url): array
+{
+    $baseSlash = rtrim($base, '/') . '/';
+    $siteTitle = (string) ($site['title'] ?? '');
+    $defaultImg = site_default_og_image($baseSlash);
+    $og = ['title' => $siteTitle, 'desc' => '', 'image' => $defaultImg, 'url' => $url];
+    try {
+        $pdo = db();
+        if (preg_match('~^board/(?:index\.html)?\?(?:[\w=&%.\-]*&)?board=([\w-]+)[\w=&%.\-]*#/post/(\d+)~', $src, $m)) {
+            $st = $pdo->prepare("SELECT p.title, p.spoiler, p.spoiler_thumb, p.spoiler_syn, p.synopsis, p.thumb, b.skin FROM posts p JOIN boards b ON b.id = p.board_id
+                WHERE b.slug = ? AND b.type = 'board' AND b.enabled = 1 AND COALESCE(b.read_policy, 'public') = 'public' AND p.id = ?");
+            $st->execute([$m[1], (int) $m[2]]);
+            if ($r = $st->fetch()) {
+                $og['title'] = (!empty($r['spoiler']) ? '스포일러 글' : (string) $r['title']) . ' · ' . $siteTitle;
+                if ($r['skin'] === 'trpg') {
+                    if (empty($r['spoiler_syn'])) {
+                        $og['desc'] = mb_substr(trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $r['synopsis']))), 0, 150, 'UTF-8');
+                    }
+                    $thumb = (string) $r['thumb'];
+                    if (empty($r['spoiler_thumb']) && $thumb !== '') {
+                        if (preg_match('~^\.\./(uploads/[a-f0-9]{32}\.(?:jpg|png|gif|webp))$~D', $thumb, $u)) { $og['image'] = $baseSlash . $u[1]; }
+                        elseif (preg_match('~^https?://~i', $thumb)) { $og['image'] = $thumb; }
+                    }
+                }
+            }
+            return $og;
+        }
+        if (preg_match('~^guestbook/(?:index\.html)?\?(?:[\w=&%.\-]*&)?book=([\w-]+)(?:&([\w=&%.\-]*))?~', $src, $m)) {
+            $q = [];
+            parse_str((string) (parse_url($src, PHP_URL_QUERY) ?? ''), $q);
+            $slug = (string) ($q['book'] ?? $m[1]);
+            $entryId = (int) ($q['entry'] ?? 0);
+            $bSt = $pdo->prepare("SELECT id, slug, title, skin FROM boards WHERE slug = ? AND type = 'guestbook' AND enabled = 1 AND COALESCE(read_policy, 'public') = 'public'");
+            $bSt->execute([$slug]);
+            if ($b = $bSt->fetch()) {
+                $bookTitle = (string) $b['title'] . ($siteTitle !== '' ? ' · ' . $siteTitle : '');
+                $og['title'] = $bookTitle;
+                if ($entryId > 0) {
+                    $gSt = $pdo->prepare('SELECT id, nick, msg, is_secret, is_spoiler, ext_image, (image IS NOT NULL) AS has_image FROM guestbook WHERE id = ? AND board_id = ?');
+                    $gSt->execute([$entryId, (int) $b['id']]);
+                    if ($r = $gSt->fetch()) {
+                        $secret = !empty($r['is_secret']);
+                        $spoiler = !empty($r['is_spoiler']);
+                        $isFuse = $b['skin'] === 'fuse';
+                        if ($isFuse && !$secret && !$spoiler) {
+                            $og['title'] = $r['nick'] . ' · ' . $bookTitle;
+                        }
+                        if ($secret) {
+                            $og['desc'] = '비밀글입니다.';
+                        } elseif ($spoiler) {
+                            $og['desc'] = '스포일러가 포함된 글이에요.';
+                        } else {
+                            $rawMsg = $isFuse ? fuse_mask((string) $r['msg']) : (string) $r['msg'];
+                            $og['desc'] = mb_substr(trim((string) preg_replace('/\s+/u', ' ', $rawMsg)), 0, 120, 'UTF-8');
+                        }
+                        if ($isFuse) {
+                            $hasImg = !empty($r['has_image']) || (string) $r['ext_image'] !== '';
+                            if ($hasImg) {
+                                $mine = $baseSlash . 'api/index.php?r=fuse_og_image&book=' . rawurlencode((string) $b['slug']) . '&id=' . (int) $r['id'];
+                                if ($secret || $spoiler) {
+                                    $og['image'] = $mine . '&b=1';
+                                } elseif ((string) $r['ext_image'] !== '') {
+                                    $og['image'] = (string) $r['ext_image'];
+                                } else {
+                                    $og['image'] = $mine;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return $og;
+        }
+        if (preg_match('~^(board|guestbook|album|calendar)/(?:index\.html)?(?:\?([^#]*))?~', $src, $m)) {
+            $q = [];
+            parse_str((string) ($m[2] ?? ''), $q);
+            $keyMap = ['board' => 'board', 'guestbook' => 'book', 'album' => 'album', 'calendar' => 'calendar'];
+            $slug = (string) ($q[$keyMap[$m[1]]] ?? $m[1]);
+            $bSt = $pdo->prepare("SELECT title FROM boards WHERE slug = ? AND type = ? AND enabled = 1 AND COALESCE(read_policy, 'public') = 'public'");
+            $bSt->execute([$slug, $m[1]]);
+            if ($bTitle = $bSt->fetchColumn()) {
+                $og['title'] = $bTitle . ($siteTitle !== '' ? ' · ' . $siteTitle : '');
+            }
+        }
+    } catch (Throwable $e) { /* 기본 미리보기 */ }
+    return $og;
 }
 
 function fuse_entry(array $book, int $id): ?array
@@ -204,11 +338,18 @@ function route_fuse_share(): void
     else { $desc = trim((string) preg_replace('/\s+/u', ' ', fuse_mask((string) $row['msg']))); if (mb_strlen($desc, 'UTF-8') > 120) { $desc = mb_substr($desc, 0, 120, 'UTF-8') . '…'; } }
     if (!$secret && !$spoiler) { $title = $row['nick'] . ' · ' . $title; }
     $image = '';
-    if (!$secret) {
+    $hasAnyImage = !empty($row['has_image']) || (string) $row['ext_image'] !== '';
+    if ($hasAnyImage) {
         $mine = $base . '/api/index.php?r=fuse_og_image&book=' . rawurlencode((string) $book['slug']) . '&id=' . (int) $id;
-        if ($spoiler) { $image = ($row['has_thumb'] ? $mine : ''); }             // 스포일러는 블러 이미지만 내보내요
-        elseif ((string) $row['ext_image'] !== '') { $image = (string) $row['ext_image']; }
-        elseif ($row['has_image']) { $image = $mine; }
+        if ($secret || $spoiler) {
+            $image = $mine . '&b=1';             // 비밀글·스포일러 글의 첨부 이미지는 블라인드 썸네일로만 내보내요
+        } elseif ((string) $row['ext_image'] !== '') {
+            $image = (string) $row['ext_image'];
+        } else {
+            $image = $mine;
+        }
+    } else {
+        $image = site_default_og_image($base);
     }
     $meta = [['og:type', 'article'], ['og:site_name', $site], ['og:title', $title], ['og:description', $desc], ['og:url', $self]];
     if ($image !== '') { $meta[] = ['og:image', $image]; }
@@ -228,25 +369,50 @@ function route_fuse_share(): void
     exit;
 }
 
-// 공유 카드 이미지: 스포일러 글은 블러본만, 일반 글은 첨부 원본을 내보내요. 비밀글은 항상 404.
+// 공유 카드 이미지: 스포일러·비밀글은 블라인드 썸네일만(필요 시 즉시 생성·캐시), 일반 글은 첨부 원본을 내보내요.
 function route_fuse_og_image(): void
 {
     $book = instance('guestbook');
     $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     if (!$id || $id < 1) { fail('이미지를 찾을 수 없어요.', 404); }
-    $st = db()->prepare('SELECT is_secret, secret_pw, is_spoiler, image, image_mime, og_thumb FROM guestbook WHERE id = ? AND board_id = ?');
+    $pdo = db();
+    $st = $pdo->prepare('SELECT is_secret, secret_pw, is_spoiler, ext_image, image, image_mime, og_thumb FROM guestbook WHERE id = ? AND board_id = ?');
     $st->execute([$id, $book['id']]);
     $row = $st->fetch();
-    $secret = $row && !empty($row['is_secret']);
-    // 비밀글은 관리자나 비밀번호를 맞힌 세션만 볼 수 있어요(공유 카드에는 쓰지 않아요).
-    if (!$row || guestbook_locked($secret, (string) $row['secret_pw'], (int) $id)) { fail('이미지를 찾을 수 없어요.', 404); }
-    if (!empty($row['is_spoiler'])) { $bytes = $row['og_thumb']; $mime = 'image/jpeg'; }
-    else { $bytes = $row['image']; $mime = (string) $row['image_mime']; }
-    if (is_resource($bytes)) { $bytes = stream_get_contents($bytes); }
-    if (!is_string($bytes) || $bytes === '' || !in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) { fail('이미지를 찾을 수 없어요.', 404); }
+    if (!$row) { fail('이미지를 찾을 수 없어요.', 404); }
+    $blind = !empty($row['is_secret']) || !empty($row['is_spoiler']);
+    if ($blind) {
+        $bytes = $row['og_thumb'];
+        if (is_resource($bytes)) { $bytes = stream_get_contents($bytes); }
+        if (!is_string($bytes) || $bytes === '') {
+            $rawImg = $row['image'];
+            if (is_resource($rawImg)) { $rawImg = stream_get_contents($rawImg); }
+            $rawBytes = (is_string($rawImg) && $rawImg !== '') ? $rawImg : null;
+            $extUrl = (string) ($row['ext_image'] ?? '');
+            if ($rawBytes === null && $extUrl === '') { fail('이미지를 찾을 수 없어요.', 404); }
+            $bytes = fuse_make_thumb($rawBytes, $extUrl);
+            if ($bytes !== null && $bytes !== '') {
+                $up = $pdo->prepare('UPDATE guestbook SET og_thumb = ? WHERE id = ? AND board_id = ?');
+                $up->bindValue(1, $bytes, PDO::PARAM_LOB);
+                $up->bindValue(2, (int) $id, PDO::PARAM_INT);
+                $up->bindValue(3, (int) $book['id'], PDO::PARAM_INT);
+                $up->execute();
+            }
+        }
+        $mime = 'image/jpeg';
+        $cache = 'Cache-Control: public, max-age=3600';
+    } else {
+        $bytes = $row['image'];
+        $mime = (string) $row['image_mime'];
+        if (is_resource($bytes)) { $bytes = stream_get_contents($bytes); }
+        $cache = 'Cache-Control: public, max-age=3600';
+    }
+    if (!is_string($bytes) || $bytes === '' || !in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+        fail('이미지를 찾을 수 없어요.', 404);
+    }
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . strlen($bytes));
-    header($secret ? 'Cache-Control: private, no-store' : 'Cache-Control: public, max-age=3600');
+    header($cache);
     header('X-Content-Type-Options: nosniff');
     header("Content-Security-Policy: default-src 'none'; sandbox");
     header('Cross-Origin-Resource-Policy: cross-origin');

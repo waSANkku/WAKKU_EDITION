@@ -762,6 +762,7 @@ function route_album_share(): void
     if (album_kind((string) $photo['mime']) === 'pdf') { $image = $spoiler ? '' : $driveThumb; }      // PDF는 GD로 못 만들어서 Drive가 만든 첫 장 썸네일을 써요.
     elseif (function_exists('imagecreatefromstring')) { $image = $base . '/api/index.php?r=album_og_image&album=' . $slug . '&id=' . $id; }
     else { $image = $spoiler ? '' : 'https://drive.google.com/thumbnail?id=' . rawurlencode((string) $photo['file_id']) . '&sz=w1200'; }
+    if ($image === '') { $image = site_default_og_image($base); }
     $meta = [['og:type', 'article'], ['og:site_name', $site], ['og:title', $title], ['og:description', $desc], ['og:url', $self]];
     if ($image !== '') { $meta[] = ['og:image', $image]; }
     $tw = [['twitter:card', $image !== '' ? 'summary_large_image' : 'summary'], ['twitter:title', $title], ['twitter:description', $desc]];

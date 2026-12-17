@@ -66,6 +66,14 @@ function migrate(PDO $pdo, bool $sqlite): void
         migrate_ip_bans($pdo, $sqlite);
         $pdo->exec('INSERT INTO schema_version (version) VALUES (38)');
     }
+    if ($version < 39) {      // 회원 프로필 이미지 및 회원 알림 읽음 상태
+        migrate_member_extras($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (39)');
+    }
+    if ($version < 40) {      // 공간별 작성자 표시 방식(신버전 아바타형 / 구버전 간결형)
+        migrate_board_author_style($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (40)');
+    }
 }
 
 function migrate_base(PDO $pdo, bool $sqlite): void
@@ -510,6 +518,33 @@ function migrate_ip_bans(PDO $pdo, bool $sqlite): void
     $addCol('posts', 'ip', "VARCHAR(45) NOT NULL DEFAULT ''");
     $addCol('members', 'signup_ip', "VARCHAR(45) NOT NULL DEFAULT ''");
     $addCol('members', 'last_ip', "VARCHAR(45) NOT NULL DEFAULT ''");
+}
+
+// 회원 프로필 이미지(avatar) 및 내 활동/알림 읽음 상태.
+function migrate_member_extras(PDO $pdo, bool $sqlite): void
+{
+    $addCol = static function (string $table, string $col, string $def) use ($pdo, $sqlite): void {
+        $cols = $sqlite ? $pdo->query("PRAGMA table_info($table)")->fetchAll() : $pdo->query("SHOW COLUMNS FROM `$table`")->fetchAll();
+        if (!$cols) { return; }
+        $names = array_column($cols, $sqlite ? 'name' : 'Field');
+        if (!in_array($col, $names, true)) {
+            $pdo->exec("ALTER TABLE `$table` ADD COLUMN $col $def");
+        }
+    };
+    $addCol('members', 'avatar', "VARCHAR(80) NOT NULL DEFAULT ''");
+    $addCol('members', 'notif_seen_at', "VARCHAR(19) NOT NULL DEFAULT ''");
+    $addCol('members', 'notif_read_ids', 'TEXT NULL');
+}
+
+// 공간별 작성자 표시 방식(blog: 신버전 아바타형, classic: 구버전 간결형).
+function migrate_board_author_style(PDO $pdo, bool $sqlite): void
+{
+    $cols = $sqlite ? $pdo->query('PRAGMA table_info(boards)')->fetchAll() : $pdo->query('SHOW COLUMNS FROM `boards`')->fetchAll();
+    if (!$cols) { return; }
+    $names = array_column($cols, $sqlite ? 'name' : 'Field');
+    if (!in_array('author_style', $names, true)) {
+        $pdo->exec("ALTER TABLE `boards` ADD COLUMN author_style VARCHAR(16) NOT NULL DEFAULT 'blog'");
+    }
 }
 
 // MySQL은 CREATE INDEX IF NOT EXISTS를 지원하지 않아(MariaDB만 지원) 1064 문법 오류가 나요. 있는지 먼저 확인하고 만듭니다.
