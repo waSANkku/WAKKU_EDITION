@@ -20,7 +20,7 @@ if (($_GET['music_preview'] ?? '') === '1') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>뮤직 플레이어 미리보기</title>
-<link rel="stylesheet" href="assets/music.css?v=player-style-12">
+<link rel="stylesheet" href="assets/music.css?v=player-style-13">
 <body>
 <script>
 window.WakkuRoot = new URL('./', location.href);
@@ -28,7 +28,7 @@ window.WakkuBoot = { musicPreview: true,
   music: <?= json_encode(music_list(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>,
   musicSkin: <?= json_encode(music_skin()) ?>, musicSitePoint: <?= json_encode($musicSitePoint) ?> };
 </script>
-<script src="assets/music.js?v=player-style-12"></script>
+<script src="assets/music.js?v=player-style-13"></script>
 </body>
 </html>
 <?php
@@ -77,4 +77,4 @@ header('Cache-Control: no-cache');
 <script>try{var b=JSON.parse(localStorage.getItem('wakku-bg'));if(b&&/^#[0-9a-f]{6}$/i.test(b.bgc))document.documentElement.style.setProperty('--bg',b.bgc)}catch(e){}</script>
 <iframe id="f" src="<?= $h($src) ?>" data-home="<?= $h($home) ?>" allow="autoplay" title="<?= $h((string) $site['title']) ?>"></iframe>
 <script>window.WakkuBoot={music:<?= json_encode(music_list(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>,musicSkin:<?= json_encode(music_skin()) ?>,musicColors:<?= json_encode((object) music_skin_colors()) ?>,musicSitePoint:<?= json_encode($musicSitePoint) ?>};</script>
-<script src="assets/shell.js?v=player-style-12"></script>
+<script src="assets/shell.js?v=player-style-13"></script>

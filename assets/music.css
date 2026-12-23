@@ -185,15 +185,15 @@
   .mp-headrow{position:relative;justify-content:center;min-height:36px}
   .mp-head{margin:0 auto}
   .mp-panel .mp-close{display:block;position:absolute;right:-10px;top:0;width:44px;height:36px;font-size:22px;padding:0}
-  .mp-art{height:min(210px,15vh);display:flex;align-items:center;justify-content:center}
-  .mp-art>*{zoom:1.05}
+  .mp-art{height:112px;display:flex;align-items:center;justify-content:center}
+  .mp-art>*{zoom:.68}   /* LP·커버·테이프는 px 고정 크기라 배율로 줄여요 */
   .mp-now{align-items:flex-start;text-align:left;min-height:0}
-  .mp-title{font-size:20px}
-  .mp-artist{font-size:14px}
+  .mp-title{font-size:17px}
+  .mp-artist{font-size:13px}
   .mp-bar{height:6px;border-radius:3px;overflow:hidden;margin:4px 0}
   .mp-ctl{justify-content:space-between;gap:0;padding:0 4px}
-  .mp-ctl button{width:48px;height:48px;font-size:20px}
-  .mp-ctl .mp-play{width:68px;height:68px;font-size:24px;border-radius:50%}
+  .mp-ctl button{width:44px;height:44px;font-size:18px}
+  .mp-ctl .mp-play{width:54px;height:54px;font-size:20px;border-radius:50%}
   .mp-sub{margin-top:8px}
   .mp-list{min-height:0}
   .mp-acts{opacity:1}
@@ -255,10 +255,9 @@
 .tp-win{background:#18191b;box-shadow:inset 0 2px 6px #0009,0 0 0 3px #f4efe1}
 .mp-art.on .mp-reel{animation-duration:3s}
 @media(max-width:640px){
-  .mp-panel{--play-size:64px}
-  .mp-art[data-skin]:not([data-skin=lp]):not([data-skin=cover]){height:clamp(135px,23vh,195px)}
-  .mp-art:is([data-skin=player],[data-skin=wide],[data-skin=radio])>*{zoom:1}
-  .mp-art[data-skin=tape] .mp-tape{zoom:.86}
+  .mp-panel{--play-size:54px;gap:8px}
+  .mp-art:is([data-skin=player],[data-skin=wide],[data-skin=radio],[data-skin=cd])>*{zoom:1}
+  .mp-art[data-skin=player] .mp-card{grid-template-columns:60px minmax(0,1fr);padding:10px 14px}
   .mp-panel{overflow-y:auto}
   .mp-panel .mp-list{min-height:60px}
 }
