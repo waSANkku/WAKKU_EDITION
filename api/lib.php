@@ -17,9 +17,28 @@ function respond(bool $ok, $data, ?string $error, int $code, ?array $meta = null
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
-    echo json_encode(['success' => $ok, 'data' => $data, 'error' => $error, 'meta' => $meta],
+    header('Vary: Accept-Encoding');
+    $json = (string) json_encode(['success' => $ok, 'data' => $data, 'error' => $error, 'meta' => $meta],
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    // 닷홈은 API 응답을 압축해 주지 않아서, 큰 응답(TRPG 로그 본문 등)은 여기서 gzip으로 줄여 보내요.
+    if (strlen($json) >= 1024 && can_gzip_response()) {
+        $gz = gzencode($json, 6);
+        if ($gz !== false) {
+            header('Content-Encoding: gzip');
+            $json = $gz;
+        }
+    }
+    echo $json;
     exit;
+}
+
+// 브라우저가 gzip을 받을 수 있고, 서버가 이미 압축하거나 먼저 출력한 내용이 없을 때만 압축해요.
+function can_gzip_response(): bool
+{
+    if (!function_exists('gzencode') || headers_sent() || (int) ob_get_length() > 0) { return false; }
+    if (filter_var(ini_get('zlib.output_compression'), FILTER_VALIDATE_BOOLEAN) || (int) ini_get('zlib.output_compression') > 0) { return false; }
+    $accept = (string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '');
+    return preg_match('/(?:^|,)\s*gzip\s*(?:;\s*q=([0-9.]+)\s*)?(?:,|$)/i', $accept, $m) === 1 && (!isset($m[1]) || (float) $m[1] > 0);
 }
 
 function ok($data = null, ?array $meta = null): void { respond(true, $data, null, 200, $meta); }
