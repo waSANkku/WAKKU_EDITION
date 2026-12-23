@@ -100,6 +100,7 @@ function pair_document(array $in): array
             foreach (['sd', 'portrait'] as $field) { $char[$field] = pair_image($c[$field] ?? ''); }
             $labels=$c['factLabels']??[];if(!is_array($labels)){throw new InvalidArgumentException('프로필 라벨을 확인해 주세요.');}
             $char['portraitPosition']=pair_position($c['portraitPosition']??null,['x'=>50,'y'=>0]);
+            $ss=$c['sdScale']??1;if(!is_numeric($ss)||(float)$ss<0.5||(float)$ss>2){throw new InvalidArgumentException('SD 크기는 50~200% 사이여야 합니다.');}$char['sdScale']=round((float)$ss,2);   // SD 크기(발끝 기준 배율)
             $char['factLabels']=[];foreach(['age'=>'나이','gender'=>'성별','height'=>'키','job'=>'직업'] as $field=>$default){$char['factLabels'][$field]=pair_string($labels[$field]??$default,40);}
             foreach(['themeColor','bubbleInk'] as $cf){$cv=$c[$cf]??'';if(!is_string($cv)||($cv!==''&&!preg_match('/^#[a-f0-9]{6}$/iD',$cv))){throw new InvalidArgumentException('캐릭터 색상 형식을 확인해 주세요.');}$char[$cf]=strtolower($cv);}
             $by=$c['bubbleY']??8;if(!is_numeric($by)||(float)$by<0||(float)$by>100){throw new InvalidArgumentException('말풍선 높이는 0~100 사이여야 합니다.');}$char['bubbleY']=round((float)$by,1);

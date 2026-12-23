@@ -834,3 +834,132 @@ html:has(.pair-skin>.hero-cover){overflow-x:hidden}   /* 100vw가 스크롤바 �
 html:is(.mono,.dashboard) .pair-skin .hero-cover{--cover-pad:clamp(16px,3vw,32px);width:100%;margin-left:0;margin-right:0}
 html:is(.mono,.dashboard) .pair-skin .cover-copy{width:100%;padding-left:var(--cover-pad);padding-right:var(--cover-pad)}
 html:is(.mono,.dashboard) .pair-skin :is(.cover-day,.cover-word){right:var(--cover-pad)}
+
+/* ── 편집창 공통: 제목·저장 버튼 고정, 가운데만 스크롤 ── */
+.pair-skin dialog.pair-dialog{width:min(780px,calc(100vw - 32px));max-width:none;max-height:min(88vh,900px);max-height:min(88dvh,900px);padding:0;overflow:hidden;background:var(--bg,#0b0f22);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 24px 80px #0006;font-size:14px;--fld:color-mix(in srgb,var(--ink) 4%,transparent);--fld-bd:color-mix(in srgb,var(--ink) 24%,transparent);--sub:color-mix(in srgb,var(--ink) 66%,transparent)}
+.pair-skin dialog.pair-dialog[open]{display:flex}
+.pair-skin .pair-dialog>form{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;max-height:inherit}
+.pair-skin .pair-dialog .pair-dialog-head{display:flex;align-items:flex-start;gap:16px;flex:none;padding:18px 24px 14px;border-bottom:1px solid var(--line)}
+.pair-skin .pair-dialog-head>div{flex:1;min-width:0}
+.pair-skin dialog.pair-dialog .pair-dialog-head h2{margin:0;font-size:18px;font-weight:700;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.pair-skin dialog.pair-dialog .pair-dialog-head p{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--sub)}
+.pair-skin .pair-dialog-x{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-4px -8px 0 0;padding:0;border:0;background:none;font-size:15px;color:var(--sub)}
+.pair-skin .pair-dialog-x:hover{color:var(--ink)}
+.pair-skin .pair-dialog .pair-dialog-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 28px;scrollbar-width:thin;scrollbar-color:var(--fld-bd) transparent}
+.pair-skin .pair-dialog .dialog-actions{flex:none;align-items:center;gap:8px;margin:0;padding:12px 24px;border-top:1px solid var(--line)}
+.pair-skin dialog.pair-dialog .pair-dialog-status{flex:1;min-width:0;order:1;margin:0;font-size:13px;line-height:1.5;color:var(--bad)}
+.pair-skin .pair-dialog .dialog-actions>button{order:2;min-height:40px;padding:8px 18px;font-size:14px;font-weight:600}
+.pair-skin .pair-dialog .dialog-actions>.pair-danger{order:0}
+.pair-skin .pair-dialog .primary:disabled{opacity:.5;cursor:default}
+.pair-skin .pair-dialog{--bad:color-mix(in srgb,#e5344d 78%,var(--ink))}
+.pair-skin .pair-dialog .pair-danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+
+/* 묶음 */
+.pair-skin .pair-sec+.pair-sec{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.pair-skin dialog.pair-dialog h3{margin:0 0 14px;font-size:15px;font-weight:700;line-height:1.4;color:var(--ink)}
+.pair-skin dialog.pair-dialog .field+h3{margin-top:24px}
+.pair-skin dialog.pair-dialog .pair-sec-note{margin:-8px 0 14px;font-size:13px;line-height:1.6;color:var(--sub)}
+.pair-skin .pair-dialog .pair-grid2{gap:16px}
+.pair-skin .pair-dialog .pair-grid2>.pair-image-picker:first-child:not(.pair-wide){grid-column:auto}
+.pair-skin .pair-dialog .pair-dialog-body>:is(.field,.pair-sp-field)+:is(.field,.pair-sp-field){margin-top:16px}
+
+/* 입력칸 */
+.pair-skin .pair-dialog .field{margin:0;font-size:13px;font-weight:600;line-height:1.5;color:var(--sub)}
+.pair-skin dialog.pair-dialog input:not([type=checkbox],[type=range],[type=color],[type=hidden],[type=file]),.pair-skin dialog.pair-dialog .field select,.pair-skin dialog.pair-dialog textarea{display:block;width:100%;min-height:42px;margin:6px 0 0;padding:9px 12px;border:1px solid var(--fld-bd);border-radius:4px;background-color:var(--fld);color:var(--ink);font-size:14px;font-weight:400;line-height:1.5}
+.pair-skin dialog.pair-dialog textarea{min-height:92px;line-height:1.7}
+.pair-skin dialog.pair-dialog :is(input,textarea)::placeholder{color:color-mix(in srgb,var(--ink) 42%,transparent)}
+.pair-skin dialog.pair-dialog :is(input,textarea,select):hover{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.pair-skin dialog.pair-dialog :is(input:not([type=range],[type=checkbox]),textarea,select):focus{outline:2px solid var(--ink);outline-offset:-1px;border-color:var(--ink)}
+.pair-skin .pair-dialog .field small{display:block;margin-top:6px;font-size:12px;font-weight:400;line-height:1.6;color:var(--sub)}
+.pair-skin .pair-dialog .outline{min-height:38px;padding:7px 14px;font-size:13px;border-color:var(--fld-bd);border-radius:4px;background:transparent;color:var(--ink)}
+.pair-skin .pair-dialog .outline:hover{background:var(--fld);border-color:var(--ink)}
+.pair-skin .pair-dialog .pair-danger.outline{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.pair-skin .pair-dialog .outline.pair-clear{padding:0}
+.pair-skin .pair-dialog .outline.pair-add{width:100%;border-style:dashed}
+/* 스포일러 체크는 입력칸 이름 오른쪽에 */
+.pair-skin .pair-dialog .pair-sp-field{position:relative}
+.pair-skin .pair-dialog .pair-sp-field>.pair-check{position:absolute;top:0;right:0;margin:0;font-size:12px;line-height:20px}
+.pair-skin .pair-dialog .pair-sp-field>.field{padding:0;margin:0}
+.pair-skin .pair-dialog .pair-check{color:var(--sub)}
+.pair-skin .pair-dialog .pair-check-box{width:16px;height:16px;border-color:var(--fld-bd);border-radius:3px}
+.pair-skin .pair-dialog .pair-check-box::after{left:4px;top:0}
+.pair-skin .pair-dialog .pair-count-check{align-self:end;min-height:42px;margin:0;font-size:14px;color:var(--ink)}
+.pair-skin .pair-dialog .pair-color-controls{margin-top:6px}
+.pair-skin dialog.pair-dialog .pair-color-controls input[type=text]{flex:1;width:auto;margin:0}
+.pair-skin dialog.pair-dialog input[type=color]{height:42px;border:1px solid var(--fld-bd);border-radius:4px}
+.pair-skin .pair-dialog .pair-opt-color-row input[type=color]{width:64px}
+.pair-skin .pair-dialog .pair-color-sample{border:0;border-radius:3px;background:var(--color);color:#111;font-size:11px;font-weight:700}
+
+/* 슬라이더 */
+.pair-skin .pair-slider{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:4px 12px;align-items:center;font-size:13px;color:var(--sub)}
+.pair-skin .pair-slider>span{min-width:52px}
+.pair-skin .pair-dialog .pair-slider input[type=range]{width:100%;height:28px;margin:0;padding:0;border:0;background:none;accent-color:var(--ink);cursor:pointer}
+.pair-skin .pair-dialog .pair-slider output{min-width:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pair-skin .pair-grid2>.pair-slider{align-self:end;min-height:42px}
+
+/* 이미지 첨부 */
+.pair-skin .pair-dialog .pair-image-picker{container-type:inline-size;min-width:0;padding:14px;border:1px solid var(--fld-bd);border-radius:6px;transition:border-color .15s,background .15s}
+.pair-skin .pair-dialog .pair-image-picker.over{border-color:var(--ink);background:var(--fld)}
+.pair-skin .pair-pick-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.pair-skin .pair-dialog .pair-image-picker h4{margin:0;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.pair-skin .pair-dialog .pair-source-tabs{flex-wrap:nowrap;gap:0;margin:0;border:1px solid var(--fld-bd);border-radius:4px;overflow:hidden}
+.pair-skin .pair-dialog .pair-source-tabs button{padding:6px 11px;border:0;font-size:12px;white-space:nowrap;color:var(--sub)}
+.pair-skin .pair-dialog .pair-source-tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg,#10162e)}
+.pair-skin .pair-pick{display:grid;gap:14px}
+.pair-skin .pair-pick-view,.pair-skin .pair-pick-side{min-width:0}
+.pair-skin .pair-pick-side{display:grid;gap:10px;align-content:start}
+.pair-skin .pair-drop{display:none;width:100%;min-height:132px;padding:16px;border:1px dashed var(--fld-bd);border-radius:4px;background:var(--fld);color:var(--sub);font-size:12px;line-height:1.7;text-align:center;word-break:keep-all}
+.pair-skin .pair-drop strong{display:block;font-size:14px;font-weight:600;color:var(--ink)}.pair-skin .pair-drop span{display:block}
+.pair-skin .pair-drop:hover{border-color:var(--ink)}
+.pair-skin .pair-image-picker.no-image .pair-drop{display:block}
+.pair-skin .pair-image-picker.no-image :is(.pair-image-preview,.pair-crop-controls,.pair-pick-clear,.pair-pick-file){display:none}
+.pair-skin .pair-image-picker.busy .pair-image-preview{opacity:.55}
+.pair-skin .pair-dialog .pair-image-preview{margin:0;border:1px solid var(--fld-bd);border-radius:4px;background-image:repeating-conic-gradient(color-mix(in srgb,var(--ink) 7%,transparent) 0% 25%,transparent 0% 50%)}
+.pair-skin .pair-dialog .pair-image-preview.pair-size-preview{position:relative;display:block;height:220px;overflow:hidden}
+.pair-skin .pair-dialog .pair-image-preview.pair-size-preview>img{position:absolute;left:0;right:0;bottom:6px;width:100%;height:104px;object-fit:contain;object-position:center bottom;transform-origin:50% 100%}
+.pair-skin .pair-size-preview::after{content:"";position:absolute;left:50%;bottom:6px;width:92px;height:104px;translate:-50% 0;border:1px dashed var(--fld-bd);pointer-events:none}
+.pair-skin .pair-image-picker:not(.wide) .pair-crop-preview{width:min(100%,190px)}
+.pair-skin .pair-pick-actions{display:flex;flex-wrap:wrap;gap:8px}.pair-skin .pair-image-picker.no-image .pair-pick-actions:not(:has(>:not([hidden],.pair-pick-file,.pair-pick-clear))){display:none}
+.pair-skin .pair-url-row{display:flex;gap:8px;align-items:stretch}.pair-skin dialog.pair-dialog .pair-url-row input[type=url]{flex:1;min-width:0;width:auto;margin:0;font-size:14px}
+.pair-skin .pair-dialog .pair-url-row button{flex:none}
+.pair-skin .pair-dialog .pair-crop-controls{display:grid;gap:2px;padding:0}
+.pair-skin .pair-crop-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:4px}
+.pair-skin .pair-crop-foot small{flex:1 1 150px}
+.pair-skin .pair-dialog .pair-crop-foot .outline{min-height:32px;padding:4px 10px;font-size:12px}
+.pair-skin .pair-dialog .pair-image-picker small{font-size:12px;line-height:1.6;color:var(--sub)}
+.pair-skin dialog.pair-dialog .pair-pick-status{margin:0;font-size:13px;line-height:1.6}
+.pair-skin dialog.pair-dialog .pair-pick-status:empty{display:none}
+.pair-skin dialog.pair-dialog .pair-pick-status:not(:empty){padding:8px 11px;border:1px solid var(--fld-bd);border-radius:4px;color:var(--ink)}
+.pair-skin dialog.pair-dialog .pair-pick-status[data-state=error]{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 7%,transparent)}
+@container(min-width:460px){.pair-skin .pair-image-picker:not(.wide) .pair-pick{grid-template-columns:190px minmax(0,1fr);gap:18px}.pair-skin .pair-image-picker:not(.wide).no-image .pair-drop{min-height:190px}}
+
+/* 캐릭터·사건·글 카드 */
+.pair-skin .pair-dialog .list-member-fields{gap:16px;margin:0}
+.pair-skin .pair-dialog .list-member{display:grid;gap:14px;align-content:start;min-width:0;padding:16px;border:1px solid var(--line);border-radius:6px}
+.pair-skin .pair-dialog .list-member-no{margin:0;font-size:14px;font-weight:700;color:var(--ink)}
+.pair-skin .pair-dialog .list-member .pair-image-picker{padding:0;border:0}
+.pair-skin .pair-dialog .pair-event-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;margin-bottom:14px;padding:16px;border:1px solid var(--line);border-radius:6px}
+.pair-skin .pair-event-edit>.pair-wide{grid-column:1/-1}
+.pair-skin .pair-event-foot{display:flex;align-items:center;gap:6px}.pair-skin .pair-event-foot .pair-check{flex:1;margin:0}
+.pair-skin .pair-dialog .pair-event-foot .pair-clear{width:38px;height:38px}
+.pair-skin .pair-dialog .pair-entry-row{border-radius:6px}
+.pair-skin dialog.pair-dialog :is(.pair-entry-fields,.pair-field-row)>:is(input,textarea):not([type=hidden]){margin:0}
+.pair-skin .pair-dialog .pair-field-row{grid-template-columns:minmax(0,1fr) repeat(3,42px)}.pair-skin .pair-dialog .pair-field-row .pair-clear{width:42px;height:42px}
+
+/* 휴대폰: 화면을 거의 다 쓰고, 입력칸 글자를 16px로 해서 iOS가 화면을 확대하지 않게 */
+@media(max-width:600px){
+.pair-skin dialog.pair-dialog{width:calc(100vw - 16px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.pair-skin .pair-dialog .pair-dialog-head{padding:14px 16px 12px}.pair-skin .pair-dialog .pair-dialog-body{padding:16px 16px 22px}.pair-skin .pair-dialog .dialog-actions{flex-wrap:wrap;padding:10px 16px}
+.pair-skin dialog.pair-dialog .pair-dialog-status{flex:1 1 100%;order:-1}.pair-skin dialog.pair-dialog .pair-dialog-status:empty{display:none}
+.pair-skin .pair-dialog .dialog-actions>.pair-danger{margin-right:auto}
+.pair-skin dialog.pair-dialog input:not([type=checkbox],[type=range],[type=color],[type=hidden],[type=file]),.pair-skin dialog.pair-dialog .field select,.pair-skin dialog.pair-dialog textarea,.pair-skin dialog.pair-dialog .pair-url-row input[type=url]{font-size:16px}
+.pair-skin .pair-dialog .list-member-fields,.pair-skin .pair-dialog .pair-event-edit{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 확대가 칸 밖으로 새지 않게 */
+.pair-skin .portrait-upload{overflow:hidden}
+/* SD 크기(--sds): 발끝을 고정하고 키워요. 상세에서는 가장 큰 SD(--sdm)만큼 위쪽 자리를 비워 겹치지 않게 해요 */
+.pair-skin :is(.sd-stage .uploaded-sd,.poster-sd>img){scale:var(--sds,1);transform-origin:50% 100%}
+.pair-skin .duo{--sdh:180px}.pair-skin .duo.multi{--sdh:168px}
+.pair-skin .duo .sd-stage>.sd{margin-top:calc(8px + (var(--sdm,1) - 1)*var(--sdh))}
+@media(max-width:640px){.pair-skin .duo:not(.multi){--sdh:150px}}
