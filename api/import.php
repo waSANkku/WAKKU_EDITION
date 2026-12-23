@@ -302,6 +302,9 @@ function route_board_clear(): void
     try {
         $pdo->prepare('DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE board_id = ?)')->execute([$id]);
         $pdo->prepare('DELETE FROM comments WHERE guestbook_id IN (SELECT id FROM guestbook WHERE board_id = ?)')->execute([$id]);
+        $st = $pdo->prepare("SELECT file FROM posts WHERE board_id = ? AND file LIKE 'trpg-%'");
+        $st->execute([$id]);
+        $bodyFiles = $st->fetchAll(PDO::FETCH_COLUMN);
         $posts = $pdo->prepare('DELETE FROM posts WHERE board_id = ?');
         $posts->execute([$id]);
         $guest = $pdo->prepare('DELETE FROM guestbook WHERE board_id = ?');
@@ -311,5 +314,6 @@ function route_board_clear(): void
         $pdo->rollBack();
         throw $e;
     }
+    if (function_exists('trpg_body_drop')) { foreach ($bodyFiles as $f) { trpg_body_drop($f); } }
     ok(['posts' => $posts->rowCount(), 'guestbook' => $guest->rowCount()]);
 }

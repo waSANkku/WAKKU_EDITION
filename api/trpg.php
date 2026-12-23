@@ -72,18 +72,62 @@ function route_trpg_posts(): void
     ok(array_map('trpg_public', $st->fetchAll()));
 }
 
+// ------------------------------------------------------------ 본문 저장 위치
+// 코드로 입력한 본문은 DB(posts.body)에, 파일로 첨부한 본문은 data/trpg-body/에 파일로만 저장해요(posts.file에 파일 이름, body는 빈칸).
+// 닷홈 같은 공용 DB는 몇 MB짜리 본문을 읽을 때 10초 넘게 멈추기도 해서 큰 로그는 파일 첨부가 빨라요.
+// data/는 웹에서 못 열고, 잠금 확인은 항상 PHP가 먼저 해요.
+function trpg_body_dir(): string { return dirname(__DIR__) . '/data/trpg-body'; }
+
+function trpg_body_is_file($name): bool
+{
+    return is_string($name) && preg_match('/^trpg-[a-f0-9]{32}\.(gz|html)$/D', $name) === 1;
+}
+
+// 새 파일을 만들고 이름을 돌려줘요. DB에 사본이 없으니 저장에 실패하면 글도 저장하지 않아요.
+function trpg_body_store(string $body): string
+{
+    $dir = trpg_body_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0755) && !is_dir($dir)) { fail('본문 파일을 둘 폴더를 만들지 못했어요. data 폴더 쓰기 권한을 확인해 주세요.', 500); }
+    $gz = function_exists('gzencode') && function_exists('gzdecode') ? gzencode($body, 6) : false;
+    $bytes = $gz !== false ? $gz : $body;
+    $name = 'trpg-' . bin2hex(random_bytes(16)) . ($gz !== false ? '.gz' : '.html');
+    if (@file_put_contents($dir . '/' . $name, $bytes, LOCK_EX) !== strlen($bytes)) {
+        @unlink($dir . '/' . $name);
+        fail('본문 파일을 저장하지 못했어요. data 폴더 쓰기 권한과 남은 용량을 확인해 주세요.', 500);
+    }
+    return $name;
+}
+
+function trpg_body_load(string $name): ?string
+{
+    $path = trpg_body_dir() . '/' . $name;
+    $raw = trpg_body_is_file($name) && is_file($path) ? @file_get_contents($path) : false;
+    if ($raw !== false && substr($name, -3) === '.gz') { $raw = function_exists('gzdecode') ? @gzdecode($raw) : false; }
+    return $raw === false ? null : $raw;
+}
+
+function trpg_body_drop($name): void
+{
+    if (trpg_body_is_file($name)) { @unlink(trpg_body_dir() . '/' . $name); }
+}
+
+function trpg_body_drop_all(): void
+{
+    foreach (glob(trpg_body_dir() . '/trpg-*') ?: [] as $f) { @unlink($f); }
+}
+
 function route_trpg_post(): void
 {
     $board = instance('board');
     $id = (int) ($_GET['id'] ?? 0);
     $pdo = db();
-    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, body, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, session_url, views, created_at, updated_at, pw_hash, pw_plain
+    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, file, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, session_url, views, created_at, updated_at, pw_hash, pw_plain
         FROM posts WHERE id = ? AND board_id = ?');
     $st->execute([$id, $board['id']]);
     $row = $st->fetch();
     if (!$row) { fail('글을 찾을 수 없어요.', 404); }
     $out = trpg_public($row);
-    if ($out['locked']) { ok($out); }
+    if ($out['locked']) { ok($out); }                   // 잠긴 글은 큰 본문을 아예 읽지 않아요.
     if (!is_admin() && empty($_SESSION['seen'][$id])) {
         $_SESSION['seen'][$id] = true;
         $pdo->prepare('UPDATE posts SET views = views + 1 WHERE id = ?')->execute([$id]);
@@ -91,7 +135,18 @@ function route_trpg_post(): void
     }
     $out['title'] = $row['title'];                      // 열람 가능한 글은 원제를 보내고, 화면이 클릭 전까지 가려요.
     $out['synopsis'] = $row['synopsis'];                // 개요도 같아요(상세에서 제목을 누르면 함께 보여요).
-    $out['body'] = $row['body'];
+    if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }   // 본문을 읽는 동안 같은 사람의 다른 요청이 기다리지 않게 해요.
+    if (trpg_body_is_file($row['file'])) {
+        $body = trpg_body_load($row['file']);
+        $out['body_src'] = 'file';
+        $out['body_missing'] = $body === null;
+        $out['body'] = (string) $body;
+    } else {
+        $st = $pdo->prepare('SELECT body FROM posts WHERE id = ? AND board_id = ?');
+        $st->execute([$id, $board['id']]);
+        $out['body_src'] = 'code';
+        $out['body'] = (string) $st->fetchColumn();
+    }
     $out['session_url'] = $row['session_url'];
     $out['updated_at'] = $row['updated_at'];
     if (is_admin()) { $out['password'] = (string) $row['pw_plain']; }   // 관리자 편집폼에만 현재 비밀번호를 보여요.
@@ -164,7 +219,8 @@ function route_trpg_save(): void
     $spoilerSyn = !empty($in['spoiler_syn']) ? 1 : 0;
     $synopsis = trpg_clean($in, 'synopsis', 1500);
     $epNo = $campaign === '' ? 0 : max(0, min(9999, (int) ($in['ep_no'] ?? 0)));   // 캠페인 글만. 0이면 날짜 순서로 번호를 매겨요.
-    $vals = [$title, $body, $rule, $campaign, trpg_clean($in, 'writer', 80), trpg_clean($in, 'gm', 80), $pcs,
+    $asFile = ($in['body_src'] ?? '') === 'file';               // 파일 첨부 탭으로 저장한 글
+    $vals = [$title, $asFile ? '' : $body, $rule, $campaign, trpg_clean($in, 'writer', 80), trpg_clean($in, 'gm', 80), $pcs,
         $start, $end, trpg_thumb(trpg_clean($in, 'thumb', 2048)), trpg_url(trpg_clean($in, 'session_url', 2048), '세션룸'), $epNo];
 
     $pdo = db();
@@ -173,22 +229,29 @@ function route_trpg_save(): void
     $pw = $in['password'] ?? '';
     if (!is_string($pw) || strlen($pw) > 72 || strpos($pw, "\0") !== false) { fail('비밀번호는 72바이트 이하로 입력해 주세요.'); }
     if ($id > 0) {
-        $st = $pdo->prepare('SELECT pw_hash, pw_plain FROM posts WHERE id = ? AND board_id = ?');
+        $st = $pdo->prepare('SELECT pw_hash, pw_plain, file FROM posts WHERE id = ? AND board_id = ?');
         $st->execute([$id, $board['id']]);
         $old = $st->fetch();
         if (!$old) { fail('글을 찾을 수 없어요.', 404); }
         if ($pw !== '') { $hash = password_hash($pw, PASSWORD_DEFAULT); $plain = $pw; }
         elseif (!empty($in['clear_password'])) { $hash = ''; $plain = ''; }
         else { $hash = (string) $old['pw_hash']; $plain = (string) $old['pw_plain']; }
-        $pdo->prepare("UPDATE posts SET kind='html', file=NULL, title=?, body=?, rule=?, campaign=?, writer=?, gm=?, pcs=?, date_start=?, date_end=?,
+        $file = $asFile ? trpg_body_store($body) : null;
+        try {
+            $pdo->prepare("UPDATE posts SET kind='html', file=?, title=?, body=?, rule=?, campaign=?, writer=?, gm=?, pcs=?, date_start=?, date_end=?,
             thumb=?, session_url=?, ep_no=?, synopsis=?, spoiler=?, spoiler_thumb=?, spoiler_syn=?, pw_hash=?, pw_plain=?, updated_at=? WHERE id=? AND board_id=?")
-            ->execute(array_merge($vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $id, $board['id']]));
+                ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $id, $board['id']]));
+        } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
+        trpg_body_drop($old['file']);                          // 바뀐 뒤에 옛 본문 파일을 지워요.
     } else {
         $hash = $pw !== '' ? password_hash($pw, PASSWORD_DEFAULT) : '';
         $plain = $pw;
-        $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, session_url, ep_no, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
-            VALUES ('html', NULL, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-            ->execute(array_merge($vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $now, $board['id']]));
+        $file = $asFile ? trpg_body_store($body) : null;
+        try {
+            $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, session_url, ep_no, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
+            VALUES ('html', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $now, $board['id']]));
+        } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
         $id = (int) $pdo->lastInsertId();
     }
     ok(['id' => $id]);

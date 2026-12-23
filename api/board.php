@@ -56,6 +56,10 @@ function route_post(): void
         $row['author_ip'] = $rawIp;
         $row['can_ban_ip'] = true;
     }
+    if (function_exists('trpg_body_is_file') && trpg_body_is_file($row['file'])) {      // TRPG 스킨에서 파일로 첨부한 글(스킨을 바꾼 경우)
+        $row['body'] = (string) trpg_body_load($row['file']);
+        $row['file'] = null;
+    }
     $row['file_url'] = $row['file'] ? '../uploads/' . $row['file'] : null;
     ok($row);
 }
@@ -125,11 +129,15 @@ function route_save(): void
             $pdo->prepare('UPDATE posts SET kind = ?, title = ?, body = ?, file = ?, author_nick = ?, updated_at = ? WHERE id = ? AND board_id = ?')
                 ->execute([$kind, $title, $body, $file, $member['nick'], $now, $id, $board['id']]);
         } else {
+            $prev = $pdo->prepare('SELECT file FROM posts WHERE id = ? AND board_id = ?');
+            $prev->execute([$id, $board['id']]);
+            $prevFile = $prev->fetchColumn();
             $st = $pdo->prepare('UPDATE posts SET kind = ?, title = ?, body = ?, file = ?, updated_at = ? WHERE id = ? AND board_id = ?');
             $st->execute([$kind, $title, $body, $file, $now, $id, $board['id']]);
             if ($st->rowCount() === 0 && !post_exists($pdo, $id, (int) $board['id'])) {
                 fail('글을 찾을 수 없어요.', 404);
             }
+            if (function_exists('trpg_body_drop')) { trpg_body_drop($prevFile); }
         }
     } else {
         if ($member !== null && function_exists('member_rate_limit')) { member_rate_limit(5); }
@@ -188,6 +196,7 @@ function route_delete(): void
     if ($row['file'] && preg_match('/^[a-f0-9]{32}\.pdf$/', $row['file'])) {
         @unlink(upload_dir() . '/' . $row['file']);
     }
+    if (function_exists('trpg_body_drop')) { trpg_body_drop($row['file']); }
     ok(['id' => $id]);
 }
 
@@ -268,6 +277,7 @@ function route_content_delete(): void
         throw $e;
     }
     foreach ($files as $file) {
+        if (function_exists('trpg_body_drop')) { trpg_body_drop($file); }
         if ($file && preg_match('/^[a-f0-9]{32}\.pdf$/', $file)) { @unlink(upload_dir() . '/' . $file); }
     }
     ok(['deleted' => $deleted]);

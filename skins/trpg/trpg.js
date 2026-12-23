@@ -252,7 +252,7 @@
       if (p.synopsis && hidS(p)) { synEl.textContent = shown ? p.synopsis : mask(p.synopsis); synEl.classList.toggle('sp-text', !shown); }
     });
     const frameBody = p.body && window.NHActivity ? await NHActivity.emoticonHtml(p.body) : p.body;
-    const frame = frameBody ? htmlFrame(frameBody, p.title || '세션 로그', { fullHeight: true }) : h('p', { class: 'dim' }, '본문이 비어 있어요.');
+    const frame = frameBody ? htmlFrame(frameBody, p.title || '세션 로그', { fullHeight: true }) : h('p', { class: 'dim' }, p.body_missing ? '본문 파일을 찾을 수 없어요. 관리자가 파일을 다시 첨부해야 해요.' : '본문이 비어 있어요.');
     const paper = h('div', { class: 'paper tp-paper' }, h('article', { class: 'post' }, frame));
     const comments = document.createElement('section');
     comments.setAttribute('aria-label', '게시글 댓글');
@@ -441,12 +441,12 @@
     if (a === 'campaign') return campaign(decodeURIComponent(b || ''));
     if (a === 'campedit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.4');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.5');
       return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load });
     }
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.4');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.5');
       return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load });
     }
     if (a === 'login') { location.assign('../admin/'); return; }

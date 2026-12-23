@@ -333,5 +333,6 @@ function route_reset_all(): void
     migrate($pdo, $sqlite);   // schema_version이 비었으니 신규 설치와 같은 기본 게시판·메뉴·설정을 다시 채워요
     $pdo->prepare("UPDATE settings SET value=? WHERE name='site'")->execute([json_encode(['title'=>$title,'home'=>'m'], JSON_UNESCAPED_UNICODE)]);
     foreach (glob(upload_dir() . '/*') ?: [] as $f) { if (is_file($f)) { @unlink($f); } }   // .htaccess 같은 점 파일은 glob에 안 잡혀 남아요
+    if (function_exists('trpg_body_drop_all')) { trpg_body_drop_all(); }
     ok();
 }

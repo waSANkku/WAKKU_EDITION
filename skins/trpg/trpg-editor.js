@@ -179,7 +179,7 @@
 
     // --- 본문: HTML 코드 입력 / TXT 첨부 (내용은 둘 다 HTML)
     // 큰 로그(가져온 글은 수 MB)는 코드 에디터·미리보기를 열 때 브라우저가 한참 멈춰요. 클 때는 누를 때까지 열지 않고, 본문은 그대로 저장돼요.
-    const BIG = 300000;
+    const BIG = 300000, wasFile = post.body_src === 'file';
     let htmlSrc = post.body, code = null, timer = 0, opened = htmlSrc.length <= BIG;
     let rich = null, richSource = null, richDirty = false, bodyKind = 'code', switching = false;
     const richHost = h('div', { class: 'ed-rich' });
@@ -191,6 +191,10 @@
       h('p', null, `본문이 커서(${mb(htmlSrc.length)}) 편집기와 미리보기를 자동으로 열지 않았어요. 건드리지 않으면 본문은 그대로 저장돼요.`),
       h('button', { type: 'button', class: 'btn', onclick: () => { opened = true; showBody('code'); } }, '코드 편집기·미리보기 열기 (느릴 수 있어요)'));
     const txtPrev = h('div', { class: 'tp-txtprev' }, txtLive.el);
+    // 저장 위치: '파일 첨부' 탭에서 저장하면 서버 파일로, RICH·코드 탭에서 저장하면 DB로 들어가요.
+    const txtNote = h('small', null, !post.body ? '첨부한 내용은 DB가 아니라 서버의 비공개 파일로 저장돼요. 용량이 큰 로그에 좋아요.'
+      : wasFile ? `지금 본문(${mb(post.body.length)})은 파일로 저장돼 있어요. 새 파일을 고르면 교체되고, 그대로 저장하면 유지돼요.`
+        : `지금 본문(${mb(post.body.length)})은 DB에 저장돼 있어요. 이 탭에서 저장하면 파일로 옮겨져요(다시 첨부하지 않아도 돼요).`);
     const txtPicker = NHFilePicker.create({
       accept: '.txt,text/plain', hint: 'TXT · 내용은 HTML · 최대 12MB', maxSize: 12 * 1024 * 1024, upload: readTxt,
       onDone: d => { htmlSrc = d.text; if (htmlSrc.length <= BIG) { txtLive.set(htmlSrc); txtPrev.hidden = false; } if (code) code.setValue(htmlSrc); },
@@ -200,7 +204,7 @@
     const bodyPanels = {
       rich: h('div', { class: 'tp-src' }, h('small', null, '복잡한 HTML 서식은 리치 편집 시 단순해질 수 있어요.'), richHost),
       code: h('div', { class: 'tp-src' }, bigNote, split, NHResize.attach(split, { min: 280, key: 'nhEdHtml', onResize: () => { if (code) code.refresh(); } })),
-      txt: h('div', { class: 'tp-src' }, txtPicker.el, txtPrev)
+      txt: h('div', { class: 'tp-src' }, txtNote, txtPicker.el, txtPrev)
     };
     async function showBody(k) {
       if (switching) return;
@@ -233,7 +237,7 @@
       } catch (e) { toast('편집기를 불러오지 못했어요. 다른 입력 탭을 사용해 주세요.', true); }
       finally { switching = false; }
     }
-    const bodySeg = seg([['rich', 'RICH'], ['code', 'HTML 코드 입력'], ['txt', 'TXT 파일 첨부']], 'code', showBody);
+    const bodySeg = seg([['rich', 'RICH'], ['code', 'HTML 코드 입력'], ['txt', 'TXT 파일 첨부']], wasFile ? 'txt' : 'code', showBody);
 
     // --- 세션룸 / 비밀번호
     const session = input({ type: 'url', maxlength: 2048, placeholder: 'https://… (선택)', value: post.session_url });
@@ -251,7 +255,7 @@
       if (!t) { toast(isCamp.checked ? '연작 이름(이 부의 시나리오 명)을 입력해 주세요.' : '시나리오 명을 입력해 주세요.', true); (isCamp.checked ? part : title).focus(); return; }
       if (!htmlSrc.trim()) { toast('본문(HTML 코드 또는 TXT 파일)이 비어 있어요.', true); return; }
       const json = { id: id || 0, title: t, spoiler: spoiler.checked, spoiler_thumb: spoilerThumb.checked, spoiler_syn: spoilerSyn.checked, synopsis: synopsis.value.trim(), rule: r, is_campaign: isCamp.checked, campaign: camp.value.trim(), ep_no: isCamp.checked ? parseInt(epNo.value, 10) || 0 : 0, writer: writer.value.trim(), gm: gm.value.trim(),
-        pcs: pcs.value, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, session_url: session.value.trim(), body: htmlSrc,
+        pcs: pcs.value, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, session_url: session.value.trim(), body: htmlSrc, body_src: bodyKind === 'txt' ? 'file' : 'code',
         password: pw.value, clear_password: clearPw.checked || (!!post.password && pw.value === '') };
       try {
         const { data } = await api('trpg_save', { method: 'POST', json });
@@ -272,7 +276,7 @@
       section('06', '세션룸 · 공개 설정', field('세션룸 URL', session), field('비밀번호', pw, '설정하면 관리자 외에는 비밀번호를 입력해야 글을 볼 수 있어요. 지우면 공개로 바뀌어요.'), pwExtra),
       h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'),
         h('button', { class: 'btn solid', type: 'submit' }, 'SAVE')))));
-    showBody('code');
+    showBody(wasFile || post.body_missing ? 'txt' : 'code');
   }
 
   window.NHTrpgEditor = { show, campaign };
