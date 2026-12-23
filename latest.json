@@ -1,9 +1,8 @@
 {
-  "version": "1.2.4",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.2.4",
+  "version": "1.2.5",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.2.5",
   "notes": [
-    "TRPG 본문 저장 위치 분리: 코드 입력은 DB, TXT 파일 첨부는 서버의 비공개 파일(data/trpg-body)로 저장",
-    "비밀번호로 잠긴 TRPG 글은 본문을 읽지 않고 잠금 화면을 바로 표시",
-    "첨부한 본문은 DB에 사본이 없으니 백업할 때 data/trpg-body 폴더도 함께 보관해 주세요"
+    "TRPG 썸네일과 캠페인 대표 썸네일에서 보일 위치와 확대를 직접 지정",
+    "세로로 긴 이미지의 편집기 미리보기가 실제 카드와 다르게 보이던 문제 수정"
   ]
 }
