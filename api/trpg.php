@@ -43,6 +43,27 @@ function trpg_thumb(string $v): string
     return trpg_url($v, '썸네일');
 }
 
+// 썸네일에서 보일 위치 "가로%,세로%,확대%". 빈 값이면 가운데·100%예요.
+function trpg_thumb_pos($v, string $thumb): string
+{
+    if ($thumb === '' || $v === null || $v === '') { return ''; }
+    if (!is_string($v) || !preg_match('/^(\d{1,3}),(\d{1,3}),(\d{3})$/D', $v, $m) || (int) $m[1] > 100 || (int) $m[2] > 100 || (int) $m[3] < 100 || (int) $m[3] > 300) {
+        fail('썸네일 위치 값이 올바르지 않아요.');
+    }
+    $pos = (int) $m[1] . ',' . (int) $m[2] . ',' . (int) $m[3];
+    return $pos === '50,50,100' ? '' : $pos;
+}
+
+// 썸네일 위치 칸(thumb_pos)이 없던 DB면 한 번만 추가해요.
+function trpg_pos_ensure(PDO $pdo): void
+{
+    foreach (['posts', 'trpg_campaigns'] as $table) {
+        try { $pdo->query("SELECT thumb_pos FROM $table LIMIT 1")->fetchAll(); continue; } catch (PDOException $e) { /* 아래에서 추가 */ }
+        try { $pdo->exec("ALTER TABLE $table ADD COLUMN thumb_pos VARCHAR(16) NOT NULL DEFAULT ''"); }
+        catch (PDOException $e) { $pdo->query("SELECT thumb_pos FROM $table LIMIT 1")->fetchAll(); }   // 동시에 들어온 다른 요청이 먼저 추가했으면 괜찮아요
+    }
+}
+
 // 스포일러 제목은 관리자 외에 글자(공백 제외)를 ■로 바꿔서 내보내요.
 function spoiler_title(string $title, $flag): string
 {
@@ -56,7 +77,7 @@ function trpg_public(array $r): array
     $out = ['id' => (int) $r['id'], 'title' => spoiler_title((string) $r['title'], $r['spoiler']), 'spoiler' => !empty($r['spoiler']), 'spoiler_thumb' => !empty($r['spoiler_thumb']), 'spoiler_syn' => !empty($r['spoiler_syn']), 'rule' => $r['rule'], 'campaign' => $r['campaign'], 'ep_no' => (int) $r['ep_no'],
         'date_start' => $r['date_start'], 'date_end' => $r['date_end'], 'views' => (int) $r['views'],
         'created_at' => $r['created_at'], 'locked' => $locked, 'has_password' => (string) $r['pw_hash'] !== ''];
-    foreach (['writer', 'gm', 'pcs', 'thumb', 'synopsis'] as $k) { $out[$k] = $r[$k]; }
+    foreach (['writer', 'gm', 'pcs', 'thumb', 'thumb_pos', 'synopsis'] as $k) { $out[$k] = $r[$k]; }
     // 개요 스포일러면 글자만 ■로 바꿔서 보내요(줄바꿈 유지 → 화면에서 블러). 썸네일은 그대로 보내고 화면에서 블러해요.
     if (!empty($r['spoiler_syn']) && !is_admin()) { $out['synopsis'] = (string) preg_replace('/\S/u', '■', (string) $out['synopsis']); }
     $out['pcs'] = $out['pcs'] === '' ? [] : array_values(array_filter(explode("\n", $out['pcs']), 'strlen'));
@@ -66,7 +87,8 @@ function trpg_public(array $r): array
 function route_trpg_posts(): void
 {
     $board = instance('board');
-    $st = db()->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, views, created_at, pw_hash
+    trpg_pos_ensure(db());
+    $st = db()->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, views, created_at, pw_hash
         FROM posts WHERE board_id = ? ORDER BY id DESC LIMIT ' . TRPG_LIST_LIMIT);
     $st->execute([$board['id']]);
     ok(array_map('trpg_public', $st->fetchAll()));
@@ -121,7 +143,8 @@ function route_trpg_post(): void
     $board = instance('board');
     $id = (int) ($_GET['id'] ?? 0);
     $pdo = db();
-    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, file, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, session_url, views, created_at, updated_at, pw_hash, pw_plain
+    trpg_pos_ensure($pdo);
+    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, file, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, session_url, views, created_at, updated_at, pw_hash, pw_plain
         FROM posts WHERE id = ? AND board_id = ?');
     $st->execute([$id, $board['id']]);
     $row = $st->fetch();
@@ -220,10 +243,13 @@ function route_trpg_save(): void
     $synopsis = trpg_clean($in, 'synopsis', 1500);
     $epNo = $campaign === '' ? 0 : max(0, min(9999, (int) ($in['ep_no'] ?? 0)));   // 캠페인 글만. 0이면 날짜 순서로 번호를 매겨요.
     $asFile = ($in['body_src'] ?? '') === 'file';               // 파일 첨부 탭으로 저장한 글
+    $thumb = trpg_thumb(trpg_clean($in, 'thumb', 2048));
+    $thumbPos = trpg_thumb_pos($in['thumb_pos'] ?? '', $thumb);
     $vals = [$title, $asFile ? '' : $body, $rule, $campaign, trpg_clean($in, 'writer', 80), trpg_clean($in, 'gm', 80), $pcs,
-        $start, $end, trpg_thumb(trpg_clean($in, 'thumb', 2048)), trpg_url(trpg_clean($in, 'session_url', 2048), '세션룸'), $epNo];
+        $start, $end, $thumb, $thumbPos, trpg_url(trpg_clean($in, 'session_url', 2048), '세션룸'), $epNo];
 
     $pdo = db();
+    trpg_pos_ensure($pdo);
     trpg_rule_ensure($pdo, (int) $board['id'], $rule);
     $now = date('Y-m-d H:i:s');
     $pw = $in['password'] ?? '';
@@ -239,7 +265,7 @@ function route_trpg_save(): void
         $file = $asFile ? trpg_body_store($body) : null;
         try {
             $pdo->prepare("UPDATE posts SET kind='html', file=?, title=?, body=?, rule=?, campaign=?, writer=?, gm=?, pcs=?, date_start=?, date_end=?,
-            thumb=?, session_url=?, ep_no=?, synopsis=?, spoiler=?, spoiler_thumb=?, spoiler_syn=?, pw_hash=?, pw_plain=?, updated_at=? WHERE id=? AND board_id=?")
+            thumb=?, thumb_pos=?, session_url=?, ep_no=?, synopsis=?, spoiler=?, spoiler_thumb=?, spoiler_syn=?, pw_hash=?, pw_plain=?, updated_at=? WHERE id=? AND board_id=?")
                 ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $id, $board['id']]));
         } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
         trpg_body_drop($old['file']);                          // 바뀐 뒤에 옛 본문 파일을 지워요.
@@ -248,8 +274,8 @@ function route_trpg_save(): void
         $plain = $pw;
         $file = $asFile ? trpg_body_store($body) : null;
         try {
-            $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, session_url, ep_no, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
-            VALUES ('html', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, session_url, ep_no, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
+            VALUES ('html', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $now, $board['id']]));
         } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
         $id = (int) $pdo->lastInsertId();
@@ -261,7 +287,8 @@ function route_trpg_save(): void
 function route_trpg_campaigns(): void
 {
     $board = instance('board');
-    $st = db()->prepare('SELECT name, thumb, synopsis FROM trpg_campaigns WHERE board_id = ?');
+    trpg_pos_ensure(db());
+    $st = db()->prepare('SELECT name, thumb, thumb_pos, synopsis FROM trpg_campaigns WHERE board_id = ?');
     $st->execute([$board['id']]);
     ok($st->fetchAll());
 }
@@ -274,11 +301,13 @@ function route_trpg_campaign_save(): void
     $name = trpg_clean($in, 'name', 80);
     if ($name === '') { fail('캠페인 이름이 없어요.'); }
     $thumb = trpg_thumb(trpg_clean($in, 'thumb', 2048));
+    $thumbPos = trpg_thumb_pos($in['thumb_pos'] ?? '', $thumb);
     $synopsis = trpg_clean($in, 'synopsis', 1500);
     $pdo = db();
+    trpg_pos_ensure($pdo);
     $pdo->prepare('DELETE FROM trpg_campaigns WHERE board_id = ? AND name = ?')->execute([$board['id'], $name]);
     if ($thumb !== '' || $synopsis !== '') {      // 둘 다 비면 설정을 지우고 글에서 자동으로 고르는 예전 방식으로 돌아가요.
-        $pdo->prepare('INSERT INTO trpg_campaigns (board_id, name, thumb, synopsis) VALUES (?, ?, ?, ?)')->execute([$board['id'], $name, $thumb, $synopsis]);
+        $pdo->prepare('INSERT INTO trpg_campaigns (board_id, name, thumb, thumb_pos, synopsis) VALUES (?, ?, ?, ?, ?)')->execute([$board['id'], $name, $thumb, $thumbPos, $synopsis]);
     }
     ok(['name' => $name]);
 }

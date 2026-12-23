@@ -48,7 +48,7 @@
       g.head = g.items[g.items.length - 1];
       const rev = [...g.items].reverse();      // 표지는 스포일러가 아닌 회차 그림을 먼저, 없으면 블러된 스포일러 그림
       const set = g.campaign && campMap[g.campaign];
-      g.cover = set && set.thumb ? { thumb: set.thumb, rule: g.head.rule }      // 캠페인 설정의 대표 썸네일이 먼저
+      g.cover = set && set.thumb ? { thumb: set.thumb, thumb_pos: set.thumb_pos, rule: g.head.rule }      // 캠페인 설정의 대표 썸네일이 먼저
         : rev.find(x => x.thumb && !hidI(x)) || rev.find(x => x.thumb) || g.head;
     }
     return out.sort((a, b) => (key(b.head) < key(a.head) ? -1 : key(b.head) > key(a.head) ? 1 : b.head.id - a.head.id));
@@ -61,11 +61,19 @@
   const mask = s => String(s || '').replace(/\S/gu, '■');
   const txtT = (p, s) => (hidT(p) ? mask(s) : s), txtS = (p, s) => (hidS(p) ? mask(s) : s);
 
+  // 썸네일에서 보일 위치 "가로%,세로%,확대%". 확대는 scale 속성이라 마우스 올림 효과(transform)와 겹쳐도 괜찮아요.
+  function placeThumb(img, pos) {
+    const m = /^(\d+),(\d+),(\d+)$/.exec(pos || '');
+    const at = m ? `${m[1]}% ${m[2]}%` : '';
+    img.style.objectPosition = at; img.style.transformOrigin = at; img.style.scale = m && +m[3] > 100 ? String(m[3] / 100) : '';
+  }
+
   function thumb(p, cls, showLock = true) {
     const box = h('div', { class: 'tp-thumb ' + (hidI(p) ? 'sp-blur ' : '') + (cls || '') });
     const ph = () => { box.replaceChildren(h('div', { class: 'tp-ph' }, showLock && p.locked ? icon(LOCK, 'tp-ic big') : null, h('span', null, p.rule || 'TRPG'))); };
     if (p.thumb) {
       const img = h('img', { src: p.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', decoding: 'async' });
+      placeThumb(img, p.thumb_pos);
       img.addEventListener('error', ph);
       box.append(img);
     } else ph();
@@ -416,7 +424,7 @@
     if (!eps.length) { view.replaceChildren(h('p', { class: 'dim empty' }, '캠페인을 찾을 수 없어요.'), h('a', { class: 'tp-btn', href: '#/' }, '← 목록')); return; }
     const set = (await loadCamps())[name] || { thumb: '', synopsis: '' };       // 캠페인 설정이 있으면 그걸 먼저 써요
     const rev = [...eps].reverse();      // 없으면 스포일러가 아닌 회차의 그림·개요를 먼저 (스포일러뿐이면 블러로)
-    const cover = set.thumb ? { thumb: set.thumb, rule: eps[0].rule } : rev.find(x => x.thumb && !hidI(x)) || rev.find(x => x.thumb) || eps[0];
+    const cover = set.thumb ? { thumb: set.thumb, thumb_pos: set.thumb_pos, rule: eps[0].rule } : rev.find(x => x.thumb && !hidI(x)) || rev.find(x => x.thumb) || eps[0];
     const uniq = f => [...new Set(eps.flatMap(f).filter(Boolean))];
     const first = eps.find(x => x.date_start), last = [...eps].reverse().find(x => x.date_end || x.date_start);
     const span = first ? `${dot(first.date_start)} – ${dot(last.date_end || last.date_start)}` : '';
@@ -441,13 +449,13 @@
     if (a === 'campaign') return campaign(decodeURIComponent(b || ''));
     if (a === 'campedit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.5');
-      return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load });
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.6');
+      return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load, placeThumb });
     }
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.5');
-      return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load });
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.6');
+      return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load, placeThumb });
     }
     if (a === 'login') { location.assign('../admin/'); return; }
     return list();

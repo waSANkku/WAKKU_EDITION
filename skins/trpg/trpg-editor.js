@@ -58,22 +58,61 @@
   }
 
   // 썸네일 입력(외부 링크 / 업로드 / IMGUR / IMGBB + 미리보기). 글 입력폼과 캠페인 설정이 같이 써요.
-  function thumbPicker(initial) {
+  // initialPos = 보일 위치 "가로%,세로%,확대%". 미리보기를 끌거나 슬라이더로 바꿔요. 새 이미지를 고르면 가운데로 돌아가요.
+  function thumbPicker(initial, initialPos, place) {
     initial = initial || '';
     let thumbUrl = initial;
-    const prev = h('div', { class: 'tp-tprev' });
-    const drawThumb = () => {
-      prev.replaceChildren();
-      if (!thumbUrl) { prev.append(h('span', null, '썸네일 미리보기 (16:9)')); return; }
-      const img = h('img', { src: thumbUrl, alt: '', referrerpolicy: 'no-referrer' });
-      img.addEventListener('error', () => prev.replaceChildren(h('span', { class: 'bad' }, '이미지를 불러올 수 없어요. 주소를 확인해 주세요.')));
-      prev.append(img, h('button', { type: 'button', class: 'tp-x', onclick: () => { thumbUrl = ''; link.value = ''; drawThumb(); } }, '제거'));
+    const start = /^(\d+),(\d+),(\d+)$/.exec(initialPos || '');
+    const pos = start ? { x: +start[1], y: +start[2], z: +start[3] } : { x: 50, y: 50, z: 100 };
+    const posText = () => `${pos.x},${pos.y},${pos.z}`;
+    const prev = h('div', { class: 'tp-tprev' }), wide = h('div', { class: 'tp-tprev wide' });
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v)));
+    const slider = (key, label, min, max) => {
+      const out = h('output', null), el = h('input', { type: 'range', min, max, step: 1, 'aria-label': `썸네일 ${label}`, oninput: () => { pos[key] = +el.value; paint(); } });
+      return { key, el, out, row: h('label', null, h('span', null, label), el, out) };
     };
+    const sliders = [slider('x', '가로 위치', 0, 100), slider('y', '세로 위치', 0, 100), slider('z', '확대', 100, 300)];
+    const paint = () => {
+      for (const box of [prev, wide]) { const img = box.querySelector('img'); if (img) place(img, posText()); }
+      for (const s of sliders) { s.el.value = pos[s.key]; s.out.textContent = pos[s.key] + '%'; }
+    };
+    const center = () => { pos.x = pos.y = 50; pos.z = 100; paint(); };
+    const posBox = h('div', { class: 'tp-tpos' }, h('div', { class: 'tp-tprevs' }, h('figure', null, prev, h('figcaption', null, '기본 (16:9)')), h('figure', null, wide, h('figcaption', null, '와이드 보기 (21:9)'))),
+      h('div', { class: 'tp-tctl' }, sliders.map(s => s.row), h('button', { type: 'button', class: 'btn sm', onclick: center }, '가운데로'), h('small', null, '미리보기를 끌어서 보일 위치를 맞추세요. 원본 이미지는 잘리지 않아요.')));
+    // 끌기: 이미지가 칸 밖으로 넘치는 길이만큼만 움직여요. 넘치지 않는 방향은 확대해야 움직여요.
+    for (const box of [prev, wide]) {
+      let drag = null;
+      box.addEventListener('pointerdown', e => {
+        const img = box.querySelector('img');
+        if (!img || !img.naturalWidth || e.button || e.target.closest('button')) return;
+        const w = box.clientWidth, hh = box.clientHeight, k = Math.max(w / img.naturalWidth, hh / img.naturalHeight) * pos.z / 100;
+        drag = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, ox: img.naturalWidth * k - w, oy: img.naturalHeight * k - hh };
+        box.setPointerCapture(e.pointerId); box.classList.add('drag'); e.preventDefault();
+      });
+      box.addEventListener('pointermove', e => {
+        if (!drag) return;
+        if (drag.ox > 1) pos.x = clamp(drag.x - (e.clientX - drag.px) / drag.ox * 100, 0, 100);
+        if (drag.oy > 1) pos.y = clamp(drag.y - (e.clientY - drag.py) / drag.oy * 100, 0, 100);
+        paint();
+      });
+      for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, () => { drag = null; box.classList.remove('drag'); });
+    }
+    const drawThumb = () => {
+      prev.replaceChildren(); wide.replaceChildren();
+      posBox.classList.toggle('empty', !thumbUrl);
+      if (!thumbUrl) { prev.append(h('span', null, '썸네일 미리보기 (16:9)')); return; }
+      const mkImg = () => h('img', { src: thumbUrl, alt: '', referrerpolicy: 'no-referrer', draggable: 'false' });
+      const img = mkImg(); wide.append(mkImg());
+      img.addEventListener('error', () => { posBox.classList.add('empty'); prev.replaceChildren(h('span', { class: 'bad' }, '이미지를 불러올 수 없어요. 주소를 확인해 주세요.')); });
+      prev.append(img, h('button', { type: 'button', class: 'tp-x', onclick: () => { thumbUrl = ''; link.value = ''; drawThumb(); } }, '제거'));
+      paint();
+    };
+    const setThumb = url => { if (url !== thumbUrl) { thumbUrl = url; pos.x = pos.y = 50; pos.z = 100; } drawThumb(); };
     const link = input({ type: 'url', placeholder: 'https://… 이미지 주소', value: /^https?:/.test(initial) ? initial : '' });
     let lt = 0;
-    link.addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(() => { thumbUrl = link.value.trim(); drawThumb(); }, 300); });
+    link.addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(() => setThumb(link.value.trim()), 300); });
     const mk = (up, existing) => NHFilePicker.create({ accept: 'image/*', hint: 'JPG · PNG · GIF · WEBP · 최대 5MB', maxSize: 5 * 1024 * 1024, upload: up,
-      existing, onDone: d => { thumbUrl = d.url; drawThumb(); }, onClear: () => { thumbUrl = ''; drawThumb(); } });
+      existing, onDone: d => setThumb(d.url), onClear: () => setThumb('') });
     const local = initial.startsWith('../uploads/');
     const srcPanels = {
       link: h('div', { class: 'tp-src' }, link),
@@ -84,19 +123,19 @@
     const showSrc = k => { for (const x in srcPanels) srcPanels[x].hidden = x !== k; };
     const srcSeg = seg([['link', '외부 링크'], ['upload', '업로드'], ['imgur', 'IMGUR'], ['imgbb', 'IMGBB']], local ? 'upload' : 'link', showSrc);
     showSrc(local ? 'upload' : 'link'); drawThumb();
-    return { els: [srcSeg.el, srcPanels.link, srcPanels.upload, srcPanels.imgur, srcPanels.imgbb, prev], get value() { return thumbUrl; } };
+    return { els: [srcSeg.el, srcPanels.link, srcPanels.upload, srcPanels.imgur, srcPanels.imgbb, posBox], get value() { return thumbUrl; }, get pos() { return thumbUrl ? posText() : ''; } };
   }
 
   // 캠페인 설정: 대표 썸네일과 소개. 둘 다 비우면 예전처럼 회차 글에서 자동으로 골라요.
   async function campaign(name, ctx) {
     const { data: all } = await api('trpg_campaigns');
     const cur = all.find(c => c.name === name) || { thumb: '', synopsis: '' };
-    const thumbPick = thumbPicker(cur.thumb);
+    const thumbPick = thumbPicker(cur.thumb, cur.thumb_pos, ctx.placeThumb);
     const synopsis = h('textarea', { class: 'tp-in', maxlength: 1500, rows: 6, placeholder: '캠페인 소개 (선택) — 비워두면 회차 글의 개요를 보여줘요.' });
     synopsis.value = cur.synopsis || '';
     const save = async () => {
       try {
-        await api('trpg_campaign_save', { method: 'POST', json: { name, thumb: thumbPick.value, synopsis: synopsis.value.trim() } });
+        await api('trpg_campaign_save', { method: 'POST', json: { name, thumb: thumbPick.value, thumb_pos: thumbPick.pos, synopsis: synopsis.value.trim() } });
         toast('캠페인 설정을 저장했어요.'); location.replace(`#/campaign/${encodeURIComponent(name)}`);
       } catch (e) { toast(e.message, true); }
     };
@@ -175,7 +214,7 @@
     d1.addEventListener('change', () => { d2.min = d1.value; if (d2.value && d2.value < d1.value) d2.value = d1.value; });
 
     // --- 썸네일
-    const thumbPick = thumbPicker(post.thumb);
+    const thumbPick = thumbPicker(post.thumb, post.thumb_pos, ctx.placeThumb);
 
     // --- 본문: HTML 코드 입력 / TXT 첨부 (내용은 둘 다 HTML)
     // 큰 로그(가져온 글은 수 MB)는 코드 에디터·미리보기를 열 때 브라우저가 한참 멈춰요. 클 때는 누를 때까지 열지 않고, 본문은 그대로 저장돼요.
@@ -255,7 +294,7 @@
       if (!t) { toast(isCamp.checked ? '연작 이름(이 부의 시나리오 명)을 입력해 주세요.' : '시나리오 명을 입력해 주세요.', true); (isCamp.checked ? part : title).focus(); return; }
       if (!htmlSrc.trim()) { toast('본문(HTML 코드 또는 TXT 파일)이 비어 있어요.', true); return; }
       const json = { id: id || 0, title: t, spoiler: spoiler.checked, spoiler_thumb: spoilerThumb.checked, spoiler_syn: spoilerSyn.checked, synopsis: synopsis.value.trim(), rule: r, is_campaign: isCamp.checked, campaign: camp.value.trim(), ep_no: isCamp.checked ? parseInt(epNo.value, 10) || 0 : 0, writer: writer.value.trim(), gm: gm.value.trim(),
-        pcs: pcs.value, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, session_url: session.value.trim(), body: htmlSrc, body_src: bodyKind === 'txt' ? 'file' : 'code',
+        pcs: pcs.value, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, thumb_pos: thumbPick.pos, session_url: session.value.trim(), body: htmlSrc, body_src: bodyKind === 'txt' ? 'file' : 'code',
         password: pw.value, clear_password: clearPw.checked || (!!post.password && pw.value === '') };
       try {
         const { data } = await api('trpg_save', { method: 'POST', json });
