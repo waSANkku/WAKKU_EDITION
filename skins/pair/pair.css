@@ -829,3 +829,8 @@ html:has(.pair-skin>.hero-cover){overflow-x:hidden}   /* 100vw가 스크롤바 �
 
 /* 목록 포스터 옆 영문명 라벨: 글자별로 폰트를 맞춰요 — 로마자는 Notable, 일본어(가나·한자)는 Dela Gothic One, 한글은 Pretendard로 자동 대체돼요. */
 .pair-skin .poster-side-label{font-family:'Notable','Dela Gothic One','Pretendard Variable','Pretendard JP Variable','Yu Gothic','Hiragino Sans','Malgun Gothic',sans-serif;font-style:normal;font-weight:400;letter-spacing:.08em;text-transform:uppercase;font-synthesis:none;line-height:1.05;display:inline;padding:4px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}   /* 인라인 + clone: 두 줄이 되어도 줄마다 글자 폭만큼만 배경이 깔려요 */
+
+/* 본문이 카드(창) 안에 있는 테마(MONO·틀 테마·DASHBOARD): 상단 이미지를 화면 전체로 펼치지 않고 본문 폭 안에 둬요 */
+html:is(.mono,.dashboard) .pair-skin .hero-cover{--cover-pad:clamp(16px,3vw,32px);width:100%;margin-left:0;margin-right:0}
+html:is(.mono,.dashboard) .pair-skin .cover-copy{width:100%;padding-left:var(--cover-pad);padding-right:var(--cover-pad)}
+html:is(.mono,.dashboard) .pair-skin :is(.cover-day,.cover-word){right:var(--cover-pad)}

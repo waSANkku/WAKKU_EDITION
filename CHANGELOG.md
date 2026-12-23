@@ -15,7 +15,7 @@
 
 ## 1.2.5 — 2026-12-24
 
-**핵심 요약**: TRPG 세션 로그의 썸네일에서 **보일 위치와 확대**를 직접 지정할 수 있습니다.
+**핵심 요약**: TRPG 세션 로그의 썸네일에서 **보일 위치와 확대**를 직접 지정할 수 있습니다. 페어 스킨의 상단 배경이 카드 밖으로 튀어나오던 문제도 고쳤습니다.
 
 - **업데이트 방식**: `1.2.4` 위에 덮어쓰기 (기존 글·설정·데이터 유지)
 - **DB 변경**: 위치를 저장할 칸(`thumb_pos`)이 TRPG 게시판을 처음 열 때 자동으로 추가됩니다. 따로 할 일은 없습니다.
@@ -28,8 +28,9 @@
 
 ### 버그 수정
 - 세로로 긴 이미지의 편집기 미리보기가 실제 카드와 다르게 보이던 문제 수정
+- 페어 스킨 상세의 상단 배경이 MONO·DASHBOARD·틀 테마에서 카드 밖으로 튀어나오던 문제 수정 (카드가 없는 기본 테마는 기존처럼 창 전체 폭으로 표시)
 
-바뀐 파일: `VERSION`, `api/trpg.php`, `api/skins.php`, `skins/trpg/trpg.js`, `skins/trpg/trpg-editor.js`, `skins/trpg/trpg.css`
+바뀐 파일: `VERSION`, `api/trpg.php`, `api/skins.php`, `skins/trpg/trpg.js`, `skins/trpg/trpg-editor.js`, `skins/trpg/trpg.css`, `skins/pair/pair.css`
 
 ## 1.2.4 — 2026-12-24
 
