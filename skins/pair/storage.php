@@ -88,6 +88,8 @@ function pair_document(array $in): array
                 $fieldIds[]=$id;$row['profileFields'][]=['id'=>$id,'label'=>$label];
             }
         }
+        $credits=pair_string($w['credits']??'',6000);if($credits!==''){$row['credits']=$credits;}   // 카피라이트(선택). 한 줄에 '무엇 | 작가 | 링크'
+        if(($w['detailLayout']??'')==='below'){$row['detailLayout']='below';}   // 상세 배치 2안(탭·내용을 프로필 아래에). 없으면 1안
         $row['dayDate'] = $date; $row['cover'] = pair_image($w['cover'] ?? '');
         $chars = $w['chars'] ?? null;
         if (!is_array($chars) || count($chars) < 2 || count($chars) > 5) { throw new InvalidArgumentException('캐릭터는 2~5명까지 등록해 주세요.'); }

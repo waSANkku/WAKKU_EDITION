@@ -54,13 +54,15 @@ function trpg_thumb_pos($v, string $thumb): string
     return $pos === '50,50,100' ? '' : $pos;
 }
 
-// 썸네일 위치 칸(thumb_pos)이 없던 DB면 한 번만 추가해요.
+// 나중에 생긴 칸(썸네일 위치 thumb_pos, 카피라이트 credits)이 없던 DB면 한 번만 추가해요.
 function trpg_pos_ensure(PDO $pdo): void
 {
-    foreach (['posts', 'trpg_campaigns'] as $table) {
-        try { $pdo->query("SELECT thumb_pos FROM $table LIMIT 1")->fetchAll(); continue; } catch (PDOException $e) { /* 아래에서 추가 */ }
-        try { $pdo->exec("ALTER TABLE $table ADD COLUMN thumb_pos VARCHAR(16) NOT NULL DEFAULT ''"); }
-        catch (PDOException $e) { $pdo->query("SELECT thumb_pos FROM $table LIMIT 1")->fetchAll(); }   // 동시에 들어온 다른 요청이 먼저 추가했으면 괜찮아요
+    $need = [['posts', 'thumb_pos', "VARCHAR(16) NOT NULL DEFAULT ''"], ['posts', 'credits', 'TEXT NULL'], ['trpg_campaigns', 'thumb_pos', "VARCHAR(16) NOT NULL DEFAULT ''"]];
+    try { $pdo->query('SELECT thumb_pos, credits FROM posts LIMIT 1')->fetchAll(); $pdo->query('SELECT thumb_pos FROM trpg_campaigns LIMIT 1')->fetchAll(); return; } catch (PDOException $e) { /* 아래에서 추가 */ }
+    foreach ($need as [$table, $col, $type]) {
+        try { $pdo->query("SELECT $col FROM $table LIMIT 1")->fetchAll(); continue; } catch (PDOException $e) { /* 아래에서 추가 */ }
+        try { $pdo->exec("ALTER TABLE $table ADD COLUMN $col $type"); }
+        catch (PDOException $e) { $pdo->query("SELECT $col FROM $table LIMIT 1")->fetchAll(); }   // 동시에 들어온 다른 요청이 먼저 추가했으면 괜찮아요
     }
 }
 
@@ -144,7 +146,7 @@ function route_trpg_post(): void
     $id = (int) ($_GET['id'] ?? 0);
     $pdo = db();
     trpg_pos_ensure($pdo);
-    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, file, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, session_url, views, created_at, updated_at, pw_hash, pw_plain
+    $st = $pdo->prepare('SELECT id, title, spoiler, spoiler_thumb, spoiler_syn, synopsis, file, rule, campaign, ep_no, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, credits, session_url, views, created_at, updated_at, pw_hash, pw_plain
         FROM posts WHERE id = ? AND board_id = ?');
     $st->execute([$id, $board['id']]);
     $row = $st->fetch();
@@ -171,6 +173,7 @@ function route_trpg_post(): void
         $out['body'] = (string) $st->fetchColumn();
     }
     $out['session_url'] = $row['session_url'];
+    $out['credits'] = (string) $row['credits'];
     $out['updated_at'] = $row['updated_at'];
     if (is_admin()) { $out['password'] = (string) $row['pw_plain']; }   // 관리자 편집폼에만 현재 비밀번호를 보여요.
     ok($out);
@@ -245,6 +248,7 @@ function route_trpg_save(): void
     $asFile = ($in['body_src'] ?? '') === 'file';               // 파일 첨부 탭으로 저장한 글
     $thumb = trpg_thumb(trpg_clean($in, 'thumb', 2048));
     $thumbPos = trpg_thumb_pos($in['thumb_pos'] ?? '', $thumb);
+    $credits = array_key_exists('credits', $in) ? trpg_clean($in, 'credits', 6000) : null;   // 카피라이트(선택). 한 줄에 '무엇 | 작가 | 링크'. 예전 편집기가 안 보내면 있던 내용을 그대로 둬요.
     $vals = [$title, $asFile ? '' : $body, $rule, $campaign, trpg_clean($in, 'writer', 80), trpg_clean($in, 'gm', 80), $pcs,
         $start, $end, $thumb, $thumbPos, trpg_url(trpg_clean($in, 'session_url', 2048), '세션룸'), $epNo];
 
@@ -255,7 +259,7 @@ function route_trpg_save(): void
     $pw = $in['password'] ?? '';
     if (!is_string($pw) || strlen($pw) > 72 || strpos($pw, "\0") !== false) { fail('비밀번호는 72바이트 이하로 입력해 주세요.'); }
     if ($id > 0) {
-        $st = $pdo->prepare('SELECT pw_hash, pw_plain, file FROM posts WHERE id = ? AND board_id = ?');
+        $st = $pdo->prepare('SELECT pw_hash, pw_plain, file, credits FROM posts WHERE id = ? AND board_id = ?');
         $st->execute([$id, $board['id']]);
         $old = $st->fetch();
         if (!$old) { fail('글을 찾을 수 없어요.', 404); }
@@ -265,8 +269,8 @@ function route_trpg_save(): void
         $file = $asFile ? trpg_body_store($body) : null;
         try {
             $pdo->prepare("UPDATE posts SET kind='html', file=?, title=?, body=?, rule=?, campaign=?, writer=?, gm=?, pcs=?, date_start=?, date_end=?,
-            thumb=?, thumb_pos=?, session_url=?, ep_no=?, synopsis=?, spoiler=?, spoiler_thumb=?, spoiler_syn=?, pw_hash=?, pw_plain=?, updated_at=? WHERE id=? AND board_id=?")
-                ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $id, $board['id']]));
+            thumb=?, thumb_pos=?, session_url=?, ep_no=?, credits=?, synopsis=?, spoiler=?, spoiler_thumb=?, spoiler_syn=?, pw_hash=?, pw_plain=?, updated_at=? WHERE id=? AND board_id=?")
+                ->execute(array_merge([$file], $vals, [$credits ?? (string) $old['credits'], $synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $id, $board['id']]));
         } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
         trpg_body_drop($old['file']);                          // 바뀐 뒤에 옛 본문 파일을 지워요.
     } else {
@@ -274,9 +278,9 @@ function route_trpg_save(): void
         $plain = $pw;
         $file = $asFile ? trpg_body_store($body) : null;
         try {
-            $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, session_url, ep_no, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
-            VALUES ('html', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                ->execute(array_merge([$file], $vals, [$synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $now, $board['id']]));
+            $pdo->prepare("INSERT INTO posts (kind, file, views, title, body, rule, campaign, writer, gm, pcs, date_start, date_end, thumb, thumb_pos, session_url, ep_no, credits, synopsis, spoiler, spoiler_thumb, spoiler_syn, pw_hash, pw_plain, created_at, updated_at, board_id)
+            VALUES ('html', ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                ->execute(array_merge([$file], $vals, [$credits ?? '', $synopsis, $spoiler, $spoilerThumb, $spoilerSyn, $hash, $plain, $now, $now, $board['id']]));
         } catch (Throwable $e) { trpg_body_drop($file); throw $e; }
         $id = (int) $pdo->lastInsertId();
     }

@@ -285,6 +285,9 @@
     const clearPw = h('input', { type: 'checkbox' });
     const pwExtra = post.has_password ? h('label', { class: 'tp-check' }, clearPw, h('span', null, '비밀번호 해제 (공개로 전환)')) : null;
 
+    // --- 카피라이트(선택). 공용 파일(assets/credits.js)이 없으면 칸을 숨기고, 저장된 내용은 건드리지 않아요.
+    const credits = window.NHCredits ? NHCredits.field(post.credits, { input: 'tp-in', remove: 'btn sm', add: 'btn sm', examples: ['썸네일, 시나리오', '@artist'] }) : null;
+
     const save = async () => {
       if (switching) { toast('에디터가 준비된 뒤 저장해 주세요.', true); return; }
       if (bodyKind === 'rich' && rich && richDirty) htmlSrc = rich.isEmpty() ? '' : rich.getHTML();
@@ -296,6 +299,7 @@
       const json = { id: id || 0, title: t, spoiler: spoiler.checked, spoiler_thumb: spoilerThumb.checked, spoiler_syn: spoilerSyn.checked, synopsis: synopsis.value.trim(), rule: r, is_campaign: isCamp.checked, campaign: camp.value.trim(), ep_no: isCamp.checked ? parseInt(epNo.value, 10) || 0 : 0, writer: writer.value.trim(), gm: gm.value.trim(),
         pcs: pcs.value, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, thumb_pos: thumbPick.pos, session_url: session.value.trim(), body: htmlSrc, body_src: bodyKind === 'txt' ? 'file' : 'code',
         password: pw.value, clear_password: clearPw.checked || (!!post.password && pw.value === '') };
+      if (credits) json.credits = credits.value;
       try {
         const { data } = await api('trpg_save', { method: 'POST', json });
         toast('저장했어요.'); location.replace(`#/post/${data.id}`);   // 입력폼이 기록에 남지 않게 바꿔요
@@ -313,6 +317,7 @@
       section('04', '썸네일', ...thumbPick.els),
       section('05', '본문', bodySeg.el, bodyPanels.rich, bodyPanels.code, bodyPanels.txt),
       section('06', '세션룸 · 공개 설정', field('세션룸 URL', session), field('비밀번호', pw, '설정하면 관리자 외에는 비밀번호를 입력해야 글을 볼 수 있어요. 지우면 공개로 바뀌어요.'), pwExtra),
+      credits ? section('07', '카피라이트 (선택)', h('div', { class: 'tp-src' }, h('small', null, '썸네일·시나리오·로그 디자인 등의 저작권을 적어요. 글 상단에 표시되고, 비워 두면 나오지 않아요.')), credits.el) : null,
       h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'),
         h('button', { class: 'btn solid', type: 'submit' }, 'SAVE')))));
     showBody(wasFile || post.body_missing ? 'txt' : 'code');

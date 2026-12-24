@@ -151,7 +151,7 @@ html.mono .pair-skin select{color-scheme:light}
 }
 
 .pair-skin .pair-detail-nav{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:15px;border-bottom:1px solid var(--line);font-size:11px}
-.pair-skin .pair-detail-nav a{color:var(--dim)}
+.pair-skin .pair-detail-nav a:not(.btn){color:var(--dim)}
 .pair-skin #pair-day{display:flex;align-items:center;gap:15px;color:var(--dim)}
 .pair-skin #pair-day strong{font-size:16px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 .pair-skin #day-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px}
@@ -963,3 +963,18 @@ html:is(.mono,.dashboard) .pair-skin :is(.cover-day,.cover-word){right:var(--cov
 .pair-skin .duo{--sdh:180px}.pair-skin .duo.multi{--sdh:168px}
 .pair-skin .duo .sd-stage>.sd{margin-top:calc(8px + (var(--sdm,1) - 1)*var(--sdh))}
 @media(max-width:640px){.pair-skin .duo:not(.multi){--sdh:150px}}
+
+/* 목록 버튼: 다른 스킨과 같은 공통 버튼 */
+.pair-skin .pair-back{display:inline-flex;align-items:center;gap:8px;flex:none;justify-self:start}
+.pair-skin .pair-back svg{display:block;flex:none}
+
+/* 상세 배치 2안: 탭·내용을 양옆 프로필 아래에 넓게 (2명 · 701px 이상. 휴대폰은 원래 아래에 나와요) */
+@media(min-width:701px){
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars){grid-template-areas:"left hero right" "tabs tabs tabs" "body body body";row-gap:0}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars)>.pair-center{display:contents}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) #side0{grid-area:left}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) #side1{grid-area:right}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) .pair-hero{grid-area:hero;min-width:0}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) .pair-tabs{grid-area:tabs;min-width:0;margin-top:28px}
+ .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) #content{grid-area:body;min-width:0}
+}

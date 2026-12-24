@@ -287,7 +287,9 @@
         kv('룰', p.rule), kv('캠페인', p.campaign ? p.campaign + (p.ep_no ? ` · EP.${p.ep_no}` : '') : ''), kv('진행', dateText(p))],
       extra: eps.length > 1 ? episodes(eps, p.id) : null
     });
-    view.replaceChildren(head, h('div', { class: 'tp-logwrap', id: 'tp-log' }, logTabs(p, paper)));
+    // 카피라이트(선택)는 로그가 길어도 보이게 로그 위에 둬요.
+    const credits = window.NHCredits ? NHCredits.box(p.credits) : null;
+    view.replaceChildren(head, ...(credits ? [h('div', { class: 'tp-logwrap' }, credits)] : []), h('div', { class: 'tp-logwrap', id: 'tp-log' }, logTabs(p, paper)));
     cleanups.push(NHComments.mount(comments, { target: 'post', id: p.id, session: () => S }));
   }
 
@@ -449,12 +451,12 @@
     if (a === 'campaign') return campaign(decodeURIComponent(b || ''));
     if (a === 'campedit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.6');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.7');
       return window.NHTrpgEditor.campaign(decodeURIComponent(b || ''), { load, placeThumb });
     }
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.6');
+      await loadScript('../skins/trpg/trpg-editor.js?v=1.0.7');
       return window.NHTrpgEditor.show(a === 'edit' ? +b || 0 : 0, { load, placeThumb });
     }
     if (a === 'login') { location.assign('../admin/'); return; }
