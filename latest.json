@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5",
-  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.2.5",
+  "version": "1.2.6",
+  "url": "https://github.com/waSANkku/WAKKU_EDITION/releases/tag/v1.2.6",
   "notes": [
-    "TRPG 썸네일과 캠페인 대표 썸네일에서 보일 위치와 확대를 직접 지정",
-    "세로로 긴 이미지의 편집기 미리보기가 실제 카드와 다르게 보이던 문제 수정",
-    "페어 스킨 상세의 상단 배경이 카드 밖으로 튀어나오던 문제 수정"
+    "그누보드 SQL 가져오기: 여러 칸에 나뉜 본문을 하나로 합치고 HTML 꾸밈을 그대로 유지",
+    "가져오기 전 본문과 필드를 렌더링된 HTML로 미리보기, TRPG 글 비밀번호 가져오기",
+    "페어 스킨 편집창 정리, 두상·AU 배경 확대와 SD 크기 조절 추가"
   ]
 }
