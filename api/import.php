@@ -224,6 +224,15 @@ function import_meta(PDO $pdo, array $board, int $id, array $m, array &$r): void
             if ($pc !== '') { $pcs[] = import_cut($pc, 40, $r); }
         }
         if ($pcs) { $set['pcs'] = implode("\n", array_slice(array_values(array_unique($pcs)), 0, 12)); }
+        // 글 비밀번호: 편집기에서 넣은 것과 똑같이 저장해요. 쓸 수 없는 길이면 공개되지 않게 관리자만 보는 글로 잠가요.
+        $pw = trim(import_str($m, 'password'));
+        if ($pw !== '') {
+            static $hashes = [];      // 같은 비밀번호를 쓰는 글이 많아도 암호화는 한 번만
+            $valid = strlen($pw) <= 72;
+            if (!$valid) { $r['dropped']++; }
+            $set['pw_hash'] = $valid ? ($hashes[$pw] ?? ($hashes[$pw] = password_hash($pw, PASSWORD_DEFAULT))) : password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+            $set['pw_plain'] = $valid ? $pw : '';
+        }
         if (isset($set['rule'])) { trpg_rule_ensure($pdo, (int) $board['id'], $set['rule']); }
     } else {
         if (isset($m['rating']) && is_numeric($m['rating'])) { $set['rating'] = max(0, min(10, (int) round((float) $m['rating'] * 2))); }

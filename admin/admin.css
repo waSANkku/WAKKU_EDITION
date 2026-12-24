@@ -56,6 +56,8 @@ body>main{max-width:780px;padding-top:60px}body>main>h1{margin-bottom:12px}body>
 .import-preview h4{margin:12px 0 4px;font-size:12px;color:#5b6478;font-weight:600}
 .import-preview-list{display:grid;grid-template-columns:90px minmax(0,1fr);margin:0;border-top:1px solid var(--line,#d9deea)}
 .import-preview-list dt,.import-preview-list dd{margin:0;padding:6px 4px;border-bottom:1px solid var(--line,#d9deea);font-size:13px;overflow-wrap:anywhere;white-space:pre-line}.import-preview-list dt{font-weight:600;color:#10162e}
+.import-sample-frame{display:block;width:100%;height:150px;border:1px solid var(--line,#d9deea);background:#fff;resize:vertical}.import-join{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;font-size:13px}.import-join[hidden]{display:none}.import-join select{width:auto}
+.import-body-frame{display:block;width:100%;height:560px;border:1px solid var(--line,#d9deea);background:#fff;resize:vertical}.import-body-text{max-height:560px;overflow:auto;padding:10px;border:1px solid var(--line,#d9deea);background:#fff;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .import-chips{display:flex;flex-wrap:wrap;gap:4px}.import-chip{border:1px solid #3556c9;color:#3556c9;padding:0 6px;font-size:12px;background:#fff}
 @media(max-width:640px){.import-split{grid-column:1/-1}.import-preview-list{grid-template-columns:70px minmax(0,1fr)}}
 

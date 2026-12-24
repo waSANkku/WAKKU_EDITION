@@ -10,6 +10,67 @@ const importBytes = s => new TextEncoder().encode(s).length;
 const importSnip = s => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
 const importEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// HTML의 앞부분만 잘라 내요. 스크립트는 빼고, 글자 수가 차면 그 뒤를 모두 지워요. (DOMParser 문서는 실행되지 않아요)
+const IMPORT_SCAN = 300000;        // 앞부분만 볼 때 읽는 최대 글자 수
+// 앞부분을 자를 자리. <style> 안에 이미지가 통째로 든 로그가 있어서 <style>은 글자 수에 넣지 않아요.
+function importScanEnd(html) {
+  const css = /<style\b[\s\S]*?<\/style>/gi;
+  let end = 0, left = IMPORT_SCAN;
+  for (let m; (m = css.exec(html)) && m.index - end < left;) { left -= m.index - end; end = css.lastIndex; }
+  return end + left;
+}
+function importHead(html, max) {
+  const all = max === Infinity, end = importScanEnd(html), doc = new DOMParser().parseFromString(all ? html : html.slice(0, end), 'text/html');
+  doc.querySelectorAll('script,noscript,iframe,frame,object,embed,meta,base,title,audio,video,form,link:not([rel="stylesheet"])').forEach(x => x.remove());
+  const css = [...doc.querySelectorAll('style,link')].map(x => { x.remove(); return x.outerHTML; }).join('\n');
+  const site = $('import-url').value.trim().replace(/\/+$/, '');
+  doc.querySelectorAll('img').forEach(x => {            // 옛 사이트의 /data/… 이미지는 「이전 사이트 주소」를 적었을 때만 열 수 있어요
+    const src = x.getAttribute('src') || '', at = src.startsWith('data/') ? 0 : src.indexOf('/data/') + 1;
+    if (!src || /^(https?:|data:image\/)/i.test(src)) { return; }
+    if (/^https:\/\//i.test(site) && (at || src.startsWith('data/'))) { x.src = site + '/' + src.slice(at); }
+    else { x.replaceWith(doc.createTextNode('[이미지]')); }
+  });
+  let left = max, cut = !all && html.length > end;
+  const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  while (!all && walk.nextNode()) {
+    const n = walk.currentNode, size = n.data.trim().length;
+    if (size <= left) { left -= size; continue; }
+    n.data = n.data.trimStart().slice(0, left) + '…'; cut = true;
+    for (let x = n; x !== doc.body; x = x.parentNode) { while (x.nextSibling) { x.nextSibling.remove(); } }
+    break;
+  }
+  return { css, body: doc.body, cut };
+}
+// HTML 뷰어: 실제 글처럼 그려요. sandbox와 CSP로 스크립트는 막아요.
+function importFrame(head, cls, title) {
+  const frame = node('iframe', undefined, cls);
+  frame.setAttribute('sandbox', ''); frame.referrerPolicy = 'no-referrer'; frame.title = title; frame.loading = 'lazy';
+  frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline' https:; font-src https: data:"><style>body{margin:12px;font:14px/1.7 sans-serif;overflow-wrap:anywhere}img{max-width:100%}</style>${head.css}${head.body.outerHTML}`;
+  return frame;
+}
+// 매칭 줄의 예시 값: HTML이면 작은 뷰어로, 아니면 글자로 보여줘요.
+function importSample(s) {
+  if (G5Map.looksHtml(s)) {
+    const head = importHead(s, 400);
+    return head.body.textContent.trim() || head.body.querySelector('img') ? importFrame(head, 'import-sample-frame', 'HTML 예시 값') : node('span', '꾸밈(CSS)만 있는 조각', 'import-sample');
+  }
+  const text = s.slice(0, 300).replace(/\s+/g, ' ').trim(), chip = node('span', text.length > 40 ? text.slice(0, 40) + '…' : text, 'import-sample');
+  chip.title = text;
+  return chip;
+}
+// 본문 미리보기: 먼저 앞부분만 그리고, 누르면 전체를 그려요.
+function importBodyPreview(body, html) {
+  if (!html) { return node('div', body.length > 5000 ? body.slice(0, 5000) + '…' : body, 'import-body-text'); }
+  const wrap = node('div');
+  const show = max => {
+    const head = importHead(body, max), note = node('p', head.cut ? '앞부분만 보여요. ' : '', 'hint');
+    if (head.cut) { const more = node('button', '전체 보기'); more.type = 'button'; more.onclick = () => show(Infinity); note.append(more); }
+    wrap.replaceChildren(importFrame(head, 'import-body-frame', '본문 미리보기'), note);
+  };
+  show(5000);
+  return wrap;
+}
+
 $('import-file').onchange = e => run(async () => {
   const f = e.target.files[0];
   if (!f) { return; }
@@ -101,7 +162,17 @@ function importMapUi(k, value, box) {
     node('p', '원본의 제목·본문·작성일 같은 기본 항목과 여분 필드(wr_1~10) 모두 넣을 곳을 직접 고를 수 있어요. 「본문 아래에 붙이기」는 이름과 값을 글 끝에 덧붙이고, 「키워드로 나누기」는 "앞@뒤"처럼 키워드(기본 @, 예: / · | · - 로 바꿀 수 있어요) 기준으로 둘로 나눠 각각 넣어요. (2@2부 이름 → 앞은 회차 번호, 뒤는 캠페인)', 'hint'), list, preview);
   const posts = b.posts.filter(p => maps.some(m => !m.base && G5Map.val(p, m.key)));
   let at = 0;
-  const draw = () => importPreview(preview, skin, posts.length ? posts : b.posts, at, maps, n => { at = n; draw(); });
+  // 본문으로 고른 필드가 둘 이상일 때만 조각 사이에 넣을 것을 골라요.
+  const joinRow = node('label', undefined, 'import-join'), joinSel = node('select');
+  joinSel.append(...G5Map.BODY_SEPS.map(([key, name]) => new Option(name, key)));
+  joinSel.value = maps.bodySep;
+  joinSel.onchange = () => { maps.bodySep = joinSel.value; draw(); };
+  joinRow.append(node('span', '본문을 위에서부터 이어 붙여요. 조각 사이:'), joinSel);
+  preview.before(joinRow);
+  const draw = () => {
+    joinRow.hidden = maps.filter(m => m.to === 'body' || (m.to === 'split' && (m.left === 'body' || m.right === 'body'))).length < 2;
+    importPreview(preview, skin, posts.length ? posts : b.posts, at, maps, n => { at = n; draw(); });
+  };
   for (const m of maps) {
     const row = node('div', undefined, 'import-field'), sel = importSelect(skin, m.to, `${m.key} 넣을 곳`, true), label = node('input');
     const split = node('div', undefined, 'import-split'), left = importSelect(skin, m.left, `${m.key} @ 앞을 넣을 곳`), right = importSelect(skin, m.right, `${m.key} @ 뒤를 넣을 곳`);
@@ -124,7 +195,7 @@ function importMapUi(k, value, box) {
     lw.append(lt, left); rw.append(rt, right);
     split.append(sw, lw, rw);
     const samples = node('span', undefined, 'import-samples');
-    samples.append(...m.samples.map(s => node('span', s.replace(/\s+/g, ' ').slice(0, 40), 'import-sample')));
+    samples.append(...m.samples.map(importSample));
     row.append(node('code', m.base ? m.label : m.key), samples, sel, label, split);
     (m.optional ? rest : list).append(row);
     split.hidden = m.to !== 'split';
@@ -140,8 +211,11 @@ function importMapUi(k, value, box) {
 
 // 미리보기: 글 하나가 어떤 필드에 어떤 값으로 들어가는지 표로 보여줘요. ◀ ▶로 다른 글을 넘겨 봐요.
 function importPreview(box, skin, posts, at, maps, go) {
-  const p = posts[at], { meta, append, core } = G5Map.apply(p, maps);
+  const p = posts[at], { meta, append, core, parts } = G5Map.apply(p, maps);
   if (core) { for (const key of ['title', 'created', 'updated', 'hit']) { if (core[key]) { meta[key] = core[key]; } } }   // 미리보기에는 기본 항목도 같이 보여줘요
+  // 글을 넘기거나 매칭을 바꿔도 자리가 안 바뀌게: 매칭한 필드는 값이 없어도 줄을 남기고, 순서는 항상 제목 → NAMES 순서예요.
+  const targets = maps.flatMap(m => (m.to === 'split' ? [m.left, m.right] : [m.to])).flatMap(to => (to === 'period' ? ['date_start', 'date_end'] : [to]));
+  const keys = [...new Set(['title', ...Object.keys(G5Map.NAMES)])].filter(key => key !== 'body' && (key in meta || targets.includes(key)));
   const head = node('div', undefined, 'import-preview-head'), prev = node('button', '◀'), next = node('button', '▶');
   prev.type = next.type = 'button';
   prev.disabled = at === 0; next.disabled = at >= posts.length - 1;
@@ -150,9 +224,10 @@ function importPreview(box, skin, posts, at, maps, go) {
   head.append(node('span', '미리보기', 'import-preview-tag'), node('strong', p.title || '(제목 없음)'), node('span', `${at + 1} / ${posts.length}`, 'import-preview-count'), prev, next);
   const table = node('dl', undefined, 'import-preview-list');
   const row = (name, value) => { const dd = node('dd'); dd.append(value); table.append(node('dt', name), dd); };
-  const entries = Object.entries(meta);
-  for (const [key, v] of entries) {
-    if (Array.isArray(v)) {
+  for (const key of keys) {
+    const v = meta[key];
+    if (v === undefined || v === '') { row(G5Map.NAMES[key], node('span', '비어 있음', 'hint')); }
+    else if (Array.isArray(v)) {
       const chips = node('span', undefined, 'import-chips');
       chips.append(...v.map(x => node('span', x, 'import-chip')));
       row(G5Map.NAMES[key] || key, chips);
@@ -160,8 +235,11 @@ function importPreview(box, skin, posts, at, maps, go) {
       row(G5Map.NAMES[key] || key, document.createTextNode(typeof v === 'boolean' ? (v ? '예' : '아니오') : String(v).length > 120 ? String(v).slice(0, 120) + '…' : String(v)));
     }
   }
-  if (!entries.length) { table.append(node('p', skin === 'board' ? '기본 스킨에는 따로 넣을 필드가 없어요.' : '스킨 필드로 들어가는 값이 없어요.', 'hint')); }
+  if (!keys.length) { table.append(node('p', skin === 'board' ? '기본 스킨에는 따로 넣을 필드가 없어요.' : '스킨 필드로 들어가는 값이 없어요.', 'hint')); }
   box.replaceChildren(head, node('h4', '스킨 필드'), table);
+  const body = core ? core.body : p.body, html = core && core.html !== undefined ? core.html : p.html;
+  box.append(node('h4', `본문 · ${html ? 'HTML' : '일반 글'} · 총 ${body.length.toLocaleString()}자` + (parts > 1 ? ` · ${parts}조각 합침` : '')),
+    body ? importBodyPreview(body, html) : node('p', '비어 있음', 'hint'));
   const tail = node('dl', undefined, 'import-preview-list');
   for (const a of append) { const dd = node('dd'); dd.textContent = a.value.length > 120 ? a.value.slice(0, 120) + '…' : a.value; tail.append(node('dt', a.label), dd); }
   box.append(node('h4', '본문 아래에 붙는 항목'), append.length ? tail : node('p', '없음', 'hint'));
@@ -190,10 +268,11 @@ async function importUpload(file) {
 // 글 하나 → 보낼 항목. 첨부 로그(.txt/.html)는 본문이 비어 있으면 본문으로, 이미지는 서버에 올려 썸네일 또는 본문 이미지로.
 // ponytail: 다시 실행하면 이미 있는 글의 이미지도 또 올라가요(서버에서 건너뛰기 전에 올리므로). 필요하면 공간 비우기 후 실행.
 async function importItem(b, p, t, comments, maps, sum) {
-  const { meta, append, core } = maps ? G5Map.apply(p, maps) : { meta: {}, append: [], core: null };
+  const { meta, append, core, parts } = maps ? G5Map.apply(p, maps) : { meta: {}, append: [], core: null, parts: 0 };
   const it = { title: p.title, body: p.body, html: p.html, secret: p.secret, hit: p.hit, created: p.created, updated: p.updated, name: p.name,
     comments: comments ? p.comments : [], meta, append };
   if (core) { Object.assign(it, core); }       // 기본 항목 매칭 결과 (제목·본문·작성일·수정일·조회수)
+  if (parts > 1) { sum.merged++; }
   const images = [];
   for (const f of p.files) {
     const file = imp.files.get(f.file);
@@ -212,6 +291,15 @@ async function importItem(b, p, t, comments, maps, sum) {
     if (!it.html && !it.as_html) { it.body = importEsc(it.body).replace(/\r?\n/g, '<br>'); it.html = true; }
     it.body += `<p><img src="${url}" alt=""></p>`;
   }
+  // HTML 글로 넣는 경우: TRPG의 큰 본문, 다른 스킨에서는 서버의 2MB 제한에 잘리거나 <style> 등 일반 글로는 지워지는 태그가 있을 때.
+  const styled = it.html && /<(?:!doctype|html|head|meta|style|script|link)\b/i.test(it.body);
+  if (t.type === 'board' && !it.as_html && (t.skin === 'trpg' ? it.body.length > IMPORT_CHUNK : styled || importBytes(it.body) > 2 * 1024 * 1024)) {
+    const site = $('import-url').value.trim().replace(/\/+$/, '');      // 일반 글은 서버가 하는 이미지 주소 바꾸기를 여기서 해요
+    if (it.html && /^https:\/\//i.test(site)) { it.body = it.body.replace(/(<img\b[^>]*?\bsrc\s*=\s*["'])(?!data:)(?:[^"'>]*?\/)?data\/(?=[^"'>]*["'])/gi, (_, a) => `${a}${site}/data/`); }
+    if (!it.html) { it.body = G5Map.textToHtml(it.body); }
+    it.as_html = true;
+    if (t.skin !== 'trpg') { sum.converted++; }
+  }
   return it;
 }
 
@@ -226,7 +314,7 @@ function importSplit(s) {           // 서로게이트 쌍을 자르지 않게 �
 }
 
 async function importSend(b, boardId, t, comments, url, maps) {
-  const sum = { added: 0, skipped: 0, comments: 0, cut: 0, images: 0, dropped: 0, logs: 0, uploaded: 0, big: 0, missing: [], failed: [], unsupported: [] };
+  const sum = { added: 0, skipped: 0, comments: 0, cut: 0, images: 0, dropped: 0, passwords: 0, locked: 0, merged: 0, converted: 0, logs: 0, uploaded: 0, big: 0, missing: [], failed: [], unsupported: [] };
   let batch = [], rests = [], size = 0, done = 0;
   const flush = async () => {
     if (!batch.length) { return; }
@@ -243,9 +331,14 @@ async function importSend(b, boardId, t, comments, url, maps) {
   for (const p of b.posts) {
     const it = await importItem(b, p, t, comments, maps, sum);
     let pieces = [];
-    if (it.as_html && it.body.length > IMPORT_CHUNK) { pieces = importSplit(it.body); it.body = pieces.shift(); }
+    if (it.as_html && it.body.length > IMPORT_CHUNK) {
+      // 서버는 첫 조각 바로 뒤에 붙임 항목을 넣으므로, 나눠 보낼 때는 여기서 본문 맨 끝에 붙여요.
+      if (it.append.length) { it.body += '<hr>' + it.append.map(a => `<p><strong>${importEsc(a.label)}</strong> ${G5Map.textToHtml(a.value)}</p>`).join(''); it.append = []; }
+      pieces = importSplit(it.body); it.body = pieces.shift();
+    }
     const bytes = importBytes(JSON.stringify(it));
-    if (size + bytes > IMPORT_BYTES) { await flush(); }
+    if (it.meta.password) { sum.passwords++; } else if (it.secret) { sum.locked++; }
+    if (size + bytes > IMPORT_BYTES || (it.meta.password && batch.length >= 50)) { await flush(); }      // 비밀번호는 서버에서 하나씩 암호화하느라 오래 걸려서 적게 묶어요
     batch.push(it); rests.push(pieces); size += bytes;
   }
   await flush();
@@ -316,7 +409,7 @@ function importCalendarLines(b, target, sum) {
 
 function importLines(b, target, sum, comments, maps) {
   const out = [`[${b.subject} (${b.bo_table}) → ${target}]`, `  추가 ${sum.added} · 이미 있어 건너뜀 ${sum.skipped} · 댓글 ${sum.comments}`];
-  const secret = b.posts.filter(p => p.secret).length, replies = b.posts.filter(p => p.reply).length;
+  const replies = b.posts.filter(p => p.reply).length;
   if (maps) {
     const skin = Object.keys(G5Map.FIELDS).find(x => x !== 'board' && maps.some(m => G5Map.FIELDS[x].some(([key]) => key === m.to || key === m.left || key === m.right))) || 'board';
     const used = maps.filter(m => m.to !== 'ignore' && !(m.base && m.to === m.key)).map(m => `${m.key}→${m.to === 'split' ? `${m.sep || '@'} 앞 ${importTargetName(skin, m.left)} / ${m.sep || '@'} 뒤 ${importTargetName(skin, m.right)}` : importTargetName(skin, m.to)}`), skipped = maps.filter(m => m.to === 'ignore' && !m.optional).map(m => m.key);
@@ -326,10 +419,14 @@ function importLines(b, target, sum, comments, maps) {
   if (sum.dropped) { out.push(`  형식이 맞지 않아 버린 필드 값 ${sum.dropped}개 (날짜·주소 형식 확인).`); }
   if (!comments && b.comments) { out.push(`  댓글 ${b.comments}개는 고르지 않아서 옮기지 않았어요.`); }
   if (replies) { out.push(`  답글 ${replies}개는 일반 글로 들어갔어요 (답글 묶음 구조는 없어요).`); }
-  if (secret) { out.push(`  비밀글 ${secret}개는 관리자만 볼 수 있어요.`); }
+  if (sum.passwords) { out.push(`  글 비밀번호를 넣은 글 ${sum.passwords}개 (이미 있어 건너뛴 글은 바뀌지 않아요).`); }
+  if (sum.locked) { out.push(`  비밀번호 없는 비밀글 ${sum.locked}개는 관리자만 볼 수 있어요.`); }
   if (sum.cut) { out.push(`  글자 수 제한으로 잘린 항목 ${sum.cut}개 (제목 200자 · 닉네임 20자 · 댓글 300자. 방명록 300자 넘는 부분은 접은 글로 옮겨 후세터 스킨에서 보여요).`); }
   if (sum.images) { out.push(`  본문 이미지 ${sum.images}개가 빠졌어요 (https가 아닌 주소이거나 이전 사이트 주소를 넣지 않음).`); }
-  if (sum.logs) { out.push(`  첨부 로그 ${sum.logs}개를 본문으로 넣었어요` + (sum.big ? ` (큰 로그 ${sum.big}개는 나눠 보냄 — 2MB가 넘는 글은 에디터에서 다시 저장하면 2MB 제한에 걸려요).` : '.')); }
+  if (sum.logs) { out.push(`  첨부 로그 ${sum.logs}개를 본문으로 넣었어요.`); }
+  if (sum.merged) { out.push(`  나뉜 본문을 하나로 합친 글 ${sum.merged}개.`); }
+  if (sum.big) { out.push(`  큰 본문 ${sum.big}개는 나눠 보냈어요. 2MB가 넘는 글은 에디터에서 다시 저장하면 2MB 제한에 걸려요.`); }
+  if (sum.converted) { out.push(`  꾸밈(<style> 등)이 있거나 2MB가 넘어 HTML 글로 넣은 글 ${sum.converted}개.`); }
   if (sum.uploaded) { out.push(`  첨부 이미지 ${sum.uploaded}개를 올렸어요 (썸네일 또는 본문 이미지).`); }
   const list = (title, files, why) => { if (files.length) { out.push(`  ${title} ${files.length}개:`); for (const f of files) { out.push(`    - 원래 글 #${f.wr_id}: ${f.source} (data/file/${b.bo_table}/${f.file})${why ? ' · ' + why(f) : ''}`); } } };
   list('폴더에서 못 찾은 첨부', sum.missing);
@@ -369,7 +466,7 @@ $('import-run').onclick = () => run(async () => {
     if (made) { await refresh(); importClearList(); }
   }
   lines.push('공통 안내',
-    '  - 댓글·비밀글의 원래 비밀번호는 옮길 수 없어서, 가져온 댓글은 관리자만 삭제할 수 있어요.',
+    '  - 댓글의 원래 비밀번호는 옮길 수 없어서, 가져온 댓글은 관리자만 삭제할 수 있어요.',
     '  - 회원 정보·비밀번호·IP·이메일은 옮기지 않았어요.',
     '  - 새로 만든 공간은 비활성이에요. 게시판·방명록 관리에서 확인 후 공개하고, 메뉴 관리에서 연결해 주세요.',
     '  - 매칭을 바꿔 다시 넣으려면 관리 메뉴의 「공간 비우기」로 비운 뒤 다시 실행하세요.');
