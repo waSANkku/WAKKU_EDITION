@@ -173,7 +173,7 @@
     if (a === 'post') return post(+b || 0);
     if (a === 'write' || a === 'edit') {
       if (!S.admin) { location.assign('../admin/'); return; }
-      await loadScript('../skins/review/review-editor.js');
+      await loadScript('../skins/review/review-editor.js?v=20261228-draft1');
       return window.NHReviewEditor.show(a === 'edit' ? +b || 0 : 0);
     }
     if (a === 'login') { location.assign('../admin/'); return; }

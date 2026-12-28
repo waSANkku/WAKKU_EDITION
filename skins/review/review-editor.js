@@ -52,12 +52,14 @@
   async function show(id) {
     let cats = [];
     try { cats = (await api('review_cats')).data.map(c => c.name); } catch (e) { /* 목록을 못 불러와도 새 분류 입력은 가능 */ }
-    let saved = null, rating = null, getMeta = null;
+    let saved = null, rating = null, getMeta = null, getDraft = null;
 
     const ext = {
       titleLabel: '작품명',
       load: async () => { saved = (await api('review_post', { query: `&id=${id}` })).data; return saved; },
       collect: () => getMeta(),
+      draft: () => getDraft(),
+      restore: d => { saved = { ...saved, ...d }; },
       head: title => {
         const p = saved || { category: '', rating: 0, thumb: '', plot: '', spoiler: false };
 
@@ -113,6 +115,8 @@
           if (!c) { toast('분류를 선택해 주세요.', true); (sel.value === NEW ? newCat : sel).focus(); return null; }
           return { category: c, rating: rating.value, plot: plot.value.trim(), thumb: thumbUrl, spoiler: spoiler.checked };
         };
+
+        getDraft = () => ({ category: catValue(), rating: rating.value, plot: plot.value, thumb: thumbUrl, spoiler: spoiler.checked });
 
         const box = (num, name, ...kids) => h('fieldset', { class: 'rv-sec-f' }, h('legend', null, h('i', null, num), name), kids);
         return [

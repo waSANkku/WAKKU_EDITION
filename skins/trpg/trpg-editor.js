@@ -30,7 +30,8 @@
     });
     field.addEventListener('blur', () => { if (field.value.trim()) add(false); });
     draw();
-    return { el: wrap, get value() { if (field.value.trim()) add(false); return [...list]; } };
+    return { el: wrap, get value() { if (field.value.trim()) add(false); return [...list]; },
+      get peek() { return [...list, field.value.trim()].filter(Boolean); } };   // 임시저장용: 입력 중인 칸을 건드리지 않고 읽기만 해요
   }
 
   // Imgur / ImgBB: 서버가 대신 올려요(API 키는 서버 설정에만 있음). XHR로 진행률 표시.
@@ -152,6 +153,9 @@
   async function show(id, ctx) {
     let post = { title: '', body: '', rule: '', campaign: '', writer: '', gm: '', pcs: [], date_start: '', date_end: '', thumb: '', session_url: '', has_password: false };
     if (id) post = (await api('trpg_post', { query: `&id=${id}` })).data;
+    const draft = await NHDraft.open(id, post.updated_at);
+    const stored = post;   // 서버에 저장된 글. 임시본을 이어 써도 본문 저장 위치 안내는 이 값으로 보여줘요
+    if (draft.data) post = { ...post, ...draft.data };
     const known = await ctx.load(true).catch(() => []);
     const uniq = f => [...new Set(known.map(f).filter(Boolean))];
 
@@ -231,9 +235,9 @@
       h('button', { type: 'button', class: 'btn', onclick: () => { opened = true; showBody('code'); } }, '코드 편집기·미리보기 열기 (느릴 수 있어요)'));
     const txtPrev = h('div', { class: 'tp-txtprev' }, txtLive.el);
     // 저장 위치: '파일 첨부' 탭에서 저장하면 서버 파일로, RICH·코드 탭에서 저장하면 DB로 들어가요.
-    const txtNote = h('small', null, !post.body ? '첨부한 내용은 DB가 아니라 서버의 비공개 파일로 저장돼요. 용량이 큰 로그에 좋아요.'
-      : wasFile ? `지금 본문(${mb(post.body.length)})은 파일로 저장돼 있어요. 새 파일을 고르면 교체되고, 그대로 저장하면 유지돼요.`
-        : `지금 본문(${mb(post.body.length)})은 DB에 저장돼 있어요. 이 탭에서 저장하면 파일로 옮겨져요(다시 첨부하지 않아도 돼요).`);
+    const txtNote = h('small', null, !stored.body ? '첨부한 내용은 DB가 아니라 서버의 비공개 파일로 저장돼요. 용량이 큰 로그에 좋아요.'
+      : stored.body_src === 'file' ? `지금 본문(${mb(stored.body.length)})은 파일로 저장돼 있어요. 새 파일을 고르면 교체되고, 그대로 저장하면 유지돼요.`
+        : `지금 본문(${mb(stored.body.length)})은 DB에 저장돼 있어요. 이 탭에서 저장하면 파일로 옮겨져요(다시 첨부하지 않아도 돼요).`);
     const txtPicker = NHFilePicker.create({
       accept: '.txt,text/plain', hint: 'TXT · 내용은 HTML · 최대 12MB', maxSize: 12 * 1024 * 1024, upload: readTxt,
       onDone: d => { htmlSrc = d.text; if (htmlSrc.length <= BIG) { txtLive.set(htmlSrc); txtPrev.hidden = false; } if (code) code.setValue(htmlSrc); },
@@ -302,6 +306,7 @@
       if (credits) json.credits = credits.value;
       try {
         const { data } = await api('trpg_save', { method: 'POST', json });
+        await draft.clear();
         toast('저장했어요.'); location.replace(`#/post/${data.id}`);   // 입력폼이 기록에 남지 않게 바꿔요
       } catch (e) { toast(e.message, true); }
     };
@@ -309,6 +314,7 @@
     const section = (num, name, ...kids) => h('fieldset', { class: 'tp-sec' }, h('legend', null, h('i', null, num), name), kids);
     view.replaceChildren(h('div', { class: 'paper tp-paper' }, h('form', { class: 'editor tp-form', onsubmit: e => { e.preventDefault(); save(); } },
       h('h2', { class: 'tp-formtitle' }, id ? '세션 로그 수정' : '새 세션 로그'),
+      post.pw_lost ? h('p', { class: 'tp-note' }, '비밀번호는 임시저장하지 않아요. 바꾸던 비밀번호가 있었다면 아래 06에서 다시 입력해 주세요.') : null,
       section('01', '기본 정보', camps,
         h('div', { class: 'tp-grid2' }, field('룰 종류', rule, '룰 목록은 관리자 → 콘텐츠에서 일괄 추가·수정해요. 여기서 새 룰을 바로 추가할 수도 있어요.')),
         campBox, titleField, campField, partBox, spoilBox, field('시나리오 개요', synopsis, '줄바꿈이 그대로 표시돼요. 최대 1500자.')),
@@ -318,9 +324,17 @@
       section('05', '본문', bodySeg.el, bodyPanels.rich, bodyPanels.code, bodyPanels.txt),
       section('06', '세션룸 · 공개 설정', field('세션룸 URL', session), field('비밀번호', pw, '설정하면 관리자 외에는 비밀번호를 입력해야 글을 볼 수 있어요. 지우면 공개로 바뀌어요.'), pwExtra),
       credits ? section('07', '카피라이트 (선택)', h('div', { class: 'tp-src' }, h('small', null, '썸네일·시나리오·로그 디자인 등의 저작권을 적어요. 글 상단에 표시되고, 비워 두면 나오지 않아요.')), credits.el) : null,
-      h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'),
+      h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'), draft.status,
         h('button', { class: 'btn solid', type: 'submit' }, 'SAVE')))));
-    showBody(wasFile || post.body_missing ? 'txt' : 'code');
+    showBody(wasFile ? 'txt' : 'code');   // 본문 파일이 없어진 글(body_missing)도 body_src가 file이에요
+    draft.watch(() => ({
+      title: (isCamp.checked ? part : title).value, campaign: isCamp.checked ? camp.value : '', rule: ruleValue(), ep_no: epNo.value,
+      spoiler: spoiler.checked, spoiler_thumb: spoilerThumb.checked, spoiler_syn: spoilerSyn.checked, synopsis: synopsis.value,
+      writer: writer.value, gm: gm.value, pcs: pcs.peek, date_start: d1.value, date_end: d2.value, thumb: thumbPick.value, thumb_pos: thumbPick.pos,
+      session_url: session.value, ...(credits ? { credits: credits.value } : {}),
+      body: (bodyKind === 'rich' && rich && richDirty ? rich.getHTML() : htmlSrc).replace(/\r\n?/g, '\n'), body_src: bodyKind === 'txt' ? 'file' : 'code',
+      pw_lost: pw.value !== (post.password || '') || (!!post.pw_lost && !pw.value)   // 비밀번호 자체는 저장하지 않아요
+    }));
   }
 
   window.NHTrpgEditor = { show, campaign };

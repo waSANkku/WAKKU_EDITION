@@ -254,12 +254,15 @@ async function pickImage() {                        // toolbar "image" button: c
 }
 
 // ext(선택): 스킨이 에디터에 끼우는 확장. { load(): 글 불러오기, head(titleInput): 제목 입력을 포함한 상단 요소들,
-//   collect(): 저장 요청에 더할 필드(null이면 저장 중단), titleLabel: 제목 입력 이름 }
+//   collect(): 저장 요청에 더할 필드(null이면 저장 중단), titleLabel: 제목 입력 이름,
+//   draft(): 임시저장에 더할 필드(검사·포커스 이동 없이 읽기만), restore(d): 임시본을 head()의 처음 값으로 쓰기 }
 async function showEditor(id, ext) {
   if (!canWrite()) { location.hash = '#/login'; return; }
   let post = { kind: 'rich', title: '', body: '', file: null };
   if (id) post = ext && ext.load ? await ext.load() : (await api('post', { query: `&id=${id}` })).data;
   if (!S.admin && id && !post.mine) { toast('본인이 작성한 글만 수정할 수 있어요.', true); location.hash = `#/post/${id}`; return; }
+  const draft = await NHDraft.open(id, post.updated_at);
+  if (draft.data) { post = { ...post, ...draft.data }; if (ext && ext.restore) ext.restore(draft.data); }
   let kind = S.admin ? post.kind : 'rich', file = post.kind === 'pdf' ? post.file : null, rich = null, code = null, timer = 0;
 
   const title = h('input', { class: 'ed-title', maxlength: 200, placeholder: '제목을 입력하세요', value: post.title });
@@ -349,6 +352,7 @@ async function showEditor(id, ext) {
     else { body = note.value; if (!file) { toast('PDF 파일을 먼저 올려 주세요.', true); return; } }
     try {
       const { data } = await api('save', { method: 'POST', json: Object.assign({ id: id || 0, kind, title: t, body, file: kind === 'pdf' ? file : null }, extra) });
+      await draft.clear();
       toast('저장했어요.'); location.hash = `#/post/${data.id}`;
     } catch (e) { toast(e.message, true); }
   };
@@ -357,9 +361,14 @@ async function showEditor(id, ext) {
     ext && ext.head ? ext.head(title) : title,
     S.admin ? h('div', { class: 'ed-kinds' }, Object.values(tabs)) : null,
     panels.rich, S.admin ? panels.html : null, S.admin ? panels.pdf : null,
-    h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'),
+    h('div', { class: 'ed-actions' }, h('a', { class: 'btn', href: id ? `#/post/${id}` : '#/' }, 'CANCEL'), draft.status,
       h('button', { class: 'btn solid', type: 'submit' }, 'SAVE')))));
   setKind(kind);
+  draft.watch(() => ({
+    kind, title: title.value, file: kind === 'pdf' ? file : null,
+    body: (kind === 'pdf' ? note.value : kind === 'rich' && rich && richDirty ? rich.getHTML() : htmlSrc).replace(/\r\n?/g, '\n'),
+    ...(ext && ext.draft ? ext.draft() : {})
+  }));
 }
 
 // ---------------------------------------------------------------- router
