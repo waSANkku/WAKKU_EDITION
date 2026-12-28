@@ -95,7 +95,7 @@
 .rt-go{height:32px;padding:0 14px;border:0;background:var(--pnk,#10162e);color:var(--m-fg-fff,#fff);font:500 12px 'Pretendard Variable','Pretendard',sans-serif;cursor:pointer}.rt-go:hover{background:var(--pt-d,#12b5ae);color:var(--m-fg-05060f,#05060f)}
 .rt-styles{display:flex;flex-direction:column;gap:8px;width:220px}
 .rt-style{display:block;width:100%;padding:6px;border:1px solid transparent;background:none;cursor:pointer;text-align:left}.rt-style:hover{background:var(--m-bg-f3f6fd,#f3f6fd);border-color:var(--m-bd-d5dcef,#d5dcef)}
-.rt-sample{margin:0!important;pointer-events:none;font-size:13px}
+.rt-sample{margin:0!important;pointer-events:none;font-size:13px}.rt-style div.rt-sample{padding:9px 12px}
 .rt-preset{padding:7px 10px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;font-family:'Pretendard Variable','Pretendard',sans-serif;color:var(--pnk,#10162e)}.rt-preset:hover{background:var(--m-bg-f3f6fd,#f3f6fd);border-color:var(--m-bd-d5dcef,#d5dcef)}
 .rt-preset.p-h1{font-size:22px;font-weight:700}.rt-preset.p-h2{font-size:17px;font-weight:700}.rt-preset.p-em{color:var(--pt-d,#0a8f8a);font-weight:700}
 .rt-preset.p-mark{background:var(--m-bg-d9f7ff,#d9f7ff);font-weight:700}.rt-preset.p-small{font-size:12px;color:var(--m-fg-6b7595,#6b7595)}
@@ -104,19 +104,74 @@
 .rt-edit .ql-editor{height:100%;overflow-y:auto;min-height:0;padding:24px 28px;line-height:1.8;color:var(--pnk,#10162e)}
 
 /* ---------- custom block styles (editor + post viewer share these) ---------- */
-.ql-editor blockquote.ql-qs-1{border-left:3px solid var(--pa,#3556c9);margin:1em 0;padding:4px 16px;color:var(--m-fg-4b5575,#4b5575)}
-.ql-editor blockquote.ql-qs-2{position:relative;margin:1.4em 0;padding:34px 24px 14px;border:0;text-align:center;font-size:1.12em;color:var(--pnk2,#1b2547)}
+:is(.ql-editor blockquote,.rt-sample).ql-qs-1.ql-qs-1{border-left:3px solid var(--pa,#3556c9);margin:1em 0;padding:4px 16px;color:var(--m-fg-4b5575,#4b5575)}
+:is(.ql-editor blockquote,.rt-sample).ql-qs-2.ql-qs-2{position:relative;margin:1.4em 0;padding:34px 24px 14px;border:0;text-align:center;font-size:1.12em;color:var(--pnk2,#1b2547)}
 .ql-editor blockquote.ql-qs-2::before{content:"\201C";position:absolute;top:-4px;left:50%;transform:translateX(-50%);font:700 60px/1 Georgia,serif;color:var(--pt-d,#12b5ae);text-shadow:0 0 14px rgba(var(--pt-rgb,51,255,248),.5)}
-.ql-editor blockquote.ql-qs-3{margin:1em 0;padding:14px 18px;border:1px solid var(--m-bd-c9d3ea,#c9d3ea);border-left:4px solid var(--pt-d,#12b5ae);background:var(--m-bg-eef2fb,#eef2fb);color:var(--pnk2,#1b2547)}
-.ql-editor .ql-box-1{margin:.8em 0;padding:14px 16px;border:1px solid var(--m-bd-c7dcff,#c7dcff);background:var(--m-bg-eef6ff,#eef6ff)}
-.ql-editor .ql-box-2{margin:.8em 0;padding:14px 16px;border-left:4px solid var(--pt-d,#12b5ae);background:var(--m-bg-e9fbf9,#e9fbf9)}
-.ql-editor .ql-box-3{margin:.8em 0;padding:14px 16px;background:var(--pnk,#10162e);color:var(--m-fg-e8ecff,#e8ecff);box-shadow:0 0 18px rgba(var(--pt-rgb,51,255,248),.25)}
-.ql-editor hr{border:0;margin:1.6em 0;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea);overflow:visible}
-.ql-editor hr.ql-hr-2{height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0);background:none}
-.ql-editor hr.ql-hr-3{height:auto;background:none;text-align:center;line-height:1}
-.ql-editor hr.ql-hr-3::after{content:"\2022  \2022  \2022";letter-spacing:.4em;color:var(--pt-d,#12b5ae);font-size:18px}
+:is(.ql-editor blockquote,.rt-sample).ql-qs-3.ql-qs-3{margin:1em 0;padding:14px 18px;border:1px solid var(--m-bd-c9d3ea,#c9d3ea);border-left:4px solid var(--pt-d,#12b5ae);background:var(--m-bg-eef2fb,#eef2fb);color:var(--pnk2,#1b2547)}
+:is(.ql-editor,.rt-style) .ql-box-1{margin:.8em 0;padding:14px 16px;border:1px solid var(--m-bd-c7dcff,#c7dcff);background:var(--m-bg-eef6ff,#eef6ff)}
+:is(.ql-editor,.rt-style) .ql-box-2{margin:.8em 0;padding:14px 16px;border-left:4px solid var(--pt-d,#12b5ae);background:var(--m-bg-e9fbf9,#e9fbf9)}
+:is(.ql-editor,.rt-style) .ql-box-3{margin:.8em 0;padding:14px 16px;background:var(--pnk,#10162e);color:var(--m-fg-e8ecff,#e8ecff);box-shadow:0 0 18px rgba(var(--pt-rgb,51,255,248),.25);color:oklch(from var(--pnk,#10162e) clamp(.16,(.66 - l)*1000,.95) 0 0)}
+/* 박스 4: 스포일러 주의 안내(접지 않고 알리기만 해요) */
+:is(.ql-editor,.rt-style) .ql-box-4{margin:.8em 0;padding:12px 16px;border:1px solid color-mix(in srgb,#e5344d 45%,transparent);border-left:4px solid #e5344d;background:color-mix(in srgb,#e5344d 8%,var(--m-bg-fff,#fff))}
+.ql-editor .ql-box-4:not(li,.ql-box-4+.ql-box-4)::before{content:"\26A0\FE0E  스포일러 주의";display:block;font:700 15px/1.7 'Pretendard Variable','Pretendard',sans-serif;color:color-mix(in srgb,#e5344d 80%,currentColor)}
+/* 엔터로 이어 쓴 같은 스타일의 박스·인용구는 한 덩어리로 붙여요(에디터는 줄마다 문단을 따로 만들어요) */
+.ql-editor .ql-box-1+.ql-box-1,.ql-editor .ql-box-2+.ql-box-2,.ql-editor .ql-box-3+.ql-box-3,.ql-editor .ql-box-4+.ql-box-4,.ql-editor blockquote.ql-qs-1+.ql-qs-1,.ql-editor blockquote.ql-qs-2+.ql-qs-2,.ql-editor blockquote.ql-qs-3+.ql-qs-3{margin-top:-1px;padding-top:1px;border-top:0}
+.ql-editor .ql-box-1:has(+.ql-box-1),.ql-editor .ql-box-2:has(+.ql-box-2),.ql-editor .ql-box-3:has(+.ql-box-3),.ql-editor .ql-box-4:has(+.ql-box-4),.ql-editor blockquote.ql-qs-1:has(+.ql-qs-1),.ql-editor blockquote.ql-qs-2:has(+.ql-qs-2),.ql-editor blockquote.ql-qs-3:has(+.ql-qs-3){margin-bottom:0;padding-bottom:0;border-bottom:0}
+.ql-editor blockquote.ql-qs-2+.ql-qs-2::before{display:none}
+/* 스타일 3의 그림자가 이어진 줄 사이에 비치지 않게 */
+.ql-editor .ql-box-3:has(+.ql-box-3){clip-path:inset(-24px -24px 0)}
+.ql-editor .ql-box-3+.ql-box-3{clip-path:inset(0 -24px -24px)}
+.ql-editor .ql-box-3+.ql-box-3:has(+.ql-box-3){clip-path:inset(0 -24px)}
+/* 스포일러: 쓰는 화면은 내용을 그대로 두고 왼쪽 여백에 선만(richeditor.js의 markSpoilers), 보는 화면은 접힌 상자 */
+.rt-sp-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.rt-sp-marks i{position:absolute;left:5px;width:3px;border-radius:2px;background:var(--pa,#3556c9);opacity:.75}
+.nh-sp{margin:.8em 0;border:1px dashed color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 4%,transparent);white-space:normal}
+.nh-sp>summary{padding:9px 14px;font:600 13px/1.6 'Pretendard Variable','Pretendard',sans-serif;opacity:.6;cursor:pointer}
+.nh-sp>summary::after{content:" · 눌러서 펼치기";font-weight:400}.nh-sp[open]>summary::after{content:" · 접기"}
+.nh-sp>summary:is(:hover,:focus-visible){opacity:1}
+.nh-sp>div{padding:2px 14px 12px;white-space:pre-wrap}
+/* 각주: 쓰는 화면은 번호만(누르면 고쳐요), 보는 화면은 번호 + 아래 목록 */
+.rt-edit{counter-reset:nh-fn}
+.ql-editor .ql-fn{counter-increment:nh-fn;cursor:pointer}
+.ql-editor[contenteditable=true] .ql-fn>span{font-size:0}
+.ql-editor[contenteditable=true] .ql-fn>span::before{content:"[" counter(nh-fn) "]";font-size:12px;font-weight:500;line-height:1;position:relative;top:-5px;color:var(--pa,#3556c9)}
+.ql-editor[contenteditable=true] .ql-fn:hover>span::before{text-decoration:underline}
+.rt-notebox{flex-wrap:wrap}
+.rt-note-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1 1 100%}
+.rt-note-label{margin-left:6px;font:500 12px/1 'Pretendard Variable','Pretendard',sans-serif}
+.rt-n-bold{font-weight:800}.rt-n-italic{font-style:italic}.rt-n-underline{text-decoration:underline}.rt-n-strike{text-decoration:line-through}
+.rt-note-edit.ql-container{flex:1 1 100%;height:auto;border:1px solid var(--m-bd-c9d3ea,#c9d3ea);font-size:14px}
+.rt-note-edit .ql-editor{height:auto!important;min-height:76px!important;max-height:160px;padding:8px 10px!important;overflow-y:auto;font-size:14px!important;line-height:1.6!important}
+.rt-note-edit .ql-editor.ql-blank::before{left:10px;right:10px}
+.nh-fn,.nh-fns li>button{padding:0 1px;border:0;background:none;color:var(--pa,#3556c9);font:500 12px/1 'Pretendard Variable','Pretendard',sans-serif;letter-spacing:0;cursor:pointer}
+.nh-fn{vertical-align:super}
+:is(.nh-fn,.nh-fns li>button):is(:hover,:focus-visible){text-decoration:underline}
+.nh-fns{margin-top:28px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);font:400 13.5px/1.7 'Pretendard Variable','Pretendard',sans-serif;overflow-wrap:anywhere}
+.nh-fns>strong{font-weight:700}
+.nh-fns ol{display:grid;gap:3px;margin:6px 0 0;padding:0;list-style:none}
+.nh-fns li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:baseline;margin:0}
+.nh-fns li[hidden]{display:none}
+:is(.nh-fns,.nh-note) a{color:inherit;text-decoration:underline}
+.nh-note{box-sizing:border-box;border:1px solid var(--m-bd-c9d3ea,#c9d3ea);background:var(--m-bg-fff,#fff);color:var(--pnk,#10162e);font:400 14px/1.7 'Pretendard Variable','Pretendard',sans-serif;overflow-wrap:anywhere}
+.nh-note-bubble,.nh-note[open]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start}
+.nh-note>strong{font-weight:600;color:var(--pa,#3556c9)}
+.nh-note-x{width:28px;height:28px;margin:-3px -6px 0 0;padding:0;border:0;background:none;color:inherit;font-size:12px;opacity:.6;cursor:pointer}.nh-note-x:is(:hover,:focus-visible){opacity:1}
+.nh-note-bubble{position:fixed;z-index:1000;width:max-content;max-width:min(340px,calc(100vw - 16px));padding:10px 14px;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.nh-note-bubble::before{content:"";position:absolute;top:-6px;left:var(--tip,50%);width:10px;height:10px;margin-left:-5px;border:inherit;border-width:1px 0 0 1px;background:inherit;rotate:45deg}
+.nh-note-bubble.is-above::before{top:auto;bottom:-6px;border-width:0 1px 1px 0}
+.nh-note-popup{width:min(420px,calc(100vw - 32px));max-width:none;max-height:70vh;margin:auto;padding:18px;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:15px;overflow-y:auto}
+.nh-note-popup::backdrop{background:rgba(0,0,0,.45)}
+.nh-note-popup .nh-note-x{width:36px;height:36px;margin:-8px -8px 0 0;font-size:14px}
+.nh-fn.on,.nh-fns li.on{animation:nh-fn-on 1.6s ease-out}
+@keyframes nh-fn-on{0%,40%{background:color-mix(in srgb,var(--pa,#3556c9) 22%,transparent)}100%{background:transparent}}
+/* 취소선: 글자도 밝은 회색으로(배경에 맞춰 옅어져요). 글자색을 따로 고르면 그 색이 이겨요 */
+:is(.ql-editor,.nh-fns,.nh-note) :is(s,strike,del){color:color-mix(in srgb,currentColor 42%,transparent)}
+:is(.ql-editor,.rt-style) hr{border:0;margin:1.6em 0;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea);overflow:visible}
+:is(.ql-editor,.rt-style) hr.ql-hr-2{height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0);background:none}
+:is(.ql-editor,.rt-style) hr.ql-hr-3{height:auto;background:none;text-align:center;line-height:1}
+:is(.ql-editor,.rt-style) hr.ql-hr-3::after{content:"\2022  \2022  \2022";letter-spacing:.4em;color:var(--pt-d,#12b5ae);font-size:18px}
 .rt-sample.ql-qs-2::before{display:none}
-.rt-sample.ql-qs-2{padding:10px}
+.rt-sample.ql-qs-2.ql-qs-2{padding:10px}
 .rt-sample.ql-hr-1,.rt-sample.ql-hr-2,.rt-sample.ql-hr-3{margin:8px 0!important;width:100%}
 
 /* resize handle under both editors */
@@ -185,9 +240,9 @@ body.resizing{cursor:ns-resize;user-select:none;-webkit-user-select:none}body.re
 @keyframes ql-holo{to{background-position:300% 0}}
 .ql-fx-3d{font-family:'Jua','Pretendard Variable',sans-serif;font-size:1.1em;color:var(--fx-accent,var(--pt2,#6fa4ff));text-shadow:1px 1px 0 var(--fx-accent,var(--pt2,#4a82e8)),2px 2px 0 var(--fx-accent,var(--pt2,#4a82e8)),3px 3px 0 #2f5fc4,4px 4px 8px rgba(47,95,196,.3)}
 .ql-fx-outline{font-weight:800;letter-spacing:.04em;color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.6px var(--fx-color,var(--pa,#3556c9))}
-.ql-editor hr.ql-hr-4{height:auto;background:none;text-align:center;line-height:1}
-.ql-editor hr.ql-hr-4::after{content:"\2726\00a0 \2727\00a0 \2726";letter-spacing:.5em;font-size:16px;color:var(--fx-color,var(--pt-d,#12b5ae));text-shadow:0 0 8px color-mix(in srgb,var(--fx-color,rgb(51,255,248)) 60.0%,transparent)}
-.ql-editor hr.ql-hr-5{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
+:is(.ql-editor,.rt-style) hr.ql-hr-4{height:auto;background:none;text-align:center;line-height:1}
+:is(.ql-editor,.rt-style) hr.ql-hr-4::after{content:"\2726\00a0 \2727\00a0 \2726";letter-spacing:.5em;font-size:16px;color:var(--fx-color,var(--pt-d,#12b5ae));text-shadow:0 0 8px color-mix(in srgb,var(--fx-color,rgb(51,255,248)) 60.0%,transparent)}
+:is(.ql-editor,.rt-style) hr.ql-hr-5{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
 @media (prefers-reduced-motion:reduce){.ql-fx-holo{animation:none}}
 
 /* FX popover */

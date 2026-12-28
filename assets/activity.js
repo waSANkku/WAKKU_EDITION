@@ -44,6 +44,116 @@ window.NHActivity = (() => {
     });
   }
   // 이미 그려진 DOM(리치 글 본문)의 글자 노드 안 @{이름}을 이모티콘으로 바꿔요. 코드·링크 안은 건드리지 않아요.
+  // 스포일러로 표시한 줄(ql-sp-1)을 이어진 것끼리 묶어 접어 둬요. 화면에서만 가리는 기능이라 비공개 수단은 아니에요.
+  function foldSpoilers(root) {
+    const marked = n => n.classList.contains('ql-sp-1') || (/^[OU]L$/.test(n.tagName) && [...n.children].some(li => li.classList.contains('ql-sp-1')));
+    let box = null;
+    for (const node of [...root.children]) {
+      if (!marked(node)) { box = null; continue; }
+      if (!box) {
+        const fold = document.createElement('details'), label = document.createElement('summary');
+        fold.className = 'nh-sp';
+        label.textContent = '스포일러';
+        box = document.createElement('div');
+        fold.append(label, box);
+        node.before(fold);
+      }
+      box.append(node);
+    }
+  }
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function noteBody(node) {                              // 각주 내용(글자 서식 포함). 인터넷 주소는 링크로
+    const body = make('span');
+    body.append(...[...node.childNodes].map(n => n.cloneNode(true)));
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    texts.forEach(n => {
+      const parts = n.nodeValue.replace(/\uFEFF/g, '').split(/(https?:\/\/[^\s<>"']+)/);
+      n.replaceWith(...parts.map((part, k) => {
+        if (k % 2 === 0) return part;
+        const a = make('a', '', part); a.href = part; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; return a;
+      }));
+    });
+    return body;
+  }
+  // 각주 내용 보기: 휴대폰은 번호를 누르면 팝업, PC는 번호에 마우스를 올리면 말풍선
+  const noteOnTap = () => matchMedia('(hover: none)').matches;   // 창 폭이 아니라 마우스가 있는지로 구분해요
+  function openNotePopup(no, node) {
+    const events = new AbortController(), box = make('dialog', 'nh-note nh-note-popup'), close = make('button', 'nh-note-x', '✕');
+    close.type = 'button'; close.setAttribute('aria-label', '닫기');
+    close.onclick = () => box.close();
+    box.setAttribute('aria-label', `각주 ${no}`);
+    box.append(make('strong', '', no), noteBody(node), close);
+    box.onclick = e => { if (e.target === box) box.close(); };
+    box.onclose = () => { events.abort(); box.remove(); };
+    addEventListener('hashchange', () => box.close(), { signal: events.signal });   // 다른 글로 넘어가면 닫아요
+    document.body.append(box);
+    box.showModal();
+  }
+  let closeBubble = () => {};
+  function openNoteBubble(mark, no, node) {
+    closeBubble();
+    const events = new AbortController(), on = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal, passive: true });
+    const box = make('div', 'nh-note nh-note-bubble');
+    let timer = 0;
+    const close = () => { clearTimeout(timer); events.abort(); box.remove(); };
+    const later = () => { clearTimeout(timer); timer = setTimeout(close, 180); };   // 말풍선 안의 링크로 옮겨 갈 틈
+    closeBubble = close;
+    box.setAttribute('role', 'tooltip');
+    box.append(make('strong', '', no), noteBody(node));
+    document.body.append(box);
+    const at = mark.getBoundingClientRect(), mid = at.left + at.width / 2, wide = document.documentElement.clientWidth, below = at.bottom + box.offsetHeight + 18 < innerHeight;
+    const left = Math.max(8, Math.min(wide - box.offsetWidth - 8, mid - box.offsetWidth / 2));
+    box.classList.toggle('is-above', !below);
+    box.style.left = left + 'px';
+    box.style.top = (below ? at.bottom + 9 : at.top - box.offsetHeight - 9) + 'px';
+    box.style.setProperty('--tip', Math.max(12, Math.min(box.offsetWidth - 12, mid - left)) + 'px');
+    on(mark, 'pointerleave', later); on(box, 'pointerleave', later);
+    on(mark, 'pointerenter', () => clearTimeout(timer)); on(box, 'pointerenter', () => clearTimeout(timer));
+    on(mark, 'blur', later); on(window, 'scroll', close); on(window, 'hashchange', close);
+    on(document, 'keydown', e => { if (e.key === 'Escape') close(); });
+  }
+  // 각주(ql-fn)를 [1] 번호로 바꾸고 목록을 만들어 돌려줘요. 없으면 null. 스포일러를 접은 뒤에 불러야 해요.
+  // 스포일러 안의 각주는 그 구간이 펼쳐져 있을 때만 말풍선 · 팝업과 목록에 나와요.
+  function goNote(target, focus) {
+    closeBubble();
+    for (let f = target.closest('details'); f; f = f.parentElement.closest('details')) f.open = true;
+    target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    target.classList.remove('on'); void target.offsetWidth; target.classList.add('on');
+    focus.focus({ preventScroll: true });
+  }
+  function footnotes(root) {
+    const notes = [...root.querySelectorAll('.ql-fn')];
+    if (!notes.length) return null;
+    const section = make('section', 'nh-fns'), list = make('ol'), rows = [];
+    section.setAttribute('aria-label', '각주');
+    section.append(make('strong', '', '각주'), list);
+    const sync = () => { rows.forEach(({ row, folds }) => { row.hidden = folds.some(f => !f.open); }); section.hidden = rows.every(({ row }) => row.hidden); };
+    notes.forEach((node, i) => {
+      const no = `[${i + 1}]`, folds = [];
+      for (let f = node.closest('details'); f; f = f.parentElement?.closest('details')) if (f.matches('.nh-sp, .is-sp')) folds.push(f);
+      const mark = make('button', 'nh-fn', no), row = make('li'), back = make('button', '', no);
+      mark.type = back.type = 'button';
+      mark.setAttribute('aria-label', `각주 ${i + 1} 보기`);
+      back.title = '본문으로 돌아가기'; back.setAttribute('aria-label', `각주 ${i + 1}, 본문으로 돌아가기`);
+      mark.onclick = e => {
+        e.preventDefault(); e.stopPropagation();
+        if (folds.some(f => !f.open)) { folds.forEach(f => { f.open = true; }); return; }   // 접힌 스포일러 제목에 달린 각주: 그 구간부터 펼쳐요
+        if (noteOnTap()) openNotePopup(no, node); else goNote(row, back);
+      };
+      const hint = () => { if (!noteOnTap() && folds.every(f => f.open)) openNoteBubble(mark, no, node); };
+      mark.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !document.querySelector('.nh-note-bubble')?.contains(e.relatedTarget)) hint(); });
+      mark.addEventListener('focus', () => { if (mark.matches(':focus-visible')) hint(); });   // 키보드로 옮겨 다닐 때
+      back.onclick = () => goNote(mark, mark);
+      folds.forEach(f => f.addEventListener('toggle', sync));
+      row.append(back, noteBody(node));
+      rows.push({ row, folds });
+      list.append(row);
+      node.replaceWith(mark);
+    });
+    sync();
+    return section;
+  }
   async function emoticonize(root) {
     if (!root || !/@\{/.test(root.textContent)) return;
     let items; try { items = await emoticons(); } catch { return; }
@@ -230,5 +340,5 @@ window.NHActivity = (() => {
       link.append(img); host.append(link);
     }
   }
-  return { tools, render, icon, emoticons, emoticonize, emoticonHtml };
+  return { tools, render, icon, emoticons, emoticonize, emoticonHtml, foldSpoilers, footnotes };
 })();

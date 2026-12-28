@@ -39,6 +39,7 @@
     code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
     emoji: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 0 0 7 0"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/>',
     quote: '<path d="M5 11h5v6H5zM13 11h5v6h-5z" fill="currentColor" stroke="none"/><path d="M5 17c0 2 1 3 3 3M13 17c0 2 1 3 3 3"/>',
+    spoiler: '<path d="M4 4l16 16"/><path d="M9.5 5.6A9.6 9.6 0 0 1 12 5.3c5 0 8.4 4.2 9.3 6.7a11.6 11.6 0 0 1-2.8 4M6 7.6A11.8 11.8 0 0 0 2.7 12c.9 2.5 4.3 6.7 9.3 6.7 1.5 0 2.9-.4 4.1-1"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/>',
     box: '<rect x="4" y="6" width="16" height="12" rx="2"/>', hr: '<path d="M4 12h16"/><path d="M8 7h8M8 17h8" opacity=".4"/>',
     eraser: '<path d="m14 5 5 5-8 8H7l-3-3z"/><path d="M9 10l5 5M13 18h7"/>'
   };
@@ -51,6 +52,23 @@
   }));
   const loadCss = href => { if (!cache[href]) { const l = el('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); cache[href] = 1; } };
 
+  // 각주 내용(HTML)에서 글자 서식만 남겨요. 붙여넣은 글도 여기를 지나므로 다른 태그 · 속성은 모두 버려요
+  const NOTE_TAGS = { STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', U: 'u', S: 's', STRIKE: 's', DEL: 's' };
+  function cleanNote(html) {
+    const out = el('div');
+    const walk = (from, to) => from.childNodes.forEach(n => {
+      if (n.nodeType === 3) { to.append(n.nodeValue.replace(/[\uFEFF\n]/g, '')); return; }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName)) return;
+      let box = to;
+      if (NOTE_TAGS[n.tagName]) { box = el(NOTE_TAGS[n.tagName]); to.append(box); }
+      const { color, backgroundColor } = n.style || {};
+      if (color || backgroundColor) { const s = el('span'); if (color) s.style.color = color; if (backgroundColor) s.style.backgroundColor = backgroundColor; box.append(s); box = s; }
+      walk(n, box);
+    });
+    walk(new DOMParser().parseFromString(String(html), 'text/html').body, out);
+    return out.innerHTML;
+  }
+
   function register() {                              // custom formats: sizes, fonts, line-height, quote/box styles, dividers
     if (register.done) return; register.done = true;
     const P = Quill.import('parchment');
@@ -58,7 +76,8 @@
     const Font = Quill.import('attributors/style/font'); Font.whitelist = FONTS.map(f => f[1]); Quill.register(Font, true);
     Quill.register(new P.Attributor.Style('lineheight', 'line-height', { scope: P.Scope.BLOCK, whitelist: LINES.map(l => l[0]) }), true);
     Quill.register(new P.Attributor.Class('qstyle', 'ql-qs', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3'] }), true);
-    Quill.register(new P.Attributor.Class('box', 'ql-box', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3'] }), true);
+    Quill.register(new P.Attributor.Class('box', 'ql-box', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3', '4'] }), true);
+    Quill.register(new P.Attributor.Class('spoiler', 'ql-sp', { scope: P.Scope.BLOCK, whitelist: ['1'] }), true);   // 보는 화면에서는 NHActivity.foldSpoilers가 접어요
     Quill.register(new P.Attributor.Class('fx', 'ql-fx', { scope: P.Scope.INLINE, whitelist: FX.map(f => f[0]) }), true);
     class FxColorStyle extends P.Attributor.Style {
       add(node, value) { if (!/^#[0-9a-f]{6}$/i.test(value)) return false; node.style.setProperty(this.keyName, value.toLowerCase()); return true; }
@@ -67,6 +86,12 @@
     }
     Quill.register(new FxColorStyle('fxcolor', '--fx-color', { scope: P.Scope.INLINE }), true);
     Quill.register(new FxColorStyle('fxaccent', '--fx-accent', { scope: P.Scope.INLINE }), true);
+    class Footnote extends Quill.import('blots/embed') {   // 각주: 글자 한 칸처럼 다뤄요. 보는 화면에서는 NHActivity.footnotes가 번호와 목록으로 바꿔요
+      static create(v) { const n = super.create(); n.innerHTML = cleanNote(v); n.title = n.textContent; return n; }
+      static value(n) { return cleanNote(n.innerHTML); }
+    }
+    Footnote.blotName = 'footnote'; Footnote.tagName = 'span'; Footnote.className = 'ql-fn';
+    Quill.register(Footnote, true);
     const BlockEmbed = Quill.import('blots/block/embed');
     class Divider extends BlockEmbed {
       static create(v) { const n = super.create(); n.setAttribute('class', 'ql-hr-' + (v || 1)); return n; }
@@ -76,8 +101,37 @@
     Quill.register(Divider);
   }
 
+  // 쓰는 화면의 스포일러 구간: 내용은 그대로 두고 왼쪽 여백에 선만 그어요. sections = 스포일러 제목이 아래 내용까지 접는 화면(캐릭터 프로필)
+  function markSpoilers(quill, box, sections) {
+    const root = quill.root, layer = el('div', 'rt-sp-marks');
+    layer.setAttribute('aria-hidden', 'true'); box.append(layer);
+    const isSp = n => n.classList.contains('ql-sp-1') || (/^[OU]L$/.test(n.tagName) && !!n.querySelector('.ql-sp-1'));
+    const spans = () => {
+      const out = []; let inside = 0, prev = false;      // inside = 접힐 문단의 제목 단계(1 제목, 2 소제목)
+      for (const n of root.children) {
+        const level = sections && /^H[1-6]$/.test(n.tagName) && n.textContent.trim() ? (Number(n.tagName[1]) <= 2 ? 1 : 2) : 0;
+        if (level && level <= inside) { inside = 0; prev = false; }
+        if (level && !inside && isSp(n)) { inside = level; prev = false; }
+        const on = inside > 0 || (isSp(n) && !(level && !inside));
+        if (on) { const top = n.offsetTop, end = top + n.offsetHeight; if (prev) out[out.length - 1].end = end; else out.push({ top, end }); }
+        prev = on;
+      }
+      return out;
+    };
+    let frame = 0;
+    const draw = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => {
+      layer.replaceChildren(...spans().map(({ top, end }) => { const bar = el('i'); bar.style.top = top - root.scrollTop + 'px'; bar.style.height = end - top + 'px'; return bar; }));
+    }); };
+    quill.on('text-change', draw);
+    root.addEventListener('scroll', draw, { passive: true });
+    root.addEventListener('load', draw, true);            // 그림이 늦게 뜨면 높이가 바뀌어요
+    new ResizeObserver(draw).observe(root);
+    if (document.fonts) document.fonts.ready.then(draw);
+    draw();
+  }
+
   async function create(host, opts) {
-    const o = Object.assign({ html: '', pickImage: null }, opts);
+    const o = Object.assign({ html: '', pickImage: null, spoiler: false, spoilerSections: false, footnote: false }, opts);
     loadCss(QUILL + 'quill.snow.css');
     await loadScript(QUILL + 'quill.min.js');
     register();
@@ -89,7 +143,7 @@
 
     const syncers = [];                                  // each: fmt => void
     const fmtNow = () => { const r = quill.getSelection(); return r ? quill.getFormat(r) : null; };
-    const keep = e => { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); };   // don't steal the text selection
+    const keep = e => { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !e.target.closest('.rt-note-edit')) e.preventDefault(); };   // don't steal the text selection
     const group = (...kids) => { const g = el('div', 'rt-g'); g.append(...kids); bar.append(g); return g; };
     const setFmt = (name, val) => { quill.format(name, val, 'user'); sync(); };
 
@@ -173,20 +227,37 @@
     // ---- quote / box / divider styles (sample cards, applied instantly)
     function styleMenu(btnHtml, title, cls, kind, apply, active) {
       const btn = button(btnHtml, title, () => {}, active), panel = el('div', 'rt-styles'); let dd;
-      for (const n of kind === 'hr' ? ['1', '2', '3', '4', '5'] : ['1', '2', '3']) {
+      for (const n of kind === 'hr' ? ['1', '2', '3', '4', '5'] : kind === 'box' ? ['1', '2', '3', '4'] : ['1', '2', '3']) {
         const it = el('button', 'rt-style'); it.type = 'button';
-        const sample = el(kind === 'hr' ? 'hr' : 'div', `${cls}${n} rt-sample`); if (kind !== 'hr') sample.textContent = kind === 'quote' ? '인용구 스타일 ' + n : '박스 스타일 ' + n;
+        const sample = el(kind === 'hr' ? 'hr' : 'div', `${cls}${n} rt-sample`); if (kind !== 'hr') sample.textContent = kind === 'quote' ? '인용구 스타일 ' + n : n === '4' ? '스포일러 주의' : '박스 스타일 ' + n;
         it.append(sample); it.onclick = () => choose(dd, () => apply(n)); panel.append(it);
       }
       const off = el('button', 'rt-link', '스타일 해제'); off.type = 'button'; off.onclick = () => choose(dd, () => apply(false)); panel.append(off);
       dd = dropdown(btn, panel);
       return dd.wrap;
     }
+    // 스포일러는 보는 화면이 접기를 지원하는 곳에서만 켜요(opts.spoiler)
+    const spoilerBtn = o.spoiler ? [button(icon('spoiler'), '스포일러 (접어서 가리기)', () => { quill.focus(); setFmt('spoiler', (fmtNow() || {}).spoiler ? false : '1'); }, f => f.spoiler)] : [];
+    if (o.spoiler) quill.keyboard.bindings[13].unshift({ key: 13, collapsed: true, format: ['header'], suffix: /^$/, handler(range, ctx) {   // 스포일러 제목 다음 줄은 일반 본문으로
+      if (!ctx.format.spoiler) return true;
+      quill.insertText(range.index, '\n', { header: ctx.format.header, spoiler: '1' }, 'user');
+      quill.formatLine(range.index + 1, 1, { header: false, spoiler: false }, 'user');
+      quill.setSelection(range.index + 1, 0, 'silent');
+      return false;
+    } });
     group(
       styleMenu(icon('quote'), '인용구', 'ql-qs-', 'quote', n => {
         if (n) { quill.format('blockquote', true, 'user'); quill.format('qstyle', n, 'user'); } else { quill.format('qstyle', false, 'user'); quill.format('blockquote', false, 'user'); } sync();
       }, f => f.blockquote),
-      styleMenu(icon('box'), '박스', 'ql-box-', 'box', n => setFmt('box', n || false), f => f.box),
+      styleMenu(icon('box'), '박스', 'ql-box-', 'box', n => {
+        const r = quill.getSelection(true);
+        if (n === '4' && quill.getLine(r.index)[0].length() <= 1) {   // 빈 줄이면 기본 안내 문구를 넣어요
+          const notice = '이 아래에는 스포일러가 포함되어 있어요.';
+          quill.insertText(r.index, notice, 'user'); quill.setSelection(r.index + notice.length, 0, 'silent');
+        }
+        setFmt('box', n || false);
+      }, f => f.box),
+      ...spoilerBtn,
       styleMenu(icon('hr'), '구분선', 'ql-hr-', 'hr', n => {
         if (!n) return;
         const r = quill.getSelection(true); quill.insertEmbed(r.index, 'divider', n, 'user'); quill.setSelection(r.index + 1, 0, 'silent');
@@ -195,7 +266,7 @@
     // ---- style presets
     const presets = el('div', 'rt-styles');
     let presetDD;
-    const block = ['header', 'blockquote', 'qstyle', 'box', 'lineheight', 'list', 'code-block', 'align'];
+    const block = ['header', 'blockquote', 'qstyle', 'box', 'spoiler', 'lineheight', 'list', 'code-block', 'align'];
     for (const [label, cls, run] of [
       ['제목', 'p-h1', () => { setFmt('header', 2); }], ['소제목', 'p-h2', () => { setFmt('header', 3); }],
       ['본문', 'p-body', () => { block.forEach(k => { try { quill.format(k, false, 'user'); } catch (e) { /* not applicable */ } }); sync(); }],
@@ -283,7 +354,56 @@
       emoPanel.append(b);
     }
     emoDD = dropdown(button(icon('emoji'), '이모지', () => {}), emoPanel);
-    group(linkDD.wrap, imgBtn, codeBtn, emoDD.wrap);
+    // 각주: 버튼을 누르면 커서(고른 글) 뒤에 넣고, 글 안의 번호를 누르면 그 각주를 고쳐요
+    const noteWrap = [];
+    if (o.footnote) {
+      const panel = el('div', 'rt-linkbox rt-notebox'), tools = el('div', 'rt-note-tools'), noteHost = el('div', 'rt-note-edit');
+      const put = el('button', 'rt-go', '넣기'), drop = el('button', 'rt-link', '각주 삭제'); put.type = drop.type = 'button';
+      panel.append(tools, noteHost, put, drop);
+      const note = new Quill(noteHost, { placeholder: '각주 내용', modules: { toolbar: false }, formats: ['bold', 'italic', 'underline', 'strike', 'color', 'background'] });
+      note.root.setAttribute('aria-label', '각주 내용');
+      const NOTE_MAX = 500;
+      let editing = null, at = 0, last = null;            // editing = 고치는 중인 각주의 글자 위치, last = 각주 안에서 고른 범위
+      const toolBtns = [['B', '굵게', 'bold'], ['I', '기울임', 'italic'], ['U', '밑줄', 'underline'], ['S', '취소선', 'strike']].map(([mark, title, name]) => {
+        const b = el('button', 'rt-b rt-n-' + name, mark); b.type = 'button'; b.title = title; b.dataset.format = name;
+        b.onclick = () => { note.focus(); note.format(name, !note.getFormat()[name], 'user'); };
+        tools.append(b); return b;
+      });
+      const paint = (name, v) => { const r = last && last.length ? last : { index: 0, length: note.getLength() }; note.formatText(r.index, r.length, name, v, 'user'); };   // 고른 글자가 없으면 각주 전체에
+      for (const [name, title, init] of [['color', '글자색', '#e5344d'], ['background', '형광펜', '#fff2a8']]) {
+        const pick = el('input', 'rt-pick'), off = el('button', 'rt-link', title + ' 지우기'); pick.type = 'color'; pick.value = init; pick.title = title; pick.setAttribute('aria-label', title); off.type = 'button';
+        pick.oninput = () => paint(name, pick.value); off.onclick = () => paint(name, false);
+        tools.append(el('span', 'rt-note-label', title), pick, off);
+      }
+      note.on('editor-change', () => { const r = note.getSelection(); if (!r) return; last = r; const f = note.getFormat(r); toolBtns.forEach(b => b.classList.toggle('on', !!f[b.dataset.format])); });
+      note.on('text-change', () => { if (note.getLength() > NOTE_MAX + 1) note.deleteText(NOTE_MAX, note.getLength() - NOTE_MAX - 1, 'silent'); });
+      const fill = html => { note.setText('', 'silent'); if (html) note.clipboard.dangerouslyPasteHTML('<p>' + html + '</p>', 'silent'); note.history.clear(); last = null; };
+      const noteBtn = button('각주', '각주 넣기', () => {});
+      const noteDD = dropdown(noteBtn, panel, () => {
+        if (editing === null) { const r = quill.getSelection(true); at = r.index + r.length; fill(''); }
+        put.textContent = editing === null ? '넣기' : '고치기'; drop.hidden = editing === null;
+        setTimeout(() => note.setSelection(note.getLength(), 0, 'user'), 0);
+      });
+      const finish = pos => { editing = null; noteDD.close(); quill.setSelection(pos, 0, 'user'); };
+      put.onclick = () => {
+        if (!note.getText().trim()) { note.focus(); return; }
+        const html = [...note.root.children].map(p => p.innerHTML).join(' '), pos = editing === null ? at : editing;
+        if (editing !== null) quill.deleteText(pos, 1, 'user');
+        quill.insertEmbed(pos, 'footnote', cleanNote(html), 'user'); finish(pos + 1);
+      };
+      drop.onclick = () => { const pos = editing; quill.deleteText(pos, 1, 'user'); finish(pos); };
+      note.keyboard.bindings[13].unshift({ key: 13, handler() { put.click(); return false; } });
+      noteHost.addEventListener('keydown', e => { if (e.key === 'Escape') { editing = null; noteDD.close(); } });
+      noteBtn.addEventListener('mousedown', () => { editing = null; });
+      quill.root.addEventListener('click', e => {
+        const node = e.target.closest('.ql-fn'), blot = node && Quill.find(node); if (!blot) return;
+        editing = quill.getIndex(blot); fill(blot.constructor.value(node));
+        if (openPop) { openPop.pop.hidden = true; openPop = null; }
+        noteBtn.click();
+      });
+      noteWrap.push(noteDD.wrap);
+    }
+    group(linkDD.wrap, ...noteWrap, imgBtn, codeBtn, emoDD.wrap);
     group(button(icon('eraser'), '서식 지우기', () => {
       const r = quill.getSelection(true); if (r.length) quill.removeFormat(r.index, r.length, 'user'); else block.concat(['bold', 'italic', 'underline', 'strike']).forEach(k => quill.format(k, false, 'user')); sync();
     }));
@@ -294,6 +414,7 @@
     }
     quill.on('editor-change', sync);
     sync();
+    if (o.spoiler) markSpoilers(quill, editHost, o.spoilerSections);
 
     return { quill, el: bar, getHTML: () => quill.root.innerHTML, isEmpty: () => quill.getText().trim() === '' && !quill.root.querySelector('img,hr') };
   }

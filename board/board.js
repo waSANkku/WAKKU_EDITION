@@ -113,7 +113,7 @@ function liveFrame(auto, excerpt, opts = {}) {
   const fullHeight = !!(auto && opts.fullHeight);
   const f = h('iframe', { class: 'html-frame', sandbox: 'allow-scripts', title: 'HTML 글' });
   if (fullHeight) f.setAttribute('scrolling', 'no');
-  const editorCss = new URL('../assets/editor.css?v=20261120-rpg-fx', location.href).href;
+  const editorCss = new URL('../assets/editor.css?v=20261228-fn2', location.href).href;
   const head = '<meta charset="utf-8"><base target="_blank"><style>html{color:#10162e;font:16px/1.7 "Pretendard Variable",Pretendard,sans-serif}a{color:#1d4ed8}html,body{max-width:100%;overflow-x:hidden!important}body{overflow-wrap:anywhere}img,video,canvas,svg,iframe,table{max-width:100%}img,video{height:auto}pre{white-space:pre-wrap}</style>';
   // 샌드박스 iframe은 부모의 CSS 변수를 물려받지 못해서, 글 안에서만 포인트 컬러가 기본(청록)으로 돌아갔어요. 현재 테마 색을 그대로 넘겨 줘요.
   const themeVars = () => {
@@ -189,8 +189,10 @@ async function postBody(p) {
     await loadCss(QUILL + 'quill.snow.css').catch(() => {});
     const inner = h('div', { class: 'ql-editor rich' });
     inner.innerHTML = p.body;                                   // server-sanitized allow-list HTML
+    if (window.NHActivity) NHActivity.foldSpoilers?.(inner);    // 스포일러 접기
+    const notes = window.NHActivity?.footnotes?.(inner);        // 각주 번호와 목록
     if (window.NHActivity) NHActivity.emoticonize(inner);       // @{이모티콘명} → 이미지
-    return h('div', { class: 'ql-snow' }, inner);
+    return h('div', { class: 'ql-snow' }, inner, notes);
   }
   if (p.kind === 'html') return htmlFrame(window.NHActivity ? await NHActivity.emoticonHtml(p.body) : p.body, p.title || '발췌');
   return h('div', null, p.body ? h('p', { class: 'note' }, p.body) : null, await pdfViewer(p.file_url));
@@ -305,7 +307,7 @@ async function showEditor(id, ext) {
     for (const key in panels) { panels[key].hidden = key !== k; tabs[key].classList.toggle('on', key === k); }
     if (k === 'rich' && !rich) {
       try {
-        rich = await NHRich.create(richHost, { html: htmlSrc, pickImage: S.admin ? pickImage : null });
+        rich = await NHRich.create(richHost, { spoiler: true, footnote: true, html: htmlSrc, pickImage: S.admin ? pickImage : null });
         if (!S.admin) richHost.querySelector('button[title="이미지 올리기"]')?.remove();
         richSource = htmlSrc;
         rich.quill.on('text-change', (_delta, _old, source) => { if (source === 'user') richDirty = true; });
