@@ -764,9 +764,9 @@ html:has(.pair-skin>.hero-cover){overflow-x:hidden}   /* 100vw가 스크롤바 �
 .pair-skin .pair-layout.multi-chars{display:block}
 .pair-skin .duo.multi{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px 12px;padding-left:12px;padding-right:12px}
 .pair-skin .duo.multi .sd{width:min(100%,150px);height:auto;aspect-ratio:8/9}
-/* 칸이 좁아 말풍선이 겹치므로 SD 위에 쌓고 꼬리는 아래로 */
-.pair-skin .duo.multi .sd-bubble.left,.pair-skin .duo.multi .sd-bubble.right{position:relative;top:auto;left:auto;right:auto;margin:0 auto 8px;max-width:100%;text-align:center}
-.pair-skin .duo.multi .sd-bubble.left::after,.pair-skin .duo.multi .sd-bubble.right::after{top:100%;left:50%;right:auto;margin-left:-6px;border-color:var(--bubble-bg) transparent transparent}
+/* 말풍선 위치는 2인과 같은 머리 위 중앙 규칙을 그대로 쓰고, 폭만 칸+여백 안으로 */
+.pair-skin .duo.multi .sd-stage .sd-bubble{max-width:min(240px,calc(100% + 24px))}
+.pair-skin .duo.multi>:nth-child(2){align-self:start}   /* 2인용 '×' 가운데 정렬이 두 번째 캐릭터에 걸리지 않게 */
 @media(max-width:900px){.pair-skin .pair-sides-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 
 .pair-skin .pair-sides-row .character-side{grid-area:auto!important}
@@ -978,3 +978,23 @@ html:is(.mono,.dashboard) .pair-skin :is(.cover-day,.cover-word){right:var(--cov
  .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) .pair-tabs{grid-area:tabs;min-width:0;margin-top:28px}
  .pair-skin[data-layout=below] .pair-layout:not(.multi-chars) #content{grid-area:body;min-width:0}
 }
+
+/* SD 자유배치: SD만 기본 자리에서 옮겨요(--fx: 칸 폭의 %, --fy: SD 높이의 %). 이름·캐치프레이즈는 줄을 지키면서 SD의 좌우 순서대로 자리(--slide)만 바꿔요. 3명 이상이 여러 줄로 접히는 좁은 화면(.wrapped)은 기본 배치 */
+.pair-skin .duo:not(.wrapped) .character.placed .sd-stage{translate:calc(var(--fx,0)*1%) calc(var(--fy,0)*var(--sdh)/100);z-index:var(--fz,500);pointer-events:none}   /* 겹쳤을 때 빈 칸이 뒤의 SD를 가로막지 않게 */
+.pair-skin .duo:not(.wrapped) .character.placed .sd-stage.talking{z-index:999}
+.pair-skin .duo:not(.wrapped) .character.placed .sd{pointer-events:auto}
+.pair-skin .duo:not(.wrapped) .character.placed :is(.char-meta,h2,.catch){transform:translateX(var(--slide,0px))}
+.pair-skin.arranging .duo .character :is(.char-meta,h2,.catch){transition:transform .2s ease-out}
+@media(prefers-reduced-motion:reduce){.pair-skin.arranging .duo .character :is(.char-meta,h2,.catch){transition:none}}
+.pair-skin .pair-arrange-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 24px 0;padding:10px 14px;border:1px solid var(--line)}
+.pair-skin .pair-arrange-bar p{flex:1 1 220px;margin:0;font-size:13px;line-height:1.5;color:var(--ink)}
+.pair-skin.arranging .duo{outline:1px dashed var(--line);outline-offset:-1px}
+.pair-skin.arranging .sd-stage{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pair-skin.arranging .sd-stage:active{cursor:grabbing}
+.pair-skin.arranging .sd-stage .sd{-webkit-user-drag:none}
+.pair-skin.arranging .sd-stage.picked::after{content:"";position:absolute;left:50%;bottom:-3px;width:56px;height:3px;translate:-50% 0;background:var(--glow,var(--ink))}
+.pair-skin .pair-arrange-size{display:flex;align-items:center;gap:10px;flex:1 1 260px;font-size:13px;color:var(--ink)}
+.pair-skin .pair-arrange-size input{flex:1;min-width:90px;margin:0;padding:0;border:0;background:none;accent-color:var(--ink);cursor:pointer}
+.pair-skin .pair-arrange-size output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.pair-skin.arranging [inert]{opacity:.4}
+.pair-skin .hero-top>button:first-of-type{margin-left:auto}   /* 편집 버튼 두 개를 오른쪽에 나란히 */

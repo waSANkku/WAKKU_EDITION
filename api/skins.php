@@ -10,7 +10,7 @@ function skin_catalog(): array
         'compact' => ['label' => '간결하게', 'type' => ''],
         'fuse' => ['label' => '후세터', 'type' => 'guestbook'],
         'trpg' => ['label' => 'TRPG 세션 로그', 'type' => 'board', 'global' => 'NHTrpg', 'version' => '20261228-draft1'],
-        'pair' => ['label' => '캐릭터 페어', 'type' => 'board', 'global' => 'NHPair', 'version' => '20261224-credit1', 'css_version' => '20261224-credit1'],
+        'pair' => ['label' => '캐릭터 페어', 'type' => 'board', 'global' => 'NHPair', 'version' => '20261228-place3', 'css_version' => '20261228-place3'],
         'review' => ['label' => '리뷰', 'type' => 'board', 'global' => 'NHReview', 'version' => '20261228-draft1', 'css_version' => 'board-check-1'],
     ];
     foreach (glob(dirname(__DIR__) . '/skins/*/skin.json') ?: [] as $file) {

@@ -338,15 +338,59 @@ function renderHero(){
   $('#char'+i).innerHTML=`<div class="sd-stage" role="button" tabindex="0" aria-label="${esc(spText(c.spoilers?.name,c.name))} SD 누르면 말해요" style="--glow:${col}">${c.quote?`<div class="sd-bubble ${i?'right':'left'}${spCls(c.spoilers?.quote)}"${Number.isFinite(c.bubbleY)?'':' data-auto="1"'} style="--bubble-bg:${col};--bubble-ink:${ink};--by:${Number.isFinite(c.bubbleY)?Math.max(0,Math.min(100,c.bubbleY)):8}%">${esc(spText(c.spoilers?.quote,c.quote))}</div>`:''}${sd(i)}</div><div class="char-meta${spCls(c.spoilers?.code)}">${esc(spText(c.spoilers?.code,c.code))}</div><h2 class="${spCls(c.spoilers?.name).trim()}">${esc(spText(c.spoilers?.name,c.name))}</h2><div class="catch${spCls(c.spoilers?.catch)}">${esc(spText(c.spoilers?.catch,c.catch))}</div>`;
   fitBubble($('#char'+i+' .sd-stage'),$('#char'+i+' .sd-bubble'));
   {const stage=$('#char'+i+' .sd-stage'),im=stage.querySelector('.sd'),bub=stage.querySelector('.sd-bubble');   // SD를 누르면 뽀용! 하고 말풍선이 나왔다 사라져요
-   const talk=()=>{if(im){im.classList.remove('sd-pop');void im.offsetWidth;im.classList.add('sd-pop');}
+   const talk=()=>{if(root.classList.contains('arranging'))return;if(im){im.classList.remove('sd-pop');void im.offsetWidth;im.classList.add('sd-pop');}
     if(bub){stage.classList.add('talking');clearTimeout(stage._t);stage._t=setTimeout(()=>stage.classList.remove('talking'),4200);}};
    stage.addEventListener('click',talk);stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();talk();}});
    im?.addEventListener('animationend',()=>im.classList.remove('sd-pop'));}
-  if(!root.dataset.fit){root.dataset.fit='1';let t=0;const onResize=()=>{clearTimeout(t);t=setTimeout(()=>{if(root.isConnected)[0,1].forEach(k=>fitBubble($('#char'+k+' .sd-stage'),$('#char'+k+' .sd-bubble')));},150);};addEventListener('resize',onResize);cleanups.push(()=>removeEventListener('resize',onResize));}
+  if(!root.dataset.fit){root.dataset.fit='1';let t=0;const onResize=()=>{clearTimeout(t);t=setTimeout(()=>{if(root.isConnected){syncSdWrap();worlds[au].chars.forEach((_,k)=>fitBubble($('#char'+k+' .sd-stage'),$('#char'+k+' .sd-bubble')));}},150);};addEventListener('resize',onResize);cleanups.push(()=>removeEventListener('resize',onResize));}
   $('#side'+i).innerHTML=`<button class="portrait-upload" type="button" data-edit-character="${i}" aria-label="${esc(spText(c.spoilers?.name,c.name))} 두상 이미지">${portrait(c,i)}</button><div class="side-identity"><span class="side-code${spCls(c.spoilers?.code)}">${esc(spText(c.spoilers?.code,c.code))}</span><h2 class="${spCls(c.spoilers?.name).trim()}">${esc(spText(c.spoilers?.name,c.name))}</h2><p class="${spCls(c.spoilers?.catch).trim()}">${esc(spText(c.spoilers?.catch,c.catch))}</p></div><dl class="character-facts">${profileFields(w).map(f=>`<div><dt>${esc(f.label)}</dt><dd class="${spCls(c.spoilers?.['fv:'+f.id]).trim()}">${esc(spText(c.spoilers?.['fv:'+f.id],factValue(c,f.id))||'—')}</dd></div>`).join('')}</dl><button class="side-edit" type="button" data-edit-character="${i}">프로필 수정</button>`;$('#side'+i).style.setProperty('--pt',col);$('#side'+i).style.setProperty('--pt-ink',inkOn(col));
  });
  document.querySelectorAll('[data-edit-character]').forEach(b=>{if(!PAIR_ADMIN){if(b.classList.contains('side-edit'))b.hidden=true;else{b.disabled=true;b.style.cursor='default';}}else b.onclick=()=>openEditor(Number(b.dataset.editCharacter));});
+ placeSd(w.chars.map(c=>c.sdPos));syncSdWrap();
  syncSpoilerBtn();
+}
+// SD 자유배치: SD마다 기본 자리에서 옮긴 거리 {x: 칸 폭의 %, y: SD 높이의 %}를 저장해요. 아래쪽에 있는 SD가 앞에 보여요.
+function placeSd(pos){
+ const any=pos.some(Boolean);
+ pos.forEach((p,i)=>{const el=$('#char'+i);if(!el)return;el.classList.toggle('placed',any);el.style.setProperty('--fx',p?.x||0);el.style.setProperty('--fy',p?.y||0);el.style.setProperty('--fz',500+Math.round(p?.y||0));});
+ slideNames();
+}
+// 이름 줄: SD가 놓인 왼쪽부터의 순서대로 이름·캐치프레이즈가 들어갈 칸을 정해요(위아래로는 움직이지 않아요).
+function slideNames(){
+ const els=[...root.querySelectorAll('.duo>.character')],at=el=>el.offsetLeft+(Number(el.style.getPropertyValue('--fx'))||0)/100*el.offsetWidth;
+ [...els].sort((a,b)=>at(a)-at(b)).forEach((el,slot)=>el.style.setProperty('--slide',els[slot].offsetLeft-el.offsetLeft+'px'));
+}
+function syncSdWrap(){const tops=[...root.querySelectorAll('.duo>.character')].map(el=>el.offsetTop);$('.duo').classList.toggle('wrapped',tops.some(t=>Math.abs(t-tops[0])>1));slideNames();}
+function arrangeSd(){
+ if(!PAIR_ADMIN||root.classList.contains('arranging'))return;
+ const duo=$('.duo'),key=au,chars=worlds[key].chars;let pos=chars.map(c=>c.sdPos||null),scales=chars.map(sdScale),picked=0;
+ if(duo.classList.contains('wrapped')){toast('화면이 좁아 캐릭터가 여러 줄로 놓였어요. 창을 넓힌 뒤 배치해 주세요.',true);return;}
+ const events=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
+ const locked=[...root.querySelectorAll('.pair-detail-nav,.hero-top,.pair-sides-row,.character-side,.pair-tabs,#content')];
+ const end=()=>{events.abort();bar.remove();root.classList.remove('arranging');locked.forEach(el=>{el.inert=false;});renderHero();};
+ const stageOf=i=>$('#char'+i+' .sd-stage'),sdHeight=()=>parseFloat(getComputedStyle(duo).getPropertyValue('--sdh'))||180;
+ const move=(i,x,y)=>{   // SD가 캐릭터 영역 밖으로 나가지 않게
+  const el=$('#char'+i),im=el.querySelector('.sd'),W=el.offsetWidth,half=Math.min(im.offsetWidth*scales[i],duo.offsetWidth)/2,cx=el.offsetLeft-duo.offsetLeft+W/2,foot=el.offsetTop-duo.offsetTop+stageOf(i).offsetHeight,clamp=(v,lo,hi)=>Math.round(Math.max(lo,Math.min(hi,v))*10)/10;
+  pos=pos.map((p,k)=>k===i?{x:clamp(x,(half-cx)/W*100,(duo.offsetWidth-half-cx)/W*100),y:clamp(y,(im.offsetHeight/2-foot)/sdHeight()*100,(duo.offsetHeight-foot)/sdHeight()*100)}:p);placeSd(pos);
+ };
+ const name=h('span'),range=h('input',{type:'range',min:PAIR_SD_MIN*100,max:PAIR_SD_MAX*100,step:5,'aria-label':'선택한 SD 크기'}),out=h('output');
+ const pick=i=>{picked=i;chars.forEach((_,k)=>stageOf(k).classList.toggle('picked',k===i));name.textContent=spText(chars[i].spoilers?.name,chars[i].name)+' 크기';range.value=Math.round(scales[i]*100);range.disabled=!chars[i].sd;out.textContent=range.value+'%';};
+ range.oninput=()=>{const v=Number(range.value)/100;scales=scales.map((s,k)=>k===picked?v:s);out.textContent=range.value+'%';stageOf(picked).querySelector('.sd').style.setProperty('--sds',v);duo.style.setProperty('--sdm',String(Math.max(1,...scales.filter((_,k)=>chars[k].sd))));};
+ const save=h('button',{type:'button',class:'primary',onclick:async()=>{
+  buttons.forEach(b=>{b.disabled=true;});
+  try{const next=structuredClone(worlds);next[key].chars=next[key].chars.map((c,i)=>({...c,sdPos:pos[i],sdScale:scales[i]}));worlds=(await saveServerPair(pairId,next)).document;if(!document.contains(root))return;end();toast('SD 배치를 저장했어요.');}
+  catch(error){buttons.forEach(b=>{b.disabled=false;});toast(error.message,true);}
+ }},'저장');
+ const buttons=[h('button',{type:'button',class:'outline',onclick:()=>{pos=pos.map(()=>null);placeSd(pos);}},'기본 위치로'),h('button',{type:'button',class:'outline',onclick:end},'취소'),save];
+ const bar=h('div',{class:'pair-arrange-bar',role:'group','aria-label':'SD 자유배치'},h('p',null,'SD를 끌어서 옮기고, 누른 SD의 크기를 조절해요. 이름은 SD의 좌우 순서를 따라가요.'),h('label',{class:'pair-arrange-size'},name,range,out),...buttons);
+ root.classList.add('arranging');locked.forEach(el=>{el.inert=true;});duo.before(bar);pick(0);
+ chars.forEach((_,i)=>{const stage=stageOf(i);let drag=null;stage.classList.remove('talking');
+  on(stage,'focus',()=>pick(i));on(stage,'dragstart',e=>e.preventDefault());
+  on(stage,'pointerdown',e=>{if(e.button)return;e.preventDefault();stage.focus({preventScroll:true});stage.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,from:pos[i]||{x:0,y:0}};});
+  on(stage,'pointermove',e=>{if(drag)move(i,drag.from.x+(e.clientX-drag.x)/stage.offsetWidth*100,drag.from.y+(e.clientY-drag.y)/sdHeight()*100);});
+  for(const type of ['pointerup','pointercancel'])on(stage,type,()=>{drag=null;});
+  on(stage,'keydown',e=>{const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!step)return;e.preventDefault();const p=pos[i]||{x:0,y:0},n=e.shiftKey?10:2;move(i,p.x+step[0]*n,p.y+step[1]*n);});
+ });
 }
 function title(a,b){return `<div class="section-title"><h2>${a}</h2><span>${b}</span></div>`}
 function render(){const w=worlds[au],a=esc(spText(w.chars[0].spoilers?.name,w.chars[0].name)),b=esc(spText(w.chars[1].spoilers?.name,w.chars[1].name));if(!['album','logs',...tabsOf(w)].includes(tab))tab='album';drawTabs(w);let html='';if(tab==='album')html=title('앨범',''+esc(w.title))+(albumCat()?(photos.length?`<div class="album-grid">${photos.map(albumCard).join('')}</div>`:'<p class="empty">이 카테고리에는 아직 사진이 없어요.</p>'):'<p class="empty">연결된 앨범이 없어요.'+(PAIR_ADMIN?' 상단 ‘기본 정보’에서 구글 드라이브 카테고리를 선택해 주세요.':'')+'</p>');
@@ -478,7 +522,7 @@ function openSection(mode,index){
   launchEditor('타임라인 편집',body=>{const rows=h('div');function add(e={}){const row=h('section',{class:'pair-event-edit'},textField('날짜','event-date',e.date||'',{max:30}),textField('사건 이름','event-title',e.title||''),pairWide(textField('내용','event-text',e.text||'',{multiline:true,max:3000})),h('div',{class:'pair-event-foot pair-wide'},spCheck('event-spoiler',e.spoiler),iconBtn('↑','위로',()=>row.previousElementSibling?.before(row)),iconBtn('↓','아래로',()=>row.nextElementSibling?.after(row)),iconBtn('✕','사건 삭제',()=>row.remove())));rows.append(row);}current.timeline.forEach(e=>add(e));body.append(rows,h('button',{type:'button',class:'outline pair-add',onclick:()=>{add();rows.lastElementChild.querySelector('[name=event-date]').focus();}},'+ 사건 추가'));return ()=>[...rows.children].map(row=>({date:row.querySelector('[name=event-date]').value,title:row.querySelector('[name=event-title]').value,text:row.querySelector('[name=event-text]').value,spoiler:row.querySelector('[name=event-spoiler]').checked}));},(w,f,collect)=>{w.timeline=collect();});return;
  }
  if(mode==='au-add'){
-  launchEditor('AU 추가',body=>{body.append(textField('AU 이름','au-title','',{required:true,max:80}),h('label',{class:'field'},'프로필 가져오기',h('select',{name:'au-source'},h('option',{value:''},'새 프로필로 시작'),...Object.entries(worlds).map(([key,w])=>h('option',{value:key,selected:key===au},w.title||'오리지널')))));},(w,f,unused,next)=>{const name=String(f.get('au-title')||'').trim(),source=String(f.get('au-source')||''),key='au_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);const added=structuredClone(next[source]||next.original);added.title=name;added.en=name;added.timeline=[];delete added.credits;delete added.detailLayout;if(!source){for(const k of ['relation','relationshipA','relationshipB','notesA','notesB','cover','banner'])added[k]='';added.chars.forEach(c=>{for(const k of ['sd','portrait','age','gender','height','job','catch','quote'])c[k]='';c.factValues={};c.sdScale=1;});}next[key]=added;return key;});return;
+  launchEditor('AU 추가',body=>{body.append(textField('AU 이름','au-title','',{required:true,max:80}),h('label',{class:'field'},'프로필 가져오기',h('select',{name:'au-source'},h('option',{value:''},'새 프로필로 시작'),...Object.entries(worlds).map(([key,w])=>h('option',{value:key,selected:key===au},w.title||'오리지널')))));},(w,f,unused,next)=>{const name=String(f.get('au-title')||'').trim(),source=String(f.get('au-source')||''),key='au_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);const added=structuredClone(next[source]||next.original);added.title=name;added.en=name;added.timeline=[];delete added.credits;delete added.detailLayout;if(!source){for(const k of ['relation','relationshipA','relationshipB','notesA','notesB','cover','banner'])added[k]='';added.chars.forEach(c=>{for(const k of ['sd','portrait','age','gender','height','job','catch','quote'])c[k]='';c.factValues={};c.sdScale=1;delete c.sdPos;});}next[key]=added;return key;});return;
  }
  if(mode==='au-settings'){
   let banner=current.banner||'',bannerPosition=imagePosition(current.bannerPosition);
@@ -492,7 +536,7 @@ function openSection(mode,index){
  }
 }
 $('#editor').remove();$('#edit').hidden=!PAIR_ADMIN;$('#edit').textContent='기본 정보';$('#edit').onclick=()=>openSection('basic');
-if(PAIR_ADMIN){$('.pair-tools').append(sectionButton('AU 추가','au-add'),sectionButton('AU 설정','au-settings'));$('.hero-top').append(sectionButton('SD / 이미지 편집','media'));}
+if(PAIR_ADMIN){$('.pair-tools').append(sectionButton('AU 추가','au-add'),sectionButton('AU 설정','au-settings'));$('.hero-top').append(sectionButton('SD / 이미지 편집','media'),h('button',{type:'button',class:'outline',onclick:arrangeSd},'SD 자유배치'));}
 $('#closeDetail').onclick=()=>$('#detail').close();
 changeWorld('original');
 
