@@ -29,7 +29,8 @@ check(api_key('imgbb_key') === 'IMGBB-KEY-1234567890', '변경 전에는 키가 
 
 $before = file_get_contents($GLOBALS['conf']);
 fails(function () { admin_password_change('wrong-password-0000', PW_NEW, $GLOBALS['conf']); }, '현재 비밀번호가 틀리면 거절');
-fails(function () { admin_password_change(PW_OLD, 'short', $GLOBALS['conf']); }, '새 비밀번호가 12자 미만이면 거절');
+fails(function () { admin_password_change(PW_OLD, 'seven-7', $GLOBALS['conf']); }, '새 비밀번호가 8자 미만이면 거절');
+fails(function () { admin_password_change(PW_OLD, '고양이', $GLOBALS['conf']); }, '한글도 글자 수로 세서 8자 미만이면 거절');
 fails(function () { admin_password_change(PW_OLD, str_repeat('a', 73), $GLOBALS['conf']); }, '새 비밀번호가 72바이트를 넘으면 거절');
 fails(function () { admin_password_change(PW_OLD, PW_OLD, $GLOBALS['conf']); }, '현재와 같은 비밀번호면 거절');
 check(file_get_contents($GLOBALS['conf']) === $before, '거절된 요청은 설정 파일을 바꾸지 않아요');
@@ -46,6 +47,8 @@ check(!is_file($GLOBALS['conf'] . '.tmp'), '임시 파일이 남지 않아요');
 
 admin_password_change(PW_NEW, 'another-password-9999', $GLOBALS['conf']);     // 연속 변경
 check(api_key('imgbb_key') === 'IMGBB-KEY-1234567890', '두 번 바꿔도 키가 유지돼요');
+admin_password_change('another-password-9999', 'eight-88', $GLOBALS['conf']);
+check(password_verify('eight-88', (require $GLOBALS['conf'])['admin_hash']), '딱 8자면 바꿀 수 있어요');
 
 unlink($GLOBALS['conf']);
 echo "all ok\n";

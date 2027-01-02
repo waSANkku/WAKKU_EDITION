@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!is_string($_POST['token'] ?? null) || !hash_equals($_SESSION['token'], $_POST['token'])) { throw new RuntimeException('새로고침한 뒤 다시 설치해 주세요.'); }
         if ($blocking > 0) { throw new RuntimeException('위의 필수 항목(빨간색)을 먼저 해결해 주세요.'); }
         $password = (string) ($_POST['password'] ?? '');
-        if (strlen($password) < 12 || strlen($password) > 72) { throw new RuntimeException('관리자 비밀번호는 12~72바이트로 입력해 주세요. (영문·숫자 12자 이상이면 돼요)'); }
+        if (mb_strlen($password, 'UTF-8') < 8 || strlen($password) > 72) { throw new RuntimeException('관리자 비밀번호는 8자 이상, 72바이트 이하로 입력해 주세요.'); }
         if ($password !== (string) ($_POST['password_confirm'] ?? '')) { throw new RuntimeException('비밀번호 확인이 일치하지 않아요.'); }
         $title = trim((string) ($_POST['title'] ?? ''));
         if ($title === '' || mb_strlen($title) > 80) { throw new RuntimeException('사이트 이름을 1~80자로 입력해 주세요.'); }
@@ -182,8 +182,8 @@ textarea.cfg{width:100%;min-height:200px;font:12px/1.5 ui-monospace,Consolas,mon
 <label>DB 호스트<input name="host" value="<?= $val('host', 'localhost') ?>" required><small>대부분 localhost예요. 호스팅이 다른 주소를 안내했다면 그대로 입력하세요(포트는 주소:3306 형식).</small></label>
 <label>호스팅 계정 아이디<input name="account" value="<?= $val('account') ?>" required autocomplete="off"><small>DB 이름과 DB 사용자로 함께 쓰여요.</small></label>
 <label>DB 비밀번호<input name="db_password" type="password" autocomplete="off"></label>
-<label>관리자 비밀번호<input id="pw" name="password" type="password" minlength="12" required autocomplete="new-password"><small>12자 이상. 다른 사이트와 다른 비밀번호를 사용해 주세요. 사이트 관리자 로그인에 쓰여요.</small></label>
-<label>관리자 비밀번호 확인<input id="pw2" name="password_confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+<label>관리자 비밀번호<input id="pw" name="password" type="password" minlength="8" required autocomplete="new-password"><small>8자 이상. 다른 사이트와 다른 비밀번호를 사용해 주세요. 사이트 관리자 로그인에 쓰여요.</small></label>
+<label>관리자 비밀번호 확인<input id="pw2" name="password_confirm" type="password" minlength="8" required autocomplete="new-password"></label>
 <div id="pwmsg" aria-live="polite"></div>
 <label class="inline"><input type="checkbox" id="show"> 비밀번호 보기</label>
 <?php if ($needReuse): ?><label class="inline"><input type="checkbox" name="reuse" value="1"> 이 DB의 기존 데이터를 그대로 유지하고 이어서 설치합니다</label><?php endif; ?>
@@ -191,7 +191,7 @@ textarea.cfg{width:100%;min-height:200px;font:12px/1.5 ui-monospace,Consolas,mon
 <script>
 (function(){var a=document.getElementById('pw'),b=document.getElementById('pw2'),m=document.getElementById('pwmsg'),s=document.getElementById('show');
 function u(){if(!a.value&&!b.value){m.textContent='';return}
-m.textContent=a.value.length<12?'비밀번호가 짧아요 ('+a.value.length+'/12자)':(b.value?(a.value===b.value?'✔ 일치해요':'확인 칸이 달라요'):'')}
+m.textContent=a.value.length<8?'비밀번호가 짧아요 ('+a.value.length+'/8자)':(b.value?(a.value===b.value?'✔ 일치해요':'확인 칸이 달라요'):'')}
 a.addEventListener('input',u);b.addEventListener('input',u);
 s.addEventListener('change',function(){a.type=b.type=s.checked?'text':'password'})})();
 </script>

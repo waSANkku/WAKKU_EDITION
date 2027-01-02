@@ -100,7 +100,7 @@ function admin_password_change(string $current, string $new, string $configPath)
     $conf = require $configPath;
     $oldHash = (string) ($conf['admin_hash'] ?? '');
     if ($oldHash === '' || !password_verify($current, $oldHash)) { fail('현재 비밀번호가 맞지 않아요.', 401); }
-    if (strlen($new) < 12 || strlen($new) > 72) { fail('새 비밀번호는 12~72바이트로 입력해 주세요. (영문·숫자 12자 이상이면 돼요)'); }
+    if (mb_strlen($new, 'UTF-8') < 8 || strlen($new) > 72) { fail('새 비밀번호는 8자 이상, 72바이트 이하로 입력해 주세요.'); }
     if (hash_equals($current, $new)) { fail('현재와 다른 비밀번호를 입력해 주세요.'); }
     if (!is_writable($configPath)) { fail('설정 파일(api/config.php)에 쓰기 권한이 없어요. FTP에서 파일 권한을 쓰기 가능으로 바꾼 뒤 다시 해 주세요.', 500); }
 
