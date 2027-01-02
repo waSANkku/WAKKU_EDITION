@@ -41,25 +41,39 @@ body>main{max-width:780px;padding-top:60px}body>main>h1{margin-bottom:12px}body>
 .presets button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 24px}.check-grid .check{font-weight:500}
 .fold{border:1px solid var(--line);margin-bottom:6px}.fold>summary{cursor:pointer;padding:12px 14px;font-size:13px;font-weight:600}.fold[open]>summary{border-bottom:1px solid var(--line)}.fold .record{align-items:center}.banner-thumb{width:120px;height:60px;object-fit:contain;flex:none;background:#f1f4f8;border:1px solid var(--line)}
-.import-row .actions{flex-wrap:wrap;align-items:center}.import-row select{max-width:260px}
-.import-report{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line,#d9deea);padding:14px;font:13px/1.7 "Pretendard Variable",Pretendard,monospace;max-height:480px;overflow:auto}
-.import-row{flex-wrap:wrap}.import-map{flex-basis:100%}.import-map summary{cursor:pointer;font-weight:600;margin:6px 0}
-.import-field{display:grid;grid-template-columns:96px minmax(0,1fr) 190px 120px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line,#d9deea)}
-.import-field code{font-size:12px}.import-samples{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:13px;color:#5b6478;min-width:0}
-.import-sample{display:inline-block;max-width:100%;padding:2px 9px;border:1px solid var(--line,#d9deea);border-radius:999px;background:#eef1fa;color:#2b3350;line-height:1.5;overflow-wrap:anywhere}.import-field select,.import-field input{width:100%;min-width:0}
-@media(max-width:640px){.import-field{grid-template-columns:60px minmax(0,1fr)}.import-field>select,.import-field>input{grid-column:1/-1}}
-.import-split{grid-column:2/-1;display:grid;grid-template-columns:max-content minmax(150px,240px);gap:6px 10px;align-items:center;justify-content:start}.import-split[hidden]{display:none}.import-split label{display:contents;margin:0;font-size:13px}.import-split label>span{text-align:right;white-space:nowrap}.import-split select,.import-split .import-sep input{width:100%;min-width:0}
-.import-preview{border:1px solid var(--line,#d9deea);background:#f5f7fc;padding:12px 14px;margin:10px 0 0}
-.import-preview-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.import-preview-head strong{flex:1;min-width:0;overflow-wrap:anywhere}
-.import-preview-tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:#3556c9;border:1px solid #3556c9;padding:1px 6px}.import-preview-count{font-size:12px;color:#5b6478}
-.import-preview-head button{padding:2px 10px;min-height:28px}
-.import-preview h4{margin:12px 0 4px;font-size:12px;color:#5b6478;font-weight:600}
-.import-preview-list{display:grid;grid-template-columns:90px minmax(0,1fr);margin:0;border-top:1px solid var(--line,#d9deea)}
-.import-preview-list dt,.import-preview-list dd{margin:0;padding:6px 4px;border-bottom:1px solid var(--line,#d9deea);font-size:13px;overflow-wrap:anywhere;white-space:pre-line}.import-preview-list dt{font-weight:600;color:#10162e}
-.import-sample-frame{display:block;width:100%;height:150px;border:1px solid var(--line,#d9deea);background:#fff;resize:vertical}.import-join{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;font-size:13px}.import-join[hidden]{display:none}.import-join select{width:auto}
-.import-body-frame{display:block;width:100%;height:560px;border:1px solid var(--line,#d9deea);background:#fff;resize:vertical}.import-body-text{max-height:560px;overflow:auto;padding:10px;border:1px solid var(--line,#d9deea);background:#fff;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-.import-chips{display:flex;flex-wrap:wrap;gap:4px}.import-chip{border:1px solid #3556c9;color:#3556c9;padding:0 6px;font-size:12px;background:#fff}
-@media(max-width:640px){.import-split{grid-column:1/-1}.import-preview-list{grid-template-columns:70px minmax(0,1fr)}}
+.import-report{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);background:#fff;padding:14px;font:13px/1.7 "Pretendard Variable",Pretendard,monospace;max-height:480px;overflow:auto}
+/* 데이터 가져오기: 게시판 한 줄 = 이름 + 넣을 곳. 나머지는 가져올 때만 보이고, 매칭은 접어 둬요. */
+#import-step h2+.hint{margin:4px 0 14px}
+.import-row{background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.import-main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:center;padding:14px 18px}
+.import-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.import-name strong{font-size:15px;font-weight:650;overflow-wrap:anywhere}.import-name code{font-size:12px;color:var(--muted)}
+.import-meta{margin-top:2px;font-size:12px;color:var(--muted)}
+.import-row.skip{background:transparent}.import-row.skip .import-main{padding-block:8px}.import-row.skip .import-name strong{color:var(--muted);font-weight:500;font-size:14px}.import-row.skip select{color:var(--muted)}
+.import-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:0 18px 14px;font-size:13px}.import-opts>button{margin-left:auto}.import-opts button,.import-pick{min-height:34px;padding:6px 12px;font-size:12px}
+.import-folder{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.import-folder-info{font-size:12px;color:#9a5b00}.import-folder-info.ok{color:#1d6b43}
+.import-pick{position:relative;display:inline-flex;align-items:center;border:1px solid #cdd5e0;background:#fff;color:#344158;font-weight:500;cursor:pointer}.import-pick:hover{background:#f0f4fa;border-color:#9eacc1}.import-pick:focus-within{outline:3px solid #709aeb;outline-offset:3px}.import-pick input{position:absolute;inset:0;min-height:0;padding:0;opacity:0;cursor:pointer}.import-pick input::file-selector-button{cursor:pointer}
+.import-map summary,.import-common summary{cursor:pointer;font-size:13px;font-weight:600}.import-note{margin-left:10px;font-size:12px;font-weight:400;color:var(--muted)}
+.import-map>details{border-top:1px solid var(--line)}.import-map>details>summary{padding:11px 18px}.import-map>details>summary:hover{background:#f8fafc}
+.import-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:start;padding:4px 18px 18px}
+.import-grid details{border-top:1px solid var(--line);padding:10px 0}.import-grid details .import-fields{margin-top:8px}
+.import-field{display:grid;grid-template-columns:88px minmax(0,1fr) 180px;gap:6px 12px;align-items:center;padding:8px 0}.import-field+.import-field{border-top:1px solid #edf1f6}
+.import-field code{font-size:12px;overflow-wrap:anywhere}.import-samples{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.import-field select,.import-field input:not([type=checkbox]){min-width:0;min-height:36px;padding:6px 10px;font-size:13px}.import-field>input{grid-column:3}
+.import-plain{grid-column:2/-1;font-size:12.5px}.import-field .import-plain{justify-content:flex-end}
+.import-split{grid-column:2/-1;display:grid;grid-template-columns:max-content minmax(0,180px);gap:6px 10px;align-items:center;justify-content:end}.import-split label{display:contents;font-size:12.5px}.import-split label>span{text-align:right;white-space:nowrap;color:var(--muted)}
+.import-join{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #edf1f6;font-weight:400}.import-join select{width:180px;min-height:36px;padding:6px 10px;font-size:13px}
+.import-join+.check{padding:4px 0 12px;font-size:12.5px}
+.import-preview{position:sticky;top:12px;border:1px solid var(--line);background:#f8fafc;padding:12px 14px}
+.import-preview-head{display:flex;align-items:center;gap:8px}.import-preview-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.import-preview-tag,.import-preview-count{font-size:12px;color:var(--muted);white-space:nowrap}.import-preview-head button{padding:2px 9px;min-height:28px;font-size:11px}
+.import-preview h4{margin:14px 0 4px;font-size:12px;color:var(--muted);font-weight:600}.import-preview .hint{margin:0}
+.import-preview-list{display:grid;grid-template-columns:72px minmax(0,1fr);margin:0;font-size:12.5px}.import-preview-list dt,.import-preview-list dd{margin:0;padding:5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-line}.import-preview-list dt{color:var(--muted)}
+.import-body-frame{display:block;width:100%;height:320px;border:1px solid var(--line);background:#fff;resize:vertical}.import-body-text{max-height:320px;overflow:auto;padding:10px;border:1px solid var(--line);background:#fff;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.import-chips{display:flex;flex-wrap:wrap;gap:4px}.import-chip{padding:0 7px;background:var(--active);color:#204eab;font-size:12px}
+.import-row code{font-family:inherit}.import-row input[type=checkbox]{margin:0;flex:none}
+.import-common{margin-top:18px;border:1px solid var(--line);background:#fff}.import-common summary{padding:12px 18px}.import-common>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:6px 18px 18px;align-items:start}
+.import-go{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px;padding:12px 18px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted)}.import-go button{min-width:120px}
+@media(max-width:1180px){.import-grid{grid-template-columns:minmax(0,1fr)}.import-preview{position:static}}
+@media(max-width:640px){.import-main{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}.import-opts{padding:0 14px 14px}.import-opts>button{margin-left:0;width:100%}.import-map>details>summary{padding:11px 14px}.import-grid{padding:4px 14px 14px}.import-field{grid-template-columns:76px minmax(0,1fr)}.import-field>select,.import-field>input,.import-plain,.import-split{grid-column:1/-1}.import-field .import-plain{justify-content:flex-start}.import-split{justify-content:stretch;grid-template-columns:max-content minmax(0,1fr)}.import-note{display:block;margin:2px 0 0}.import-common>div{grid-template-columns:minmax(0,1fr)}}
 
 /* 사이트 설정: 메뉴 스타일·메인 화면 미리보기 */
 .nav-preview{display:grid;gap:8px}

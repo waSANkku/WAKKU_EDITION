@@ -6,7 +6,7 @@ const run = (b, skin = 'trpg') => { const m = M.suggest(b, skin); return { m, ou
 // 기계적으로 자른 조각: 번호순, 사이에 아무것도 넣지 않고, 64KB에서 잘린 중복본은 빼요.
 const log = '<style>.a{color:red}</style>' + '<p class="a">가나다</p>'.repeat(400), cut = [0, 1, 2].map(i => log.slice(i * 3000, i < 2 ? (i + 1) * 3000 : undefined));
 let r = run(board([{ body: log.slice(0, 500), extra: { wr_10_txt: cut[2], wr_2_txt: cut[1], wr_1_txt: cut[0] } }], ['wr_10_txt', 'wr_2_txt', 'wr_1_txt']));
-assert.strictEqual(r.m.bodySep, 'none');
+assert.strictEqual(r.m.bodySep, 'auto');
 assert.strictEqual(r.out[0].core.body, log);
 assert.strictEqual(r.out[0].core.html, true);
 // 옵션에 HTML 표시가 없어도 태그가 있으면 HTML, 태그가 없으면 일반 글

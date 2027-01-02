@@ -138,6 +138,17 @@ const G5Parse = (() => {
     const meta = {};
     for (const r of (boardT && tables[boardT].rows) || []) { meta[r.bo_table] = r; }
     const used = new Set([boardT, prefix + 'board_file']);
+    // 이미지를 서브 표에 따로 둔 에디션(bo_table · wr_id · image_url · image_type · img_use · file_order). 표 이름은 달라질 수 있어서 컬럼으로 찾아요.
+    const images = {};                 // 게시판 → 글 번호 → [{ key, url }]
+    for (const n of names.filter(x => ['bo_table', 'wr_id', 'image_url'].every(c => tables[x].cols.includes(c)))) {
+      used.add(n);
+      const rows = (tables[n].rows || []).filter(r => r.image_url), off = r => /^(0|n|no|off|false)$/i.test(String(r.img_use ?? '')), mixed = rows.some(off) && !rows.every(off);
+      rows.sort((a, b) => (+a.file_order || 0) - (+b.file_order || 0) || (+a.id || 0) - (+b.id || 0));
+      for (const r of rows) {
+        const key = ['이미지', r.image_type, mixed && off(r) ? '사용 안 함' : ''].filter(Boolean).join(' · '), bo = images[r.bo_table] = images[r.bo_table] || {};
+        (bo[r.wr_id] = bo[r.wr_id] || []).push({ key, url: String(r.image_url).trim() });
+      }
+    }
     const boards = [];
     for (const name of writeT.filter(n => n.startsWith(prefix + 'write_'))) {
       used.add(name);
@@ -150,17 +161,23 @@ const G5Parse = (() => {
       // 표준 컬럼이 아닌 것(아보카도 전용 wr_time·wr_content_detail 등)도 값이 있으면 원본 필드로 띄워요. 기본은 무시, 매칭은 사용자가 골라요.
       const has = v => v && v !== '0' && !/^0000-00-00/.test(v);
       const extras = EXTRA.filter(k => posts.some(p => p[k])).concat((tables[name].cols || []).filter(k => !STANDARD.has(k) && !EXTRA.includes(k) && posts.some(p => has(p[k]))));
+      const pics = images[bo] || {}, picKeys = [...new Set(posts.flatMap(p => (pics[p.wr_id] || []).map(x => x.key)))];
+      const picCount = posts.reduce((n, p) => n + (pics[p.wr_id] || []).length, 0), extra = p => Object.fromEntries([
+        ...picKeys.map(k => [k, (pics[p.wr_id] || []).filter(x => x.key === k).map(x => x.url).join('\n')]), ...extras.map(k => [k, String(p[k] || '')])]);
       const files = ((fileT && fileT.rows) || []).filter(f => f.bo_table === bo && f.bf_file)
         .map(f => ({ wr_id: f.wr_id, source: f.bf_source || f.bf_file, file: f.bf_file, size: +f.bf_filesize || 0 }));
       boards.push({
         bo_table: bo, subject: m.bo_subject || bo, skin: m.bo_skin || '',
         posts: posts.map(p => ({ id: +p.wr_id, title: p.wr_subject || '', body: p.wr_content || '', html: opt(p, 'html1') || opt(p, 'html2'),
           secret: opt(p, 'secret'), hit: +p.wr_hit || 0, created: p.wr_datetime || '', updated: p.wr_last || '', name: p.wr_name || '',
-          reply: !!p.wr_reply, cells: Object.values(p), extra: Object.fromEntries(extras.map(k => [k, String(p[k] || '')])),
+          reply: !!p.wr_reply, cells: Object.values(p), extra: extra(p),
           files: files.filter(f => String(f.wr_id) === String(p.wr_id)),
           comments: (byParent[p.wr_id] || []).map(c => ({ name: c.wr_name || '', msg: c.wr_content || '', secret: opt(c, 'secret'), created: c.wr_datetime || '' })) })),
         comments: rows.length - posts.length,
-        files, extras, cols: tables[name].cols || [],
+        files, extras: [...picKeys, ...extras], images: picCount,
+        // 옛 서버 안에 있는 이미지의 파일 이름 (다른 사이트 주소는 폴더에서 찾지 않아요)
+        imageFiles: posts.flatMap(p => (pics[p.wr_id] || []).map(x => x.url)).filter(u => !/^(https?:)?\/\//i.test(u) || /\/data\//.test(u)).map(u => u.replace(/[?#].*$/, '').split('/').pop()).filter(Boolean),
+        imagesLost: Object.values(pics).flat().length - picCount, cols: tables[name].cols || [],
         guess: /diary|calendar|다이어리|일정/i.test((m.bo_skin || '') + bo) ? 'calendar' : /memo|guest|mmb|chat|방명/i.test((m.bo_skin || '') + bo) ? 'guestbook' : /trpg/i.test((m.bo_skin || '') + bo) ? 'trpg' : /review/i.test((m.bo_skin || '') + bo) ? 'review' : 'board',
       });
     }
@@ -168,10 +185,15 @@ const G5Parse = (() => {
     return { prefix, boards, unknown };
   }
 
-  // UTF-8이 아니면 예전 그누보드 기본값인 EUC-KR로 다시 읽어요.
+  // UTF-8이 아니면 예전 그누보드 기본값인 EUC-KR로 다시 읽어요. 본문을 바이트 단위로 잘라 저장한 에디션은 UTF-8인데도
+  // 글자가 반쪽씩 섞여 있어서, 두 방식으로 읽어 보고 깨진 글자가 적은 쪽을 골라요.
   function decode(buffer) {
     try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(buffer), encoding: 'UTF-8' }; }
-    catch (e) { return { text: new TextDecoder('euc-kr').decode(buffer), encoding: 'EUC-KR' }; }
+    catch (e) {
+      const utf = new TextDecoder('utf-8').decode(buffer), kr = new TextDecoder('euc-kr').decode(buffer);
+      const broken = s => { let n = 0; for (let i = -1; (i = s.indexOf('\ufffd', i + 1)) >= 0;) { n++; } return n; };
+      return broken(utf) < broken(kr) ? { text: utf, encoding: 'UTF-8' } : { text: kr, encoding: 'EUC-KR' };
+    }
   }
 
   return { statements, insertRows, createCols, parse, analyze, decode };
