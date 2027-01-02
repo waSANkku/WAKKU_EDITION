@@ -166,9 +166,9 @@
 @keyframes nh-fn-on{0%,40%{background:color-mix(in srgb,var(--pa,#3556c9) 22%,transparent)}100%{background:transparent}}
 /* 취소선: 글자도 밝은 회색으로(배경에 맞춰 옅어져요). 글자색을 따로 고르면 그 색이 이겨요 */
 :is(.ql-editor,.nh-fns,.nh-note) :is(s,strike,del){color:color-mix(in srgb,currentColor 42%,transparent)}
-:is(.ql-editor,.rt-style) hr{border:0;margin:1.6em 0;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea);overflow:visible}
-:is(.ql-editor,.rt-style) hr.ql-hr-2{height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0);background:none}
-:is(.ql-editor,.rt-style) hr.ql-hr-3{height:auto;background:none;text-align:center;line-height:1}
+:is(.ql-editor,.rt-style) hr:not([class*="ql-box-"]){border:0;margin:1.6em 0;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea);overflow:visible}
+:is(.ql-editor,.rt-style) hr.ql-hr-2:not([class*="ql-box-"]){height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0);background:none}
+:is(.ql-editor,.rt-style) hr.ql-hr-3:not([class*="ql-box-"]){height:auto;background:none;text-align:center;line-height:1}
 :is(.ql-editor,.rt-style) hr.ql-hr-3::after{content:"\2022  \2022  \2022";letter-spacing:.4em;color:var(--pt-d,#12b5ae);font-size:18px}
 .rt-sample.ql-qs-2::before{display:none}
 .rt-sample.ql-qs-2.ql-qs-2{padding:10px}
@@ -240,9 +240,21 @@ body.resizing{cursor:ns-resize;user-select:none;-webkit-user-select:none}body.re
 @keyframes ql-holo{to{background-position:300% 0}}
 .ql-fx-3d{font-family:'Jua','Pretendard Variable',sans-serif;font-size:1.1em;color:var(--fx-accent,var(--pt2,#6fa4ff));text-shadow:1px 1px 0 var(--fx-accent,var(--pt2,#4a82e8)),2px 2px 0 var(--fx-accent,var(--pt2,#4a82e8)),3px 3px 0 #2f5fc4,4px 4px 8px rgba(47,95,196,.3)}
 .ql-fx-outline{font-weight:800;letter-spacing:.04em;color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.6px var(--fx-color,var(--pa,#3556c9))}
-:is(.ql-editor,.rt-style) hr.ql-hr-4{height:auto;background:none;text-align:center;line-height:1}
+:is(.ql-editor,.rt-style) hr.ql-hr-4:not([class*="ql-box-"]){height:auto;background:none;text-align:center;line-height:1}
 :is(.ql-editor,.rt-style) hr.ql-hr-4::after{content:"\2726\00a0 \2727\00a0 \2726";letter-spacing:.5em;font-size:16px;color:var(--fx-color,var(--pt-d,#12b5ae));text-shadow:0 0 8px color-mix(in srgb,var(--fx-color,rgb(51,255,248)) 60.0%,transparent)}
-:is(.ql-editor,.rt-style) hr.ql-hr-5{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
+:is(.ql-editor,.rt-style) hr.ql-hr-5:not([class*="ql-box-"]){height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
+/* 박스 안의 구분선: <hr> 자체가 박스의 한 줄로 이어지고, 선 모양은 ::after로 그려요 */
+.ql-editor hr:is(.ql-box-2,.ql-box-3){border-top:0;border-right:0;border-bottom:0}
+.ql-editor hr.ql-box-3{border-left:0}
+.ql-editor hr[class*="ql-hr-"]:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4){box-sizing:border-box;height:auto;overflow:visible;border-radius:0;padding-top:12px;padding-bottom:12px;line-height:1}
+.ql-editor hr.ql-hr-1:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea)}
+.ql-editor hr.ql-hr-1.ql-box-3::after{background:color-mix(in srgb,currentColor 32%,transparent)}
+.ql-editor hr.ql-hr-1.ql-box-4::after{background:color-mix(in srgb,#e5344d 35%,transparent)}
+.ql-editor hr.ql-hr-2:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0)}
+.ql-editor hr.ql-hr-2.ql-box-3::after{border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+.ql-editor hr.ql-hr-2.ql-box-4::after{border-top-color:color-mix(in srgb,#e5344d 42%,transparent)}
+.ql-editor hr:is(.ql-hr-3,.ql-hr-4):is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{display:block;text-align:center;line-height:1}
+.ql-editor hr.ql-hr-5:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
 @media (prefers-reduced-motion:reduce){.ql-fx-holo{animation:none}}
 
 /* FX popover */

@@ -94,8 +94,16 @@
     Quill.register(Footnote, true);
     const BlockEmbed = Quill.import('blots/block/embed');
     class Divider extends BlockEmbed {
-      static create(v) { const n = super.create(); n.setAttribute('class', 'ql-hr-' + (v || 1)); return n; }
-      static value(n) { return (n.getAttribute('class') || '').replace('ql-hr-', '') || '1'; }
+      static create(v) {
+        const n = super.create();
+        const kind = /^[1-5]$/.test(String(v)) ? String(v) : '1';
+        n.classList.add('ql-hr-' + kind);
+        return n;
+      }
+      static value(n) {
+        const m = /\bql-hr-([1-5])\b/.exec(n.getAttribute('class') || '');
+        return m ? m[1] : '1';
+      }
     }
     Divider.blotName = 'divider'; Divider.tagName = 'hr';
     Quill.register(Divider);
@@ -245,6 +253,7 @@
       quill.setSelection(range.index + 1, 0, 'silent');
       return false;
     } });
+    const block = ['header', 'blockquote', 'qstyle', 'box', 'spoiler', 'lineheight', 'list', 'code-block', 'align'];
     group(
       styleMenu(icon('quote'), '인용구', 'ql-qs-', 'quote', n => {
         if (n) { quill.format('blockquote', true, 'user'); quill.format('qstyle', n, 'user'); } else { quill.format('qstyle', false, 'user'); quill.format('blockquote', false, 'user'); } sync();
@@ -260,13 +269,29 @@
       ...spoilerBtn,
       styleMenu(icon('hr'), '구분선', 'ql-hr-', 'hr', n => {
         if (!n) return;
-        const r = quill.getSelection(true); quill.insertEmbed(r.index, 'divider', n, 'user'); quill.setSelection(r.index + 1, 0, 'silent');
+        const r = quill.getSelection(true);
+        let at = r.index;
+        if (r.length) quill.deleteText(at, r.length, 'user');
+        const f = quill.getFormat(at, 0);
+        const [line, offset] = quill.getLine(at);
+        const atEnd = offset > 0 && offset >= line.length() - 1;
+        if (offset > 0) {
+          const lineFmt = {};
+          for (const k of block.concat('indent')) if (f[k]) lineFmt[k] = f[k];
+          quill.insertText(at, '\n', lineFmt, 'user');
+          at += 1;
+        }
+        quill.insertEmbed(at, 'divider', n, 'user');
+        if (f.box) quill.formatLine(at, 1, 'box', f.box, 'user');
+        if (f.spoiler) quill.formatLine(at, 1, 'spoiler', f.spoiler, 'user');
+        if (atEnd && f.header) quill.formatLine(at + 1, 1, 'header', false, 'user');
+        quill.setSelection(at + 1, 0, 'silent');
+        sync();
       }));
 
     // ---- style presets
     const presets = el('div', 'rt-styles');
     let presetDD;
-    const block = ['header', 'blockquote', 'qstyle', 'box', 'spoiler', 'lineheight', 'list', 'code-block', 'align'];
     for (const [label, cls, run] of [
       ['제목', 'p-h1', () => { setFmt('header', 2); }], ['소제목', 'p-h2', () => { setFmt('header', 3); }],
       ['본문', 'p-body', () => { block.forEach(k => { try { quill.format(k, false, 'user'); } catch (e) { /* not applicable */ } }); sync(); }],

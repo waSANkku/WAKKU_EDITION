@@ -113,7 +113,7 @@ function liveFrame(auto, excerpt, opts = {}) {
   const fullHeight = !!(auto && opts.fullHeight);
   const f = h('iframe', { class: 'html-frame', sandbox: 'allow-scripts', title: 'HTML 글' });
   if (fullHeight) f.setAttribute('scrolling', 'no');
-  const editorCss = new URL('../assets/editor.css?v=20261228-fn2', location.href).href;
+  const editorCss = new URL('../assets/editor.css?v=20261229-boxhr1', location.href).href;
   const head = '<meta charset="utf-8"><base target="_blank"><style>html{color:#10162e;font:16px/1.7 "Pretendard Variable",Pretendard,sans-serif}a{color:#1d4ed8}html,body{max-width:100%;overflow-x:hidden!important}body{overflow-wrap:anywhere}img,video,canvas,svg,iframe,table{max-width:100%}img,video{height:auto}pre{white-space:pre-wrap}</style>';
   // 샌드박스 iframe은 부모의 CSS 변수를 물려받지 못해서, 글 안에서만 포인트 컬러가 기본(청록)으로 돌아갔어요. 현재 테마 색을 그대로 넘겨 줘요.
   const themeVars = () => {
