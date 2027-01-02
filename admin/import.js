@@ -48,7 +48,7 @@ function importFrame(head, cls, title) {
   frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline' https:; font-src https: data:"><style>body{margin:12px;font:14px/1.7 sans-serif;overflow-wrap:anywhere}img{max-width:100%}</style>${head.css}${head.body.outerHTML}`;
   return frame;
 }
-// 매칭 줄의 예시 값: 태그를 뺀 글자로 짧게 보여줘요. 실제 모양은 미리보기에서 봐요.
+// 매칭 줄의 값(지금 보고 있는 글의 값): 태그를 뺀 글자로 짧게 보여줘요. 실제 모양은 미리보기에서 봐요.
 function importSample(s) {
   s = s.slice(0, 5000);
   if (G5Map.looksHtml(s)) { s = G5Map.htmlToText(s.replace(/<style\b(?![\s\S]*<\/style)[\s\S]*$/i, '').replace(/<[^>]*$/, '')) || '(꾸밈만 있는 조각)'; }
@@ -193,7 +193,13 @@ function importMapUi(k, value, box) {
   const grid = node('div', undefined, 'import-grid'), left = node('div'), used = maps.filter(m => !m.base && m.to !== 'ignore').length;
   const head = node('summary', '필드 매칭');
   head.append(node('span', used ? `여분 필드 ${used}개를 자동으로 연결했어요. 열어서 확인해 주세요` : '기본 항목만 가져와요', 'import-note'));
-  left.append(list); grid.append(left, preview);
+  left.append(list);
+  // 글 넘기기는 맨 위에 하나만: 왼쪽 값과 오른쪽 미리보기가 같은 글로 함께 바뀌어요.
+  const nav = node('div', undefined, 'import-nav'), title = node('strong'), count = node('span'), prev = node('button', '◀'), next = node('button', '▶'), cells = [];
+  prev.type = next.type = 'button';
+  prev.setAttribute('aria-label', '이전 글'); next.setAttribute('aria-label', '다음 글');
+  prev.onclick = () => { at--; draw(); }; next.onclick = () => { at++; draw(); };
+  nav.append(title, prev, count, next); grid.append(nav, left, preview);
   fold.append(head, grid);
   const posts = b.posts.filter(p => maps.some(m => !m.base && G5Map.val(p, m.key)));
   let at = 0;
@@ -212,7 +218,11 @@ function importMapUi(k, value, box) {
   const draw = () => {
     textRow.hidden = !maps.some(m => m.tagged && toBody(m));
     joinRow.hidden = maps.filter(toBody).length < 2;
-    importPreview(preview, skin, posts.length ? posts : b.posts, at, maps, n => { at = n; draw(); });
+    const all = posts.length ? posts : b.posts, p = all[at];
+    title.textContent = p.title || '(제목 없음)'; count.textContent = `${at + 1} / ${all.length}`;
+    prev.disabled = at === 0; next.disabled = at >= all.length - 1;
+    for (const [m, cell] of cells) { const text = importSample(G5Map.val(p, m.key)); cell.textContent = text || '비어 있음'; cell.title = text; cell.classList.toggle('empty', !text); }
+    importPreview(preview, skin, p, maps);
   };
   const pieces = maps.filter(m => G5Map.BODY_PART.test(m.key)), pieceList = node('div', undefined, 'import-fields'), baseList = node('div', undefined, 'import-fields');
   for (const m of maps) {
@@ -242,8 +252,8 @@ function importMapUi(k, value, box) {
     sw.append(node('span', '나눌 키워드'), sepIn); sw.className = 'import-sep';
     lw.append(lt, left); rw.append(rt, right);
     split.append(sw, lw, rw);
-    const text = m.samples.map(importSample).join('  /  '), samples = node('span', text, 'import-samples');
-    samples.title = text;
+    const samples = node('span', undefined, 'import-samples');
+    cells.push([m, samples]);
     row.append(node('code', m.base ? m.label : m.key), samples, sel, label, split, plain);
     (m.optional ? rest : pieces.length > 1 && pieces.includes(m) ? pieceList : m.base && m.to !== 'split' ? baseList : list).append(row);
     plainSync();
@@ -259,20 +269,14 @@ function importMapUi(k, value, box) {
   draw(); box.append(fold);
 }
 
-// 미리보기: 글 하나가 어떤 필드에 어떤 값으로 들어가는지 표로 보여줘요. ◀ ▶로 다른 글을 넘겨 봐요.
-function importPreview(box, skin, posts, at, maps, go) {
-  const p = posts[at], { meta, append, core, images, parts } = G5Map.apply(p, maps);
+// 미리보기: 글 하나가 어떤 필드에 어떤 값으로 들어가는지 표로 보여줘요.
+function importPreview(box, skin, p, maps) {
+  const { meta, append, core, images, parts } = G5Map.apply(p, maps);
   if (images.length) { meta.images = images; }
   if (core) { for (const key of ['title', 'created', 'updated', 'hit']) { if (core[key]) { meta[key] = core[key]; } } }   // 미리보기에는 기본 항목도 같이 보여줘요
   // 글을 넘기거나 매칭을 바꿔도 자리가 안 바뀌게: 매칭한 필드는 값이 없어도 줄을 남기고, 순서는 항상 제목 → NAMES 순서예요.
   const targets = maps.flatMap(m => (m.to === 'split' ? [m.left, m.right] : [m.to])).flatMap(to => (to === 'period' ? ['date_start', 'date_end'] : [to]));
   const keys = [...new Set(['title', ...Object.keys(G5Map.NAMES)])].filter(key => key !== 'body' && (key in meta || targets.includes(key)));
-  const head = node('div', undefined, 'import-preview-head'), prev = node('button', '◀'), next = node('button', '▶');
-  prev.type = next.type = 'button';
-  prev.disabled = at === 0; next.disabled = at >= posts.length - 1;
-  prev.setAttribute('aria-label', '이전 글 미리보기'); next.setAttribute('aria-label', '다음 글 미리보기');
-  prev.onclick = () => go(at - 1); next.onclick = () => go(at + 1);
-  head.append(node('span', '미리보기', 'import-preview-tag'), node('strong', p.title || '(제목 없음)'), node('span', `${at + 1} / ${posts.length}`, 'import-preview-count'), prev, next);
   const table = node('dl', undefined, 'import-preview-list');
   const row = (name, value) => { const dd = node('dd'); dd.append(value); table.append(node('dt', name), dd); };
   for (const key of keys) {
@@ -287,7 +291,7 @@ function importPreview(box, skin, posts, at, maps, go) {
     }
   }
   if (!keys.length) { table.append(node('p', skin === 'board' ? '기본 스킨에는 따로 넣을 필드가 없어요.' : '스킨 필드로 들어가는 값이 없어요.', 'hint')); }
-  box.replaceChildren(head, node('h4', '스킨 필드'), table);
+  box.replaceChildren(node('h4', '스킨 필드'), table);
   const body = core ? core.body : p.body, html = core && core.html !== undefined ? core.html : p.html;
   box.append(node('h4', `본문 · ${html ? 'HTML' : '일반 글'} · 총 ${body.length.toLocaleString()}자` + (parts > 1 ? ` · ${parts}조각 합침` : '')),
     body ? importBodyPreview(body, html) : node('p', '비어 있음', 'hint'));
