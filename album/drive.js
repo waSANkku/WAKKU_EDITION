@@ -1,22 +1,70 @@
 'use strict';
 // 앨범 관리자 도구 (album.js의 state·api·toast·load·go를 그대로 써요)
-//  · 드라이브에서 불러오기: 앨범에 없는 드라이브 이미지를 모두 등록해요(하위 폴더 = 폴더 이름의 묶음 글).
+//  · 드라이브에서 불러오기: 앨범에 없는 드라이브 이미지를 찾아 고른 것만 등록해요(하위 폴더 = 폴더 이름의 묶음 글). 뺀 것은 제외 목록에 넣어요.
 //  · 편집: 켜면 목록의 사진을 끌어 다른 글 위에 놓아 하나로 합쳐요. 화면(DB)에서만 합치고 드라이브는 건드리지 않아요.
 async function driveImport() {
-  const btn = $('f-pull'), status = $('f-status');
+  const btn = $('f-pull'), status = $('f-status'), cat = state.cat;
   btn.disabled = true; status.className = '';
-  let made = 0;
+  let made = 0, left = 0;
   try {
-    for (let i = 0; i < 50; i++) {      // 서버가 한 번에 일부만 처리하면 남은 만큼 이어서 불러요
-      status.textContent = `드라이브에서 불러오는 중… ${made}개 등록`;
-      const out = (await api('album_drive_import', { cat: state.cat })).data;
+    status.textContent = '드라이브에서 새 이미지를 찾는 중…';
+    const found = (await api('album_drive_scan', { cat })).data;
+    if (!found.length) { status.textContent = '새로 불러올 이미지가 없어요.'; return; }
+    status.textContent = '';
+    const choice = await pickImport(found);
+    if (!choice) return;
+    if (choice.skip.length) { await api('album_skip_add', { items: choice.skip.map(f => ({ id: f.id, name: f.name })) }); left = choice.skip.length; }
+    for (let i = 0; choice.take.length && i < 200; i++) {      // 서버가 한 번에 일부만 처리하면 남은 만큼 이어서 불러요
+      status.textContent = `드라이브에서 불러오는 중… ${made}/${choice.take.length}`;
+      const out = (await api('album_drive_import', { cat, ids: choice.take.map(f => f.id) })).data;
       made += out.made;
       if (!out.more || !out.made) break;
     }
-    status.textContent = made ? `드라이브에서 ${made}개를 불러왔어요.` : '새로 불러올 이미지가 없어요.';
+    status.textContent = [made ? `드라이브에서 ${made}개를 불러왔어요.` : '', left ? `${left}개는 제외 목록에 넣었어요.` : ''].filter(Boolean).join(' ') || '불러온 이미지가 없어요.';
+    $('skip-box')?.remove();
     if (made) { if (state.page !== 1) go(state.cat, 1); else await load(); }
   } catch (e) { status.className = 'err'; status.textContent = e.message; }
-  btn.disabled = false;
+  finally { btn.disabled = false; }
+}
+
+// 불러오기 전에 고르는 창. 전에 제외한 것과 이름이 같은 항목(드라이브에 다시 올린 파일)은 체크가 풀린 채로 나와요. 취소하면 null.
+function pickImport(found) {
+  return new Promise(done => {
+    const dlg = el('dialog', null, 'pull'), list = el('div', null, 'pull-list'), count = el('b');
+    dlg.setAttribute('aria-label', '드라이브에서 불러올 이미지 고르기');
+    const rows = [...found].sort((x, y) => x.seen - y.seen).map(f => {
+      const row = el('label', null, 'pull-item'), box = el('input'), pic = el('span', f.folder ? '묶음' : /\.pdf$/i.test(f.name) ? 'PDF' : '이미지', 'pull-pic'), text = el('span', null, 'pull-text');
+      box.type = 'checkbox'; box.checked = !f.seen; box.onchange = sync;
+      if (f.thumb) {      // 아직 비공개 파일이라 안 보일 수도 있어요. 그때는 글자만 남겨요
+        const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = f.thumb; pic.append(img);
+      }
+      text.append(el('strong', f.name), el('small', [f.cat, f.folder ? `묶음 ${f.n}장` : ''].filter(Boolean).join(' · ')));
+      if (f.seen) text.append(el('em', '전에 제외한 것과 이름이 같아요'));
+      row.append(box, pic, text); list.append(row);
+      return { f, box, row };
+    });
+    const button = (label, cls, fn) => { const b = el('button', label, cls); b.type = 'button'; b.onclick = fn; return b; };
+    const all = on => () => { rows.forEach(r => { r.box.checked = on; }); sync(); };
+    const keep = el('input'); keep.type = 'checkbox'; keep.checked = true; keep.onchange = sync;
+    const keepRow = el('label', null, 'album-check'); keepRow.append(keep, ' 체크하지 않은 것은 제외 목록에 넣기 (다음부터 안 나와요)');
+    const okBtn = button('', 'btn solid', () => {
+      const take = rows.filter(r => r.box.checked).map(r => r.f), skip = keep.checked ? rows.filter(r => !r.box.checked).map(r => r.f) : [];
+      finish({ take, skip });
+    });
+    function sync() {
+      const n = rows.filter(r => r.box.checked).length;
+      rows.forEach(r => r.row.classList.toggle('off', !r.box.checked));
+      count.textContent = `${n}/${rows.length}개 선택`;
+      okBtn.textContent = n ? `${n}개 불러오기` : '모두 제외하기';
+      okBtn.disabled = !n && !keep.checked;
+    }
+    const finish = value => { done(value); dlg.close(); dlg.remove(); };
+    dlg.oncancel = e => { e.preventDefault(); finish(null); };      // Esc = 취소
+    const head = el('div', null, 'pull-head'), foot = el('div', null, 'pull-foot'), btns = el('div', null, 'pull-btns');
+    head.append(el('h2', '불러올 이미지 고르기'), count, button('모두 선택', 'btn sm', all(true)), button('모두 해제', 'btn sm', all(false)));
+    btns.append(button('취소', 'btn', () => finish(null)), okBtn); foot.append(keepRow, btns);
+    dlg.append(head, list, foot); document.body.append(dlg); sync(); dlg.showModal();
+  });
 }
 
 // 편집 모드: 카드를 눌러 여러 개 선택(다시 누르면 해제) → 선택한 것 중 하나를 다른 글 위로 끌면 선택한 전부가 그 글에 합쳐져요.

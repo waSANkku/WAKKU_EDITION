@@ -592,6 +592,95 @@ function album_insert_post(int $bid, int $catId, string $title, array $files, st
     }
 }
 
+// 이름 비교용: 확장자를 떼고 대소문자·한글 조합 방식(맥에서 올린 파일) 차이를 없애요.
+function album_name_key(string $name): string
+{
+    $name = (string) preg_replace('/\.(jpe?g|png|gif|webp|pdf)$/i', '', trim($name));
+    if (class_exists('Normalizer')) { $n = Normalizer::normalize($name); if (is_string($n)) { $name = $n; } }
+    return mb_strtolower(mb_substr($name, 0, 200, 'UTF-8'), 'UTF-8');
+}
+
+// 여러 폴더의 파일을 한 번에 물어봐요(하위 폴더가 많아도 Drive 호출이 적어요). [폴더 ID => 파일들]
+function gdrive_files_by_folder(array $folderIds): array
+{
+    $mime = "(mimeType = 'image/jpeg' or mimeType = 'image/png' or mimeType = 'image/gif' or mimeType = 'image/webp' or mimeType = 'application/pdf')";
+    $out = [];
+    foreach (array_chunk($folderIds, 20) as $chunk) {
+        $q = '(' . implode(' or ', array_map(function ($id) { return "'" . $id . "' in parents"; }, $chunk)) . ') and trashed = false and ' . $mime;
+        $tok = '';
+        for ($i = 0; $i < 10; $i++) {
+            $path = '/files?supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=name&q=' . rawurlencode($q)
+                . '&fields=' . rawurlencode('nextPageToken,files(id,name,mimeType,parents,thumbnailLink)') . ($tok !== '' ? '&pageToken=' . rawurlencode($tok) : '');
+            list($code, $j) = gdrive_json('GET', $path, null, 30);
+            if ($code !== 200) { gdrive_fail('폴더 내용을 불러오는', $code); }
+            foreach (is_array($j['files'] ?? null) ? $j['files'] : [] as $f) {
+                foreach (is_array($f['parents'] ?? null) ? $f['parents'] : [] as $parent) { if (in_array($parent, $chunk, true)) { $out[$parent][] = $f; } }
+            }
+            $tok = (string) ($j['nextPageToken'] ?? '');
+            if ($tok === '') { break; }
+        }
+    }
+    return $out;
+}
+
+// 불러오기 전에 새로 찾은 항목만 보여줘요(아무것도 등록하거나 공개하지 않아요). 전에 제외한 것과 이름이 같으면 seen=true예요.
+function route_album_drive_scan(): void
+{
+    $board = instance('album');
+    require_admin();
+    $pdo = db();
+    if (function_exists('set_time_limit')) { @set_time_limit(120); }
+    $only = (int) (json_body()['cat'] ?? 0);
+    $cats = $pdo->prepare('SELECT id, name, folder_id FROM album_categories WHERE board_id = ?' . ($only ? ' AND id = ?' : '') . ' ORDER BY position, id');
+    $cats->execute($only ? [(int) $board['id'], $only] : [(int) $board['id']]);
+    $seen = [];
+    foreach ($pdo->query('SELECT label FROM album_skipped')->fetchAll(PDO::FETCH_COLUMN) as $label) { $seen[album_name_key((string) $label)] = true; }
+    unset($seen['']);
+    $thumb = function (array $f): string { $u = (string) ($f['thumbnailLink'] ?? ''); return preg_match('#^https://[a-z0-9.-]+\.googleusercontent\.com/#', $u) ? $u : ''; };
+    $out = [];
+    foreach ($cats->fetchAll() as $cat) {
+        $root = (string) $cat['folder_id'];
+        $subs = gdrive_children($root, true);
+        $known = album_in_list($pdo, 'SELECT folder_id FROM album_photos WHERE folder_id IN ({IN}) UNION SELECT ref_id FROM album_skipped WHERE ref_id IN ({IN})', array_column($subs, 'id'));
+        $subs = array_values(array_filter($subs, function ($s) use ($known) { return !in_array($s['id'], $known, true); }));
+        $files = gdrive_files_by_folder(array_merge([$root], array_column($subs, 'id')));
+        foreach ($subs as $s) {
+            $in = array_slice(album_unregistered($pdo, $files[$s['id']] ?? []), 0, ALBUM_MAX_FILES);
+            if ($in) { $out[] = ['id' => $s['id'], 'name' => (string) $s['name'], 'cat' => $cat['name'], 'n' => count($in), 'folder' => true, 'thumb' => $thumb($in[0]), 'seen' => isset($seen[album_name_key((string) $s['name'])])]; }
+        }
+        foreach (album_unregistered($pdo, $files[$root] ?? []) as $f) {
+            $out[] = ['id' => $f['id'], 'name' => (string) $f['name'], 'cat' => $cat['name'], 'n' => 1, 'folder' => false, 'thumb' => $thumb($f), 'seen' => isset($seen[album_name_key((string) $f['name'])])];
+        }
+    }
+    ok($out);
+}
+
+// {items: [{id, name}]}: 불러오기 창에서 뺀 항목을 제외 목록에 넣어요.
+function route_album_skip_add(): void
+{
+    instance('album');
+    require_admin();
+    $items = json_body()['items'] ?? null;
+    if (!is_array($items) || count($items) > 5000) { fail('제외할 항목을 확인해 주세요.'); }
+    $names = [];
+    foreach ($items as $it) {
+        $id = is_array($it) ? ($it['id'] ?? '') : '';
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{5,100}$/', $id)) { fail('제외할 항목을 확인해 주세요.'); }
+        $names[$id] = is_string($it['name'] ?? null) ? $it['name'] : '';
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        foreach ($names as $id => $name) { album_skip($pdo, [(string) $id], $name); }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        error_log('[album] skip_add ' . $e->getMessage());
+        fail('제외 목록에 넣지 못했어요.', 500);
+    }
+    ok(['n' => count($names)]);
+}
+
 function route_album_drive_import(): void
 {
     $board = instance('album');
@@ -599,7 +688,9 @@ function route_album_drive_import(): void
     $pdo = db();
     $bid = (int) $board['id'];
     if (function_exists('set_time_limit')) { @set_time_limit(280); }
-    $only = (int) (json_body()['cat'] ?? 0);      // 0이면 전체, 아니면 그 카테고리 폴더에서만 불러와요
+    $in = json_body();
+    $only = (int) ($in['cat'] ?? 0);      // 0이면 전체, 아니면 그 카테고리 폴더에서만 불러와요
+    $pick = is_array($in['ids'] ?? null) ? $in['ids'] : null;      // 불러오기 창에서 고른 파일·하위 폴더 ID. 없으면 새 항목 전부
     $cats = $pdo->prepare('SELECT id, folder_id FROM album_categories WHERE board_id = ?' . ($only ? ' AND id = ?' : '') . ' ORDER BY position, id');
     $cats->execute($only ? [$bid, $only] : [$bid]);
     $budget = ALBUM_IMPORT_BUDGET;
@@ -609,7 +700,7 @@ function route_album_drive_import(): void
         $subs = gdrive_children((string) $cat['folder_id'], true);
         $known = album_in_list($pdo, 'SELECT folder_id FROM album_photos WHERE folder_id IN ({IN}) UNION SELECT ref_id FROM album_skipped WHERE ref_id IN ({IN})', array_column($subs, 'id'));
         foreach ($subs as $s) {
-            if (in_array($s['id'], $known, true)) { continue; }
+            if (in_array($s['id'], $known, true) || ($pick !== null && !in_array($s['id'], $pick, true))) { continue; }
             $files = array_slice(album_unregistered($pdo, gdrive_children((string) $s['id'], false)), 0, ALBUM_MAX_FILES);
             if (!$files) { continue; }
             if ($budget <= 0) { $more = true; break 2; }
@@ -618,6 +709,7 @@ function route_album_drive_import(): void
             if ($files) { album_insert_post($bid, (int) $cat['id'], (string) $s['name'], $files, (string) $s['id']); $made++; }
         }
         foreach (album_unregistered($pdo, gdrive_children((string) $cat['folder_id'], false)) as $f) {
+            if ($pick !== null && !in_array($f['id'], $pick, true)) { continue; }
             if ($budget <= 0) { $more = true; break 2; }
             $budget--;
             if (!gdrive_public((string) $f['id'])) { continue; }
