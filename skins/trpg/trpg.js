@@ -291,20 +291,54 @@
     const credits = window.NHCredits ? NHCredits.box(p.credits) : null;
     view.replaceChildren(head, ...(credits ? [h('div', { class: 'tp-logwrap' }, credits)] : []), h('div', { class: 'tp-logwrap', id: 'tp-log' }, logTabs(p, paper)));
     cleanups.push(NHComments.mount(comments, { target: 'post', id: p.id, session: () => S }));
+    cleanups.push(scrollHandle());
   }
 
-  // ------------------------------------------------------------ 세션 로그 / 후기 탭
+  // 긴 로그용 스크롤 손잡이: 글이 아무리 길어도 크기가 그대로이고, 마우스·손가락으로 잡고 끌 수 있어요.
+  function scrollHandle() {
+    const root = document.documentElement, pct = h('span', { class: 'tp-sb-pct' }), grip = h('div', { class: 'tp-sb-grip' }, h('i'), pct);
+    const bar = h('div', { class: 'tp-sb', 'aria-hidden': 'true' }, grip);
+    document.body.append(bar);
+    const max = () => root.scrollHeight - innerHeight, room = () => bar.clientHeight - grip.offsetHeight;
+    let hold = null;       // 손잡이를 잡은 지점(손잡이 위쪽 끝에서의 거리)
+    const sync = () => {
+      const on = max() > innerHeight * 1.5;
+      root.classList.toggle('tp-sb-on', on);
+      if (!on) return;
+      const p = Math.min(1, Math.max(0, scrollY / max()));
+      grip.style.transform = `translateY(${p * room()}px)`;
+      pct.textContent = Math.round(p * 100) + '%';
+    };
+    const seek = e => { if (room() > 0) scrollTo({ top: Math.min(1, Math.max(0, (e.clientY - bar.getBoundingClientRect().top - hold) / room())) * max(), behavior: 'instant' }); };
+    const end = () => { hold = null; bar.classList.remove('drag'); };
+    bar.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault();
+      hold = grip.contains(e.target) ? e.clientY - grip.getBoundingClientRect().top : grip.offsetHeight / 2;
+      bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); seek(e);
+    });
+    bar.addEventListener('pointermove', e => { if (hold !== null) seek(e); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) bar.addEventListener(type, end);
+    addEventListener('scroll', sync, { passive: true });
+    addEventListener('resize', sync);
+    const watch = new ResizeObserver(sync);   // 로그·이미지가 늦게 떠서 길이가 바뀔 때
+    watch.observe(document.body);
+    sync();
+    return () => { watch.disconnect(); removeEventListener('scroll', sync); removeEventListener('resize', sync); bar.remove(); root.classList.remove('tp-sb-on'); };
+  }
+
+  // ------------------------------------------------------------ 세션 로그 / 세션타래 / 후기 탭
   // 후기는 로그와 별개인 글이에요: 제목 + 리치 본문 + 닉네임/삭제 비밀번호. 방문자도 쓰고, 관리자는 모두 지울 수 있어요.
   function logTabs(p, logPane) {
     const rvPane = h('div', { class: 'tp-rvpane' }), list = h('div', { class: 'tp-rvlist' });
     const tab = (label, on) => h('button', { type: 'button', class: 'tp-tab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': String(on) }, label);
-    const bLog = tab('세션 로그', true), bRv = tab('후기', false), bar = h('div', { class: 'tp-tabs', role: 'tablist' }, bLog, bRv);
-    rvPane.hidden = true;
-    const pick = rv => {
-      logPane.hidden = rv; rvPane.hidden = !rv;
-      for (const [b, on] of [[bLog, !rv], [bRv, rv]]) { b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+    const bLog = tab('세션 로그', true), bTh = tab('세션타래', false), bRv = tab('후기', false), bar = h('div', { class: 'tp-tabs', role: 'tablist' }, bLog, bTh, bRv);
+    const thPane = threadPane(p, n => { bTh.textContent = n ? `세션타래 ${n}` : '세션타래'; bTh.hidden = !n && !S.admin; });
+    rvPane.hidden = thPane.hidden = bTh.hidden = true;
+    const panes = [[bLog, logPane], [bTh, thPane], [bRv, rvPane]];
+    for (const [b] of panes) b.onclick = () => {
+      for (const [x, pane] of panes) { const on = x === b; pane.hidden = !on; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); }
     };
-    bLog.onclick = () => pick(false); bRv.onclick = () => pick(true);
 
     let reviewCleanups = [];
     const disposeReviews = () => { reviewCleanups.forEach(fn => fn()); reviewCleanups = []; };
@@ -417,7 +451,117 @@
     }
     rvPane.append(h('div', { class: 'tp-rvtop' }, h('h3', { class: 'tp-loghead' }, '후기'), openBtn), formHost, list);
     refresh();
-    return [bar, logPane, rvPane];
+    return [bar, logPane, thPane, rvPane];
+  }
+
+  // ------------------------------------------------------------ 세션타래: X(트위터) 타래를 저장해 둔 기록
+  // 글은 가져온 때의 내용이 홈페이지에 저장돼 있어요. 이미지는 X 주소를 쓰거나(기본) 홈페이지에 저장한 사본을 써요.
+  function tweetText(text) {        // 주소만 링크로 바꿔요
+    return h('p', { class: 'tw-text' }, text.split(/(https?:\/\/[^\s<>"']+)/).map((part, i) => i % 2
+      ? h('a', { href: part, target: '_blank', rel: 'noopener noreferrer nofollow' }, part.replace(/^https?:\/\/(www\.)?/, '')) : part));
+  }
+  function tweetMedia(list, tweetUrl) {
+    if (!list.length) return null;
+    return h('div', { class: 'tw-media n' + Math.min(list.length, 4) }, list.map(m => {
+      const video = m.type === 'video';
+      const box = h('a', { class: 'tw-shot' + (video ? ' video' : ''), href: video ? tweetUrl : m.src, target: '_blank', rel: 'noopener noreferrer' });
+      const lost = () => box.replaceWith(h('div', { class: 'tw-shot lost' }, video ? '영상 미리보기가 삭제되었어요' : '이미지가 삭제되었어요'));
+      if (m.gone) { queueMicrotask(lost); return box; }
+      const img = h('img', { alt: m.alt || (video ? '영상 미리보기' : '트윗 이미지'), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+      if (list.length === 1 && m.w && m.h) img.style.aspectRatio = `${m.w} / ${m.h}`;
+      img.addEventListener('error', lost);
+      img.src = m.src;
+      box.append(img);
+      if (video) box.append(h('span', { class: 'tw-play' }, icon(PLAY), 'X에서 영상 보기'));
+      return box;
+    }));
+  }
+  const tweetTime = at => { if (!at) return ''; const d = new Date(at * 1000), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  function tweetItem(t, authors) {
+    const who = authors[t.author] || { name: t.author, avatar: '' }, url = `https://x.com/${t.author}/status/${t.id}`;
+    const face = h('span', { class: 'tw-face', 'aria-hidden': 'true' }, (who.name || t.author).slice(0, 1));
+    if (who.avatar && !who.gone) { const img = h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }); img.addEventListener('error', () => img.remove()); img.src = who.avatar; face.append(img); }
+    const q = t.quote, qUrl = q && `https://x.com/${q.author}/status/${q.id}`;
+    return h('li', { class: 'tw' }, face, h('div', { class: 'tw-main' },
+      h('div', { class: 'tw-head' }, h('strong', null, who.name || t.author), h('span', null, '@' + t.author), h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: 'X에서 보기' }, tweetTime(t.at) || 'X에서 보기')),
+      t.text ? tweetText(t.text) : null,
+      tweetMedia(t.media, url),
+      q ? h('blockquote', { class: 'tw-quote' },
+        h('div', { class: 'tw-head' }, h('strong', null, q.name || q.author), h('a', { href: qUrl, target: '_blank', rel: 'noopener noreferrer' }, '@' + q.author)),
+        q.text ? tweetText(q.text) : null, tweetMedia(q.media, qUrl)) : null));
+  }
+
+  function threadPane(p, onCount) {
+    const list = h('div', { class: 'tp-rvlist' }), formHost = h('div');
+    const pane = h('div', { class: 'tp-thpane' }, h('h3', { class: 'tp-loghead' }, '세션타래'), formHost, list);
+    const call = (route, json) => api(route, { method: 'POST', json }).then(r => r.data);
+    // 이미지를 몇 장씩 나눠 저장해요. 중간에 끊겨도 저장한 데까지 남고, 버튼으로 이어서 할 수 있어요.
+    async function saveImages(id, say) {
+      let saved = 0, gone = 0;
+      for (;;) {
+        const r = await call('trpg_thread_media', { id });
+        saved += r.saved; gone += r.gone;
+        if (!r.left) break;
+        if (!r.saved && !r.gone) throw new Error(`이미지 ${r.left}장을 저장하지 못했어요. 잠시 뒤 「이미지 저장」을 다시 눌러 주세요.`);
+        say(`이미지를 저장하는 중… ${saved}장 완료, ${r.left}장 남음`);
+      }
+      return `이미지 ${saved}장을 저장했어요.` + (gone ? ` ${gone}장은 X에서 이미 삭제됐어요.` : '');
+    }
+    function card(t) {
+      const status = h('p', { class: 'tw-status', role: 'status' }), acts = h('span', { class: 'tp-rv-actions' });
+      const act = (label, fn, cls) => h('button', { type: 'button', class: 'tp-btn ' + (cls || ''), onclick: async () => {
+        const all = [...acts.querySelectorAll('button')];
+        all.forEach(b => { b.disabled = true; });
+        try { const done = await fn(text => { status.textContent = text; }); if (done) { toast(done); await refresh(); } }
+        catch (e) { status.textContent = e.message; } finally { all.forEach(b => { b.disabled = false; }); }
+      } }, label);
+      if (S.admin) {
+        acts.append(act('다시 가져오기', async say => {
+          say('타래를 다시 가져오는 중…');
+          const r = await call('trpg_thread_refresh', { id: t.id });
+          if (t.save_images) await saveImages(t.id, say);
+          return r.added ? `트윗 ${r.added}개를 새로 가져왔어요.` : '새로 추가된 트윗이 없어요.';
+        }));
+        if (!t.save_images || t.images_left) acts.append(act('이미지 저장', say => { say('이미지를 저장하는 중…'); return saveImages(t.id, say); }));
+        acts.append(act('DELETE', async () => {
+          if (!confirm('이 타래를 삭제할까요? 저장한 글과 이미지도 함께 지워져요.')) return '';
+          await call('trpg_thread_delete', { id: t.id });
+          return '삭제했어요.';
+        }, 'danger'));
+      }
+      return h('article', { class: 'paper tp-paper tp-rv tw-card' },
+        h('header', null, h('a', { class: 'tw-src', href: t.url, target: '_blank', rel: 'noopener noreferrer' }, icon(EXT), 'X에서 원본 보기'),
+          h('small', null, `트윗 ${t.tweets.length}개 · ${t.fetched_at.slice(0, 16)} 저장` + (S.admin ? (t.save_images ? ' · 이미지 홈페이지 저장' : ' · 이미지 X 주소') : '')), acts),
+        status, h('ol', { class: 'tw-list' }, t.tweets.map(x => tweetItem(x, t.authors))));
+    }
+    async function refresh() {
+      let rows;
+      try { rows = (await api('trpg_threads', { query: `&id=${p.id}` })).data; }
+      catch (e) { onCount(0); list.replaceChildren(h('p', { class: 'dim' }, e.message)); return; }
+      onCount(rows.length);
+      list.replaceChildren(...(rows.length ? rows.map(card) : [h('p', { class: 'dim' }, '아직 타래가 없어요. 트윗 주소를 넣어 추가해 보세요. 타래가 없으면 방문자에게 이 탭이 보이지 않아요.')]));
+    }
+    if (S.admin) {
+      const url = h('input', { class: 'tp-in', type: 'url', maxlength: 300, placeholder: 'https://x.com/아이디/status/…', autocomplete: 'off', 'aria-label': '트윗 주소' });
+      const keep = h('input', { type: 'checkbox' }), status = h('p', { class: 'tw-status', role: 'status' });
+      const send = h('button', { type: 'submit', class: 'tp-btn solid' }, '타래 가져오기');
+      formHost.append(h('form', { class: 'tw-form', onsubmit: async e => {
+        e.preventDefault();
+        if (!url.value.trim()) { url.focus(); return; }
+        send.disabled = true; status.textContent = '타래를 가져오는 중…';
+        try {
+          const r = await call('trpg_thread_add', { post_id: p.id, url: url.value.trim(), save_images: keep.checked });
+          url.value = ''; status.textContent = '';
+          toast(`트윗 ${r.tweets}개를 저장했어요.`);
+          if (keep.checked) { try { toast(await saveImages(r.id, text => { status.textContent = text; })); status.textContent = ''; } catch (err) { status.textContent = err.message; } }
+          await refresh();
+        } catch (err) { status.textContent = err.message; } finally { send.disabled = false; }
+      } }, h('div', { class: 'tw-row' }, url, send),
+      h('label', { class: 'tw-keep' }, keep, h('span', null, '이미지도 내 홈페이지에 저장 (X에서 삭제돼도 남아요)')),
+      h('p', { class: 'dim' }, '타래의 아무 트윗 주소나 넣으면 작성자가 이어 쓴 타래 전체를 가져와요. 공개 계정만 돼요.'), status));
+    }
+    refresh();
+    return pane;
   }
 
   async function campaign(name) {

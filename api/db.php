@@ -74,6 +74,10 @@ function migrate(PDO $pdo, bool $sqlite): void
         migrate_board_author_style($pdo, $sqlite);
         $pdo->exec('INSERT INTO schema_version (version) VALUES (40)');
     }
+    if ($version < 41) {      // 후세터 추가 이미지(2~4번째), TRPG 세션타래
+        migrate_fuse_images_threads($pdo, $sqlite);
+        $pdo->exec('INSERT INTO schema_version (version) VALUES (41)');
+    }
 }
 
 function migrate_base(PDO $pdo, bool $sqlite): void
@@ -275,6 +279,26 @@ function migrate_fuse(PDO $pdo, bool $sqlite): void
     foreach (['is_spoiler' => 'INT NOT NULL DEFAULT 0', 'ext_image' => "VARCHAR(2048) NOT NULL DEFAULT ''", 'og_thumb' => "$blob NULL", 'extra' => "VARCHAR(5000) NOT NULL DEFAULT ''", 'secret_pw' => "VARCHAR(255) NOT NULL DEFAULT ''", 'is_notice' => 'INT NOT NULL DEFAULT 0'] as $name => $def) {
         if (!in_array($name, $names, true)) { $pdo->exec("ALTER TABLE guestbook ADD COLUMN $name $def"); }
     }
+}
+
+// 후세터 글의 첫 이미지는 지금처럼 guestbook에 두고, 2번째부터만 guestbook_images에 둬요. 글을 지우면 같이 지워져요.
+function migrate_fuse_images_threads(PDO $pdo, bool $sqlite): void
+{
+    $tail = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $pk = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    $ref = $sqlite ? 'INTEGER' : 'INT UNSIGNED';
+    $blob = $sqlite ? 'BLOB' : 'MEDIUMBLOB';
+    $text = $sqlite ? 'TEXT' : 'MEDIUMTEXT';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS guestbook_images (
+        id $pk, guestbook_id $ref NOT NULL, position INT NOT NULL, image $blob NULL, image_mime VARCHAR(40) NULL,
+        ext_image VARCHAR(2048) NOT NULL DEFAULT '', UNIQUE (guestbook_id, position),
+        FOREIGN KEY (guestbook_id) REFERENCES guestbook(id) ON DELETE CASCADE
+    )$tail");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS trpg_threads (
+        id $pk, post_id $ref NOT NULL, root_id VARCHAR(20) NOT NULL, url VARCHAR(200) NOT NULL, save_images INT NOT NULL DEFAULT 0,
+        data $text NOT NULL, fetched_at VARCHAR(19) NOT NULL, UNIQUE (post_id, root_id),
+        FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+    )$tail");
 }
 
 // TRPG 스킨용 글 메타데이터. 일반 게시판 글은 기본값(빈 문자열)으로 남아요.

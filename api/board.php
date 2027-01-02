@@ -192,7 +192,9 @@ function route_delete(): void
     if ($member !== null && (int) ($row['member_id'] ?? 0) !== $member['id']) {
         fail('본인이 작성한 글만 삭제할 수 있어요.', 403);
     }
+    $threadFiles = function_exists('trpg_thread_post_files') ? trpg_thread_post_files($pdo, 'id = ? AND board_id = ?', [$id, $board['id']]) : [];
     $pdo->prepare('DELETE FROM posts WHERE id = ? AND board_id = ?')->execute([$id, $board['id']]);
+    if ($threadFiles) { trpg_thread_unlink($threadFiles); }
     if ($row['file'] && preg_match('/^[a-f0-9]{32}\.pdf$/', $row['file'])) {
         @unlink(upload_dir() . '/' . $row['file']);
     }
@@ -259,12 +261,14 @@ function route_content_delete(): void
     $where = 'board_id = ?' . ($all ? '' : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
     $params = $all ? [(int) $board['id']] : array_merge([(int) $board['id']], $ids);
     $files = [];
+    $threadFiles = [];
     $pdo->beginTransaction();
     try {
         if ($table === 'posts') {
             $st = $pdo->prepare('SELECT file FROM posts WHERE ' . $where);
             $st->execute($params);
             $files = $st->fetchAll(PDO::FETCH_COLUMN);
+            if (function_exists('trpg_thread_post_files')) { $threadFiles = trpg_thread_post_files($pdo, $where, $params); }
         }
         $parent = $table === 'posts' ? 'post_id' : 'guestbook_id';
         $pdo->prepare("DELETE FROM comments WHERE $parent IN (SELECT id FROM $table WHERE $where)")->execute($params);
@@ -280,5 +284,6 @@ function route_content_delete(): void
         if (function_exists('trpg_body_drop')) { trpg_body_drop($file); }
         if ($file && preg_match('/^[a-f0-9]{32}\.pdf$/', $file)) { @unlink(upload_dir() . '/' . $file); }
     }
+    if ($threadFiles) { trpg_thread_unlink($threadFiles); }
     ok(['deleted' => $deleted]);
 }

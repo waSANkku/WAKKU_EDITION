@@ -2,10 +2,11 @@
 // 댓글·방명록 첨부는 DB에 저장하고 읽을 때마다 공개 범위를 검사해요.
 declare(strict_types=1);
 
-function activity_body(): array
+function activity_body(int $maxMb = 3): array
 {
-    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 3 * 1024 * 1024) { fail('첨부를 포함한 요청은 3MB 이하여야 해요.', 413); }
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $maxMb * 1024 * 1024) { fail("첨부를 포함한 요청은 {$maxMb}MB 이하여야 해요.", 413); }
     $multipart = starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data');
+    if ($multipart && !$_POST && !$_FILES) { fail('첨부가 서버가 한 번에 받을 수 있는 크기(post_max_size)를 넘었어요. 이미지 수나 크기를 줄여 주세요.', 413); }
     return $multipart ? $_POST : json_body();
 }
 
@@ -16,10 +17,10 @@ function activity_secret(array $in): int
     return (int) (bool) $value;
 }
 
-function activity_upload(): array
+function activity_upload(string $field = 'image'): array
 {
-    if (!isset($_FILES['image'])) { return [null, null]; }
-    $f = $_FILES['image'];
+    if (!isset($_FILES[$field])) { return [null, null]; }
+    $f = $_FILES[$field];
     if (!is_array($f) || !is_int($f['error'] ?? null)) { fail('첨부 형식이 올바르지 않아요.'); }
     if ($f['error'] === UPLOAD_ERR_NO_FILE) { return [null, null]; }
     if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE) { fail('이미지는 최대 2MB까지 첨부할 수 있어요.', 413); }
@@ -120,6 +121,10 @@ function activity_present(array $row, string $type, bool $partialView = true, ar
     $row['image_url'] = $locked ? null : ($ext !== '' ? $ext : (!empty($row['has_image'])
         ? '../api/index.php?r=activity_image&type=' . $type . '&id=' . (int) $row['id'] : null));
     unset($row['ext_image']);
+    if ($guest) {      // 후세터 추가 이미지: 첫 이미지 뒤에 순서대로 붙여요
+        $row['images'] = $row['image_url'] === null ? [] : array_merge([$row['image_url']], $opts['extra_images'][(int) $row['id']] ?? []);
+        if ($partial) { $row['photo_count'] = count($row['images']); $row['images'] = []; }
+    }
     if ($partial) {
         $row['has_mask'] = (bool) preg_match('/\[[^\[\]]+\]/u', (string) $row['msg']);
         $row['msg'] = fuse_mask((string) $row['msg']);
@@ -176,6 +181,14 @@ function route_activity_image(): void
     // 방명록 글 사진: 비밀글이면 관리자·작성 회원·비밀번호를 맞힌 세션만. 댓글 사진: 원글이 잠겨 있으면 막아요.
     $ownSecret = ($type === 'guestbook' ? guestbook_locked(!empty($row['is_secret']), (string) $row['secret_pw'], (int) $id) : !empty($row['is_secret'])) && !$ownMember;
     $parentLocked = $type === 'comment' && !$parentOwnMember && guestbook_locked(!empty($row['parent_secret']), (string) ($row['parent_pw'] ?? ''), (int) ($row['guestbook_id'] ?? 0));
+    $n = filter_var($_GET['n'] ?? 1, FILTER_VALIDATE_INT);
+    if ($type === 'guestbook' && $n !== 1) {      // 후세터 2~4번째 이미지. 공개 범위는 아래에서 원글과 똑같이 검사해요.
+        $st = $pdo->prepare('SELECT image, image_mime FROM guestbook_images WHERE guestbook_id = ? AND position = ?');
+        $st->execute([$id, (int) $n]);
+        $more = $st->fetch();
+        $row['image'] = $more ? $more['image'] : null;
+        $row['image_mime'] = $more ? $more['image_mime'] : null;
+    }
     if (!$row || $row['image'] === null || (!is_admin() && (!$row['enabled'] || $ownSecret || $parentLocked || post_locked((string) ($row['post_pw'] ?? ''), (int) ($row['post_id'] ?? 0))))) {
         fail('첨부를 찾을 수 없어요.', 404);
     }

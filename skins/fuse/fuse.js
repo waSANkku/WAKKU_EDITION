@@ -1,5 +1,5 @@
 'use strict';
-// 후세터 스킨(방명록): 사진 확장 버튼(외부 링크 / 직접 첨부 / IMGUR), 비밀글, 접은 글, 공유 링크 복사.
+// 후세터 스킨(방명록): 사진 확장 버튼(외부 링크 / 직접 첨부 / IMGUR, 최대 4장), 비밀글, 접은 글, 공유 링크 복사.
 // 기본 도구(NHActivity)를 감싸서 이모티콘·비밀글·글자 수·사진 선택/미리보기는 그대로 재사용해요. 화면 문자열은 textContent로만 넣어요.
 window.NHFuse = (() => {
   const el = (tag, text, cls) => {
@@ -15,6 +15,21 @@ window.NHFuse = (() => {
   // 스포일러 글을 가리는 동안은 글자 모양만 남기고(공백·줄바꿈 유지) 전부 ○로 바꿔 보여줘요. 원문은 화면에 올리지 않아요.
   const maskAll = text => text.replace(/[^\s]/gu, '○');
   const EXTRA_MAX = 5000;
+  const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  const IMAGES_MAX = 4, FILE_MAX = 2 * 1024 * 1024, FILE_BEST = 1.5 * 1024 * 1024, TOTAL_MAX = 7 * 1024 * 1024;   // 서버(api/fuse.php·activity.php)와 같은 기준
+  const CROP_SRC = new URL('../../assets/image-crop.js?v=20261217-2', document.currentScript.src).href;
+  let cropLoader = null;
+  function loadCrop() {
+    if (window.NHImageCrop) return Promise.resolve(window.NHImageCrop);
+    if (!cropLoader) cropLoader = new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = CROP_SRC;
+      s.onload = () => ok(window.NHImageCrop);
+      s.onerror = () => { cropLoader = null; no(new Error('이미지 편집기를 불러오지 못했어요.')); };
+      document.head.append(s);
+    });
+    return cropLoader;
+  }
   const SOURCES = [['link', '외부 링크'], ['upload', '직접 첨부'], ['imgur', 'IMGUR']];
 
   function check(name, label) {
@@ -29,7 +44,6 @@ window.NHFuse = (() => {
     const base = NHActivity.tools(form, textarea);
     const root = base.el;
     const toolbar = root.querySelector('.compose-toolbar');
-    const file = root.querySelector('input[type=file]');
     const secretWrap = toolbar.querySelector('.compose-secret');
 
     // 사진 버튼: 기본 동작(바로 파일 선택)을 떼고, 누르면 아래에 올리는 방법 패널이 펼쳐지게 해요.
@@ -70,7 +84,8 @@ window.NHFuse = (() => {
     extraWrap.append(extra);
     root.prepend(extraWrap);
 
-    let mode = 'link', linkUrl = '';
+    // 이미지: 최대 4장. 외부 링크·직접 첨부·IMGUR를 섞어 넣을 수 있고, 맨 앞 이미지가 썸네일(공유 카드)이에요.
+    let mode = 'link', shots = [];        // shots: { url } 또는 { file, raw, host, src(미리보기 주소) }
     const panel = el('div', null, 'fuse-src'); panel.hidden = true;
     const tabs = el('div', null, 'fuse-src-tabs'); tabs.setAttribute('role', 'tablist');
     const tabBtns = {};
@@ -79,72 +94,139 @@ window.NHFuse = (() => {
       b.addEventListener('click', () => setMode(key));
       tabBtns[key] = b; tabs.append(b);
     }
+    const msg = el('p', null, 'fuse-hint'); msg.setAttribute('role', 'status');
     // 외부 링크
     const linkBox = el('div', null, 'fuse-src-body');
     const link = el('input', null, 'in'); link.type = 'url'; link.placeholder = 'https://… 이미지 주소'; link.setAttribute('aria-label', '이미지 주소');
     link.autocomplete = 'off'; link.maxLength = 2048;
-    const linkPrev = el('div', null, 'fuse-link-prev'); linkPrev.hidden = true;
-    const linkMsg = el('p', null, 'fuse-hint'); linkMsg.setAttribute('role', 'status');
-    linkBox.append(link, linkMsg, linkPrev);
-    // 직접 첨부 / IMGUR: 파일 선택은 기본 도구의 파일 입력을 같이 써요(미리보기·삭제도 기본 도구가 그려요).
+    const linkAdd = el('button', '추가', 'btn sm'); linkAdd.type = 'button';
+    const linkRow = el('div', null, 'fuse-link-row'); linkRow.append(link, linkAdd);
+    linkBox.append(linkRow);
+    // 직접 첨부 / IMGUR
+    const file = el('input'); file.type = 'file'; file.multiple = true; file.accept = IMAGE_TYPES.join(','); file.hidden = true;
+    file.setAttribute('aria-label', '첨부 이미지 선택');
     const pickBox = el('div', null, 'fuse-src-body');
     const pick = el('button', '파일 선택', 'btn sm'); pick.type = 'button';
     pick.addEventListener('click', () => file.click());
     const pickHint = el('p', null, 'fuse-hint');
-    pickBox.append(pick, pickHint);
-    panel.append(tabs, linkBox, pickBox);
-    root.insertBefore(panel, toolbar);
+    pickBox.append(pick, pickHint, file);
+    const strip = el('div', null, 'fuse-shots'); strip.hidden = true;
+    panel.append(tabs, linkBox, pickBox, msg);
+    root.insertBefore(panel, toolbar); root.insertBefore(strip, toolbar);
 
-    function clearFile() {          // 기본 도구의 '사진 삭제' 버튼을 눌러 선택한 파일을 비워요.
-      const remove = root.querySelector('.attachment-preview .compose-tool');
-      if (remove) remove.click();
+    const release = shot => { if (shot.src) URL.revokeObjectURL(shot.src); };
+    const drop = shot => { release(shot); shots = shots.filter(x => x !== shot); paintShots(); };
+    const totalBytes = list => list.reduce((sum, x) => sum + (x.file ? x.file.size : 0), 0);
+    function paintShots() {
+      strip.hidden = !shots.length;
+      strip.replaceChildren(...shots.map((shot, i) => {
+        const box = el('div', null, 'fuse-shot');
+        const img = el('img'); img.alt = `첨부 이미지 ${i + 1}`; img.referrerPolicy = 'no-referrer';
+        if (shot.url) img.addEventListener('error', () => { if (!shots.includes(shot)) return; drop(shot); msg.textContent = '이미지를 불러올 수 없어서 뺐어요. 주소를 확인해 주세요.'; panel.hidden = false; });
+        img.src = shot.url || shot.src;
+        const act = (label, title, fn) => { const b = el('button', label); b.type = 'button'; b.title = title; b.setAttribute('aria-label', `이미지 ${i + 1} ${title}`); b.addEventListener('click', fn); return b; };
+        const acts = el('div', null, 'fuse-shot-acts');
+        if (i > 0) acts.append(act('←', '앞으로 옮기기', () => { shots.splice(i - 1, 0, shots.splice(i, 1)[0]); paintShots(); }));
+        if (shot.file) acts.append(act('편집', '자르기 · 회전', () => edit(shot)));
+        acts.append(act('×', '빼기', () => drop(shot)));
+        box.append(img, acts);
+        if (i === 0) box.append(el('span', '대표', 'fuse-shot-first'));
+        else if (shot.host) box.append(el('span', 'IMGUR', 'fuse-shot-first'));
+        return box;
+      }));
+      pick.disabled = linkAdd.disabled = shots.length >= IMAGES_MAX;
     }
-    function clearLink() { link.value = ''; linkUrl = ''; linkPrev.replaceChildren(); linkPrev.hidden = true; linkMsg.textContent = ''; }
+    function addLink() {
+      const v = link.value.trim();
+      if (!v) return;
+      if (!/^https:\/\/[^\s<>"']+$/i.test(v)) { msg.textContent = '주소는 https://로 시작해야 해요.'; return; }
+      if (shots.length >= IMAGES_MAX) { msg.textContent = `이미지는 ${IMAGES_MAX}장까지 넣을 수 있어요.`; return; }
+      link.value = '';
+      if (shots.some(x => x.url === v)) { msg.textContent = '이미 넣은 이미지예요.'; return; }
+      msg.textContent = '';
+      shots.push({ url: v }); paintShots();
+    }
+    linkAdd.addEventListener('click', addLink);
+    link.addEventListener('change', addLink);      // 「추가」를 누르지 않고 바로 등록해도 빠지지 않게 해요
+    link.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } });
+
+    const CROP = { aspect: null, allowAspectSwitch: true, maxDim: 1600, maxBytes: FILE_BEST, format: 'auto' };
+    async function edit(shot) {
+      try {
+        const edited = await (await loadCrop()).open(shot.raw, { title: '첨부 이미지 편집', ...CROP });
+        if (!edited || !shots.includes(shot)) return;
+        release(shot); shot.file = edited; shot.src = URL.createObjectURL(edited); paintShots();
+      } catch (e) { msg.textContent = e.message || '이미지를 편집하지 못했어요.'; }
+    }
+    // 큰 사진은 기본 도구와 같은 기준으로 줄여요. 2MB가 넘는 GIF는 정지 이미지로 잘라 넣어요.
+    async function prepare(raw) {
+      if (!IMAGE_TYPES.includes(raw.type) || raw.size > 25 * 1024 * 1024) throw new Error('JPG, PNG, GIF, WEBP 사진을 25MB 이하로 선택해 주세요.');
+      let ready = raw;
+      if (raw.type === 'image/gif') {
+        if (raw.size > FILE_MAX) ready = await (await loadCrop()).open(raw, { title: '2MB 초과 GIF — 자르기/축소해 정지 이미지로 첨부', ...CROP });
+      } else if (raw.size > FILE_BEST || raw.type !== 'image/jpeg') {
+        try { ready = await (await loadCrop()).shrink(raw, { maxDim: 1600, maxBytes: FILE_BEST, format: 'auto' }); } catch (e) { ready = raw; }
+      }
+      if (ready && ready.size > FILE_MAX) throw new Error('이미지는 한 장에 2MB 이하만 첨부할 수 있어요.');
+      return ready;
+    }
+    file.addEventListener('change', async () => {
+      const chosen = [...file.files], host = mode === 'imgur' ? 'imgur' : '', notes = [];
+      file.value = '';
+      if (!chosen.length) return;
+      pick.disabled = true; busy++; msg.textContent = '이미지를 준비하는 중이에요…';
+      try {
+        for (const raw of chosen) {
+          if (shots.length >= IMAGES_MAX) { notes.push(`이미지는 ${IMAGES_MAX}장까지 넣을 수 있어요.`); break; }
+          try {
+            const ready = await prepare(raw);
+            if (!ready) continue;
+            if (totalBytes(shots) + ready.size > TOTAL_MAX) { notes.push('이미지를 모두 합쳐 7MB까지 넣을 수 있어요.'); break; }
+            shots.push({ file: ready, raw, host, src: URL.createObjectURL(ready) });
+          } catch (e) { notes.push(`${raw.name}: ${e.message}`); }
+        }
+      } finally { busy--; }
+      msg.textContent = [...new Set(notes)].join(' ');
+      paintShots();
+    });
+    let busy = 0;
+    const clearShots = () => { shots.forEach(release); shots = []; paintShots(); };
     function setMode(next) {
-      if (next !== mode) { if (next === 'link') clearFile(); else clearLink(); }
       mode = next;
       for (const key in tabBtns) { tabBtns[key].classList.toggle('on', key === mode); tabBtns[key].setAttribute('aria-selected', String(key === mode)); }
       linkBox.hidden = mode !== 'link'; pickBox.hidden = mode === 'link';
-      pickHint.textContent = mode === 'imgur' ? 'IMGUR에 올리고 그 주소로 표시돼요. JPG·PNG·GIF·WEBP, 2MB 이하.' : 'JPG·PNG·GIF·WEBP, 2MB 이하 한 장.';
+      pickHint.textContent = (mode === 'imgur' ? 'IMGUR에 올리고 그 주소로 표시돼요. ' : '') + `JPG·PNG·GIF·WEBP, 한 장에 2MB 이하, 최대 ${IMAGES_MAX}장.`;
     }
-    let timer = 0;
-    link.addEventListener('input', () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const v = link.value.trim();
-        linkUrl = ''; linkPrev.replaceChildren(); linkPrev.hidden = true; linkMsg.textContent = '';
-        if (!v) return;
-        if (!/^https:\/\/[^\s<>"']+$/i.test(v)) { linkMsg.textContent = '주소는 https://로 시작해야 해요.'; return; }
-        const img = el('img'); img.alt = '외부 이미지 미리보기'; img.referrerPolicy = 'no-referrer';
-        img.addEventListener('load', () => { linkUrl = v; linkPrev.hidden = false; linkMsg.textContent = ''; });
-        img.addEventListener('error', () => { linkUrl = ''; linkPrev.hidden = true; linkMsg.textContent = '이미지를 불러올 수 없어요. 주소를 확인해 주세요.'; });
-        linkPrev.append(img); img.src = v;
-      }, 350);
-    });
     photo.addEventListener('click', () => {
       panel.hidden = !panel.hidden; photo.setAttribute('aria-expanded', String(!panel.hidden));
-      if (!panel.hidden) setMode(mode);
     });
     setMode('link');
 
     return {
       el: root,
-      hasImage: () => base.hasImage() || linkUrl !== '',
+      hasImage: () => shots.length > 0,
       hasExtra: () => extra.value.trim() !== '',
       extraTooLong: () => Array.from(extra.value.trim()).length > EXTRA_MAX,
       payload(values) {
+        if (busy) throw new Error('이미지를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.');
         const data = { ...values, extra: extra.value.trim() };
         if (secretBox.checked) data.secret_pw = secretPw.value;
-        if (mode === 'link' && linkUrl) data.image_url = linkUrl;
-        if (mode === 'imgur' && base.hasImage()) data.image_host = 'imgur';
-        return base.payload(data);
+        const all = base.payload(data);
+        if (!shots.length) return all;
+        const images = shots.map((x, i) => (x.url ? { url: x.url } : { file: i, host: x.host }));
+        if (shots.every(x => x.url)) return { ...all, images };
+        const body = new FormData();
+        for (const [key, value] of Object.entries(all)) body.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value);
+        body.append('images', JSON.stringify(images));
+        shots.forEach((x, i) => { if (x.file) body.append('image_' + i, x.file, x.file.name || 'image'); });
+        return body;
       },
       reset() {
-        base.reset(); clearLink(); extra.value = ''; setMode('link');
+        base.reset(); clearShots(); link.value = ''; msg.textContent = ''; extra.value = ''; setMode('link');
         secretPw.value = ''; secretPw.hidden = true;
         panel.hidden = true; photo.setAttribute('aria-expanded', 'false');
       },
-      dispose: base.dispose
+      dispose() { shots.forEach(release); base.dispose(); }
     };
   }
 
@@ -197,11 +279,20 @@ window.NHFuse = (() => {
       if (hidden) view = { ...cur, msg: maskAll(cur.msg), image_url: cur.image_url ? blurUrl : null };
       else if (masked() && !open && !gated()) view = { ...cur, msg: mask(cur.msg) };
       NHActivity.render(host, view, cls);
+      if (!hidden && view.images && view.images.length > 1) {      // 여러 장이면 바둑판으로. 누르면 원본이 새 탭에 열려요
+        const grid = el('div', null, 'fuse-images n' + view.images.length);
+        host.querySelector('.activity-image').replaceWith(grid);
+        view.images.forEach((src, i) => {
+          const a = el('a', null, 'activity-image'); a.href = src; a.target = '_blank'; a.rel = 'noopener';
+          const img = el('img'); img.referrerPolicy = 'no-referrer'; img.loading = 'lazy'; img.alt = `${cur.nick}님이 첨부한 사진 ${i + 1}`; img.src = src;
+          a.append(img); grid.append(a);
+        });
+      }
       host.querySelectorAll('.activity-image img').forEach(img => { img.referrerPolicy = 'no-referrer'; });
       if (hidden) host.querySelectorAll('.activity-image').forEach(a => { a.removeAttribute('href'); a.classList.add('fuse-blurred'); });
       if (gated() && cur.has_photo) {       // 잠긴 비밀글의 사진은 받지 않고 자리만 보여줘요. 누르면 비밀번호를 물어봐요.
         const photo = el('button', null, 'fuse-photo-lock'); photo.type = 'button';
-        photo.append(NHActivity.icon('lock'), el('span', '사진 보기'));
+        photo.append(NHActivity.icon('lock'), el('span', cur.photo_count > 1 ? `사진 ${cur.photo_count}장 보기` : '사진 보기'));
         photo.setAttribute('aria-label', '비밀번호를 입력해 사진 보기');
         photo.addEventListener('click', () => ask('photo'));
         host.append(photo);

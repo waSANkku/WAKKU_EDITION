@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 const FUSE_OG_W = 960;
 const FUSE_OG_H = 504;
+const FUSE_IMAGES_MAX = 4;
 
 function fuse_flag(array $in, string $key): int
 {
@@ -61,6 +62,7 @@ function route_fuse_unlock(): void
     ok(activity_present($row, 'guestbook', true, [
         'admin_avatar' => (string) ($site['admin_avatar'] ?? ''),
         'admin_nick' => (string) ($site['admin_nick'] ?? '관리자'),
+        'extra_images' => fuse_extra_images([(int) $id]),
     ]));
 }
 
@@ -73,6 +75,43 @@ function fuse_image_url(array $in): string
     if ($v === '') { return ''; }
     if (strlen($v) > 2048 || !preg_match('#^https://[^\s<>"\']+$#iD', $v)) { fail('이미지 주소는 https://로 시작해야 해요.'); }
     return $v;
+}
+
+// 첨부 이미지 목록(최대 4장). images는 순서대로 {url} 또는 {file: 번호, host: '' | 'imgur'}이고, 파일은 image_0, image_1…로 와요.
+function fuse_images($raw): array
+{
+    if (is_string($raw)) { $raw = json_decode($raw, true); }
+    if (!is_array($raw) || count($raw) > FUSE_IMAGES_MAX) { fail('이미지는 ' . FUSE_IMAGES_MAX . '장까지 첨부할 수 있어요.'); }
+    $out = [];
+    foreach (array_values($raw) as $item) {
+        if (!is_array($item)) { fail('첨부 형식이 올바르지 않아요.'); }
+        if (isset($item['url'])) {
+            $url = fuse_image_url(['image_url' => $item['url']]);
+            if ($url === '') { fail('이미지 주소를 확인해 주세요.'); }
+            $out[] = ['image' => null, 'mime' => null, 'ext' => $url, 'host' => ''];
+            continue;
+        }
+        $n = $item['file'] ?? null; $host = $item['host'] ?? '';
+        if (!is_int($n) || $n < 0 || $n >= FUSE_IMAGES_MAX || !in_array($host, ['', 'imgur'], true)) { fail('첨부 형식이 올바르지 않아요.'); }
+        list($image, $mime) = activity_upload('image_' . $n);
+        if ($image === null) { fail('이미지를 올리지 못했어요. 다시 선택해 주세요.'); }
+        $out[] = ['image' => $image, 'mime' => $mime, 'ext' => '', 'host' => $host];
+    }
+    return $out;
+}
+
+// 글 번호마다 2번째 이후 이미지의 주소 목록
+function fuse_extra_images(array $ids): array
+{
+    if (!$ids) { return []; }
+    $st = db()->prepare('SELECT guestbook_id, position, ext_image FROM guestbook_images WHERE guestbook_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY guestbook_id, position');
+    $st->execute(array_map('intval', $ids));
+    $out = [];
+    foreach ($st->fetchAll() as $r) {
+        $id = (int) $r['guestbook_id'];
+        $out[$id][] = (string) $r['ext_image'] !== '' ? $r['ext_image'] : '../api/index.php?r=activity_image&type=guestbook&id=' . $id . '&n=' . (int) $r['position'];
+    }
+    return $out;
 }
 
 function fuse_public_ip(string $ip): bool

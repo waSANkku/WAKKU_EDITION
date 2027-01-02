@@ -16,7 +16,7 @@ async function setupSkin() {
     state.skin = board.skin || 'default';
   } catch (error) { /* 스킨을 알 수 없으면 기본 방명록으로 열어요. */ }
   if (state.skin === 'fuse') {
-    await Promise.all([loadCss('../skins/fuse/fuse.css?v=20261216-1'), loadScript('../skins/fuse/fuse.js?v=20261108-2')]);
+    await Promise.all([loadCss('../skins/fuse/fuse.css?v=20270103-1'), loadScript('../skins/fuse/fuse.js?v=20270103-1')]);
     tk = NHFuse;
     byId('view').closest('section').before(form);      // 후세터: 입력란을 맨 위에
     form.classList.add('fuse-top');

@@ -19,7 +19,9 @@ function route_guestbook(): void
     $fuseSkin = $book['skin'] === 'fuse';
     $site = function_exists('site_settings') ? site_settings() : [];
     $opts = ['admin_avatar' => (string) ($site['admin_avatar'] ?? ''), 'admin_nick' => (string) ($site['admin_nick'] ?? '관리자')];
-    $rows = array_map(function ($row) use ($fuseSkin, $opts) { $row = activity_present($row, 'guestbook', $fuseSkin, $opts); $row['is_notice'] = (bool) $row['is_notice']; return $row; }, $st->fetchAll());
+    $list = $st->fetchAll();
+    if ($fuseSkin) { $opts['extra_images'] = fuse_extra_images(array_column($list, 'id')); }
+    $rows = array_map(function ($row) use ($fuseSkin, $opts) { $row = activity_present($row, 'guestbook', $fuseSkin, $opts); $row['is_notice'] = (bool) $row['is_notice']; return $row; }, $list);
     ok($rows, ['total' => $total, 'page' => $page, 'limit' => 10]);
 }
 
@@ -35,7 +37,8 @@ function route_guestbook_save(): void
     } elseif (function_exists('is_member') && is_member()) {
         $member = require_member();
     }
-    $in = activity_body();
+    $fuse = $book['skin'] === 'fuse';
+    $in = activity_body($fuse ? 9 : 3);      // 후세터는 이미지를 4장까지 받아요
     foreach (['nick', 'msg', 'website'] as $key) {
         if (isset($in[$key]) && !is_string($in[$key])) {
             fail('입력 형식이 올바르지 않아요.');
@@ -47,13 +50,18 @@ function route_guestbook_save(): void
     list($image, $mime) = activity_upload();
     $secret = activity_secret($in);
     // 후세터 스킨에서만: 스포일러 표시, 외부 이미지 주소, IMGUR 업로드. 다른 스킨은 값을 무시해요.
-    $fuse = $book['skin'] === 'fuse';
     $spoiler = 0;
     $ext = $fuse ? fuse_image_url($in) : '';
     $host = $fuse && isset($in['image_host']) && is_string($in['image_host']) ? $in['image_host'] : '';
     if ($host !== '' && $host !== 'imgur') { fail('올릴 곳이 올바르지 않아요.'); }
     if ($ext !== '' && $image !== null) { fail('이미지는 한 가지 방법으로만 넣을 수 있어요.'); }
     if ($host === 'imgur' && $image === null) { fail('IMGUR에 올릴 이미지를 선택해 주세요.'); }
+    $more = [];
+    if ($fuse && isset($in['images'])) {      // 여러 장: 첫 장은 지금까지의 이미지 칸(썸네일·공유 카드)에, 나머지는 guestbook_images에 저장해요
+        $more = fuse_images($in['images']);
+        $first = array_shift($more);
+        if ($first !== null) { $image = $first['image']; $mime = $first['mime']; $ext = $first['ext']; $host = $first['host']; }
+    }
     $extra = $fuse ? fuse_extra($in) : '';
     if (is_admin()) {
         $nick = (string) (site_settings()['admin_nick'] ?? '관리자');
@@ -104,12 +112,23 @@ function route_guestbook_save(): void
         $ext = image_host_upload('imgur', (string) $image);
         $image = null; $mime = null;
     }
+    foreach ($more as &$m) {
+        if ($m['host'] === 'imgur') { $m['ext'] = image_host_upload('imgur', (string) $m['image']); $m['image'] = null; $m['mime'] = null; }
+    }
+    unset($m);
     if ($fuse && ($spoiler || $secret)) { $thumb = fuse_make_thumb($source, $ext); }     // 공유 카드(트위터 등)용 블라인드 이미지
     $notice = is_admin() && !empty($in['notice']) ? 1 : 0;      // 공지는 관리자만
     if (function_exists('ipban_ensure_tables')) { ipban_ensure_tables($pdo); }
     $rawIp = is_admin() ? '' : (function_exists('client_ip') ? client_ip() : '');
-    $id = activity_insert('INSERT INTO guestbook (nick, msg, ip_hash, created_at, board_id, is_secret, image, image_mime, is_spoiler, ext_image, og_thumb, extra, secret_pw, delete_pw, is_notice, member_id, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [$nick, $msg, $ip, date('Y-m-d H:i:s'), $book['id'], $secret, $image, $mime, $spoiler, $ext, $thumb, $extra, $secretPw, $deletePw, $notice, $memberId, $rawIp], [6, 10]);
+    $pdo->beginTransaction();
+    try {
+        $id = activity_insert('INSERT INTO guestbook (nick, msg, ip_hash, created_at, board_id, is_secret, image, image_mime, is_spoiler, ext_image, og_thumb, extra, secret_pw, delete_pw, is_notice, member_id, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$nick, $msg, $ip, date('Y-m-d H:i:s'), $book['id'], $secret, $image, $mime, $spoiler, $ext, $thumb, $extra, $secretPw, $deletePw, $notice, $memberId, $rawIp], [6, 10]);
+        foreach ($more as $i => $m) {
+            activity_insert('INSERT INTO guestbook_images (guestbook_id, position, image, image_mime, ext_image) VALUES (?, ?, ?, ?, ?)', [$id, $i + 2, $m['image'], $m['mime'], $m['ext']], 2);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     if ($secretPw !== '') { $_SESSION['gb_unlocked'][(int) $id] = true; }      // 방금 쓴 사람은 비밀번호를 다시 묻지 않고 바로 볼 수 있어요
     if ($deletePw !== '') { $_SESSION['gb_owner'][(int) $id] = true; }         // 이 세션이 작성자예요(관리자·회원 글은 해당 없음)
     ok(['id' => $id, 'extra_saved' => $extra !== '']);

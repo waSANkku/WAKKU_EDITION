@@ -3,14 +3,30 @@
 .fuse-src[hidden]{display:none}
 .fuse-src-tabs{display:flex;gap:0;flex-wrap:wrap}
 .fuse-src-tab{border:1px solid var(--m-bd-c6d3e8,#c6d3e8);background:var(--m-bg-fff,#fff);color:var(--m-fg-435775,#435775);padding:6px 12px;font:13px/1.4 'Pretendard Variable',sans-serif;cursor:pointer;margin-right:-1px}
-.fuse-src-tab.on{background:var(--pa-d,#24499b);border-color:var(--pa-d,#24499b);color:var(--m-fg-fff,#fff);position:relative}
+.fuse-src-tab.on{background:var(--pa-d,#24499b);border-color:var(--pa-d,#24499b);color:#fff;position:relative}
 .fuse-src-tab:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:2px}
 .fuse-src-body{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .fuse-src-body[hidden]{display:none}
 .fuse-src-body .in{width:100%}
 .fuse-hint{color:var(--m-fg-60718d,#60718d);font-size:12px;line-height:1.5}
 .fuse-hint:empty{display:none}
-.fuse-link-prev img{display:block;max-width:100%;max-height:160px;border:1px solid var(--m-bd-d5e0f1,#d5e0f1);object-fit:contain}
+/* 첨부 이미지 목록(작성창, 최대 4장) */
+.fuse-link-row{display:flex;gap:8px;width:100%}.fuse-link-row .in{flex:1;min-width:0}.fuse-link-row .btn{flex:none}
+.fuse-shots{display:flex;flex-wrap:wrap;gap:8px;margin:10px 16px 0}
+.fuse-shots[hidden]{display:none}
+.fuse-shot{position:relative;width:112px;border:1px solid var(--m-bd-d5e0f1,#d5e0f1);background:var(--m-bg-f5f8fd,#f5f8fd)}
+.fuse-shot>img{display:block;width:100%;height:84px;object-fit:contain}
+.fuse-shot-acts{display:flex;border-top:1px solid var(--m-bd-d5e0f1,#d5e0f1)}
+.fuse-shot-acts button{flex:1;min-height:32px;border:0;border-left:1px solid var(--m-bd-d5e0f1,#d5e0f1);background:var(--m-bg-fff,#fff);color:var(--m-fg-435775,#435775);font:500 12px/1 'Pretendard Variable',sans-serif;cursor:pointer}
+.fuse-shot-acts button:first-child{border-left:0}
+.fuse-shot-acts button:hover{background:var(--m-bg-edf2fb,#edf2fb);color:var(--pa-d,#24499b)}
+.fuse-shot-acts button:focus-visible{outline:2px solid var(--pa-d,#315eb0);outline-offset:-2px}
+.fuse-shot-first{position:absolute;left:0;top:0;padding:4px 6px;background:var(--pa-d,#24499b);color:#fff;font:600 10px/1 'Pretendard Variable',sans-serif}
+/* 글 카드의 여러 장 */
+.fuse-images{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:520px;margin-top:12px}
+.fuse-images .activity-image{width:auto;margin:0;aspect-ratio:4/3;overflow:hidden}
+.fuse-images.n3 .activity-image:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.guest-content .fuse-images .activity-image>img{width:100%;height:100%;max-height:none;object-fit:cover}
 
 .blog-composer.fuse-top{margin:18px 0 24px}
 .fuse-badge{display:inline-block;vertical-align:middle;margin-left:8px;font:600 10px/1 var(--mono);letter-spacing:.08em;color:var(--m-fg-fff,#fff);background:var(--pa-d,#24499b);padding:4px 6px}

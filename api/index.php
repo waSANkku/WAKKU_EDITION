@@ -22,6 +22,7 @@ require __DIR__ . '/board.php';
 require __DIR__ . '/secrets.php';
 require __DIR__ . '/holidays.php';
 require __DIR__ . '/trpg.php';
+require __DIR__ . '/trpg_threads.php';
 require __DIR__ . '/review.php';
 require __DIR__ . '/fuse.php';
 require __DIR__ . '/album.php';
@@ -67,10 +68,11 @@ try {
         'album' => [false, 'route_album'], 'album_upload' => [true, 'route_album_upload'], 'album_file_add' => [true, 'route_album_file_add'], 'album_save' => [true, 'route_album_save'],
         'album_delete' => [true, 'route_album_delete'], 'album_cats' => [false, 'route_album_cats'], 'album_cat_save' => [true, 'route_album_cat_save'],
         'album_cat_delete' => [true, 'route_album_cat_delete'], 'gdrive_test' => [false, 'route_gdrive_test'],
-        'album_merge' => [true, 'route_album_merge'], 'album_big' => [true, 'route_album_big'], 'album_cover' => [true, 'route_album_cover'], 'album_file_remove' => [true, 'route_album_file_remove'], 'album_drive_import' => [true, 'route_album_drive_import'], 'album_skipped' => [false, 'route_album_skipped'], 'album_skipped_remove' => [true, 'route_album_skipped_remove'],
+        'album_merge' => [true, 'route_album_merge'], 'album_big' => [true, 'route_album_big'], 'album_cover' => [true, 'route_album_cover'], 'album_file_remove' => [true, 'route_album_file_remove'], 'album_drive_scan' => [true, 'route_album_drive_scan'], 'album_skip_add' => [true, 'route_album_skip_add'], 'album_drive_import' => [true, 'route_album_drive_import'], 'album_skipped' => [false, 'route_album_skipped'], 'album_skipped_remove' => [true, 'route_album_skipped_remove'],
         'album_share' => [false, 'route_album_share'], 'album_og_image' => [false, 'route_album_og_image'], 'album_photo' => [false, 'route_album_photo'],
         'trpg_posts' => [false, 'route_trpg_posts'], 'trpg_post' => [false, 'route_trpg_post'], 'trpg_save' => [true, 'route_trpg_save'], 'trpg_chunk' => [true, 'route_trpg_chunk'], 'upload_chunk' => [true, 'route_upload_chunk'],
         'trpg_unlock' => [true, 'route_trpg_unlock'], 'trpg_reviews' => [false, 'route_trpg_reviews'], 'trpg_review_save' => [true, 'route_trpg_review_save'], 'trpg_review_delete' => [true, 'route_trpg_review_delete'], 'trpg_campaigns' => [false, 'route_trpg_campaigns'], 'trpg_campaign_save' => [true, 'route_trpg_campaign_save'],
+        'trpg_threads' => [false, 'route_trpg_threads'], 'trpg_thread_add' => [true, 'route_trpg_thread_add'], 'trpg_thread_refresh' => [true, 'route_trpg_thread_refresh'], 'trpg_thread_media' => [true, 'route_trpg_thread_media'], 'trpg_thread_delete' => [true, 'route_trpg_thread_delete'],
         'review_posts' => [false, 'route_review_posts'], 'review_post' => [false, 'route_review_post'],
         'review_cats' => [false, 'route_review_cats'], 'review_cat_save' => [true, 'route_review_cat_save'], 'review_cat_delete' => [true, 'route_review_cat_delete'],
         'keys' => [false, 'route_keys'], 'key_save' => [true, 'route_key_save'], 'key_delete' => [true, 'route_key_delete'], 'password_change' => [true, 'route_password_change'],'holiday_save' => [true, 'route_holiday_save'], 'spam_save' => [true, 'route_spam_save'], 'trpg_rules' => [false, 'route_trpg_rules'], 'trpg_rule_save' => [true, 'route_trpg_rule_save'], 'trpg_rule_delete' => [true, 'route_trpg_rule_delete'], 'thumb_upload' => [true, 'route_thumb_upload'],
