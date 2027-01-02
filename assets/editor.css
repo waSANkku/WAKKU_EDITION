@@ -114,9 +114,14 @@
 /* 박스 4: 스포일러 주의 안내(접지 않고 알리기만 해요) */
 :is(.ql-editor,.rt-style) .ql-box-4{margin:.8em 0;padding:12px 16px;border:1px solid color-mix(in srgb,#e5344d 45%,transparent);border-left:4px solid #e5344d;background:color-mix(in srgb,#e5344d 8%,var(--m-bg-fff,#fff))}
 .ql-editor .ql-box-4:not(li,.ql-box-4+.ql-box-4)::before{content:"\26A0\FE0E  스포일러 주의";display:block;font:700 15px/1.7 'Pretendard Variable','Pretendard',sans-serif;color:color-mix(in srgb,#e5344d 80%,currentColor)}
+/* 박스 5: 대사. 앞에만 여는 따옴표를 붙여요(글에는 저장되지 않는 표시) */
+:is(.ql-editor,.rt-style) .ql-box-5{position:relative;margin:.8em 0;padding:12px 16px 12px 46px;border-left:4px solid var(--pt-d,#12b5ae);background:color-mix(in srgb,var(--pt-d,#12b5ae) 9%,transparent)}
+.rt-style div.rt-sample.ql-box-5{padding-left:38px}
+.ql-editor .ql-box-5:not(li,hr,h1,h2,h3,h4,h5,h6,.ql-box-5+.ql-box-5)::before,.rt-sample.ql-box-5::before{content:"\201C";position:absolute;top:10px;left:14px;font:700 44px/1 Georgia,serif;color:var(--pt-d,#12b5ae);pointer-events:none}
+.rt-sample.ql-box-5::before{top:7px;left:12px;font-size:34px}
 /* 엔터로 이어 쓴 같은 스타일의 박스·인용구는 한 덩어리로 붙여요(에디터는 줄마다 문단을 따로 만들어요) */
-.ql-editor .ql-box-1+.ql-box-1,.ql-editor .ql-box-2+.ql-box-2,.ql-editor .ql-box-3+.ql-box-3,.ql-editor .ql-box-4+.ql-box-4,.ql-editor blockquote.ql-qs-1+.ql-qs-1,.ql-editor blockquote.ql-qs-2+.ql-qs-2,.ql-editor blockquote.ql-qs-3+.ql-qs-3{margin-top:-1px;padding-top:1px;border-top:0}
-.ql-editor .ql-box-1:has(+.ql-box-1),.ql-editor .ql-box-2:has(+.ql-box-2),.ql-editor .ql-box-3:has(+.ql-box-3),.ql-editor .ql-box-4:has(+.ql-box-4),.ql-editor blockquote.ql-qs-1:has(+.ql-qs-1),.ql-editor blockquote.ql-qs-2:has(+.ql-qs-2),.ql-editor blockquote.ql-qs-3:has(+.ql-qs-3){margin-bottom:0;padding-bottom:0;border-bottom:0}
+.ql-editor .ql-box-1+.ql-box-1,.ql-editor .ql-box-2+.ql-box-2,.ql-editor .ql-box-3+.ql-box-3,.ql-editor .ql-box-4+.ql-box-4,.ql-editor .ql-box-5+.ql-box-5,.ql-editor blockquote.ql-qs-1+.ql-qs-1,.ql-editor blockquote.ql-qs-2+.ql-qs-2,.ql-editor blockquote.ql-qs-3+.ql-qs-3{margin-top:-1px;padding-top:1px;border-top:0}
+.ql-editor .ql-box-1:has(+.ql-box-1),.ql-editor .ql-box-2:has(+.ql-box-2),.ql-editor .ql-box-3:has(+.ql-box-3),.ql-editor .ql-box-4:has(+.ql-box-4),.ql-editor .ql-box-5:has(+.ql-box-5),.ql-editor blockquote.ql-qs-1:has(+.ql-qs-1),.ql-editor blockquote.ql-qs-2:has(+.ql-qs-2),.ql-editor blockquote.ql-qs-3:has(+.ql-qs-3){margin-bottom:0;padding-bottom:0;border-bottom:0}
 .ql-editor blockquote.ql-qs-2+.ql-qs-2::before{display:none}
 /* 스타일 3의 그림자가 이어진 줄 사이에 비치지 않게 */
 .ql-editor .ql-box-3:has(+.ql-box-3){clip-path:inset(-24px -24px 0)}
@@ -244,17 +249,17 @@ body.resizing{cursor:ns-resize;user-select:none;-webkit-user-select:none}body.re
 :is(.ql-editor,.rt-style) hr.ql-hr-4::after{content:"\2726\00a0 \2727\00a0 \2726";letter-spacing:.5em;font-size:16px;color:var(--fx-color,var(--pt-d,#12b5ae));text-shadow:0 0 8px color-mix(in srgb,var(--fx-color,rgb(51,255,248)) 60.0%,transparent)}
 :is(.ql-editor,.rt-style) hr.ql-hr-5:not([class*="ql-box-"]){height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
 /* 박스 안의 구분선: <hr> 자체가 박스의 한 줄로 이어지고, 선 모양은 ::after로 그려요 */
-.ql-editor hr:is(.ql-box-2,.ql-box-3){border-top:0;border-right:0;border-bottom:0}
+.ql-editor hr:is(.ql-box-2,.ql-box-3,.ql-box-5){border-top:0;border-right:0;border-bottom:0}
 .ql-editor hr.ql-box-3{border-left:0}
-.ql-editor hr[class*="ql-hr-"]:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4){box-sizing:border-box;height:auto;overflow:visible;border-radius:0;padding-top:12px;padding-bottom:12px;line-height:1}
-.ql-editor hr.ql-hr-1:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea)}
+.ql-editor hr[class*="ql-hr-"]:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4,.ql-box-5){box-sizing:border-box;height:auto;overflow:visible;border-radius:0;padding-top:12px;padding-bottom:12px;line-height:1}
+.ql-editor hr.ql-hr-1:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4,.ql-box-5)::after{content:"";display:block;height:1px;background:var(--m-bg-c9d3ea,#c9d3ea)}
 .ql-editor hr.ql-hr-1.ql-box-3::after{background:color-mix(in srgb,currentColor 32%,transparent)}
 .ql-editor hr.ql-hr-1.ql-box-4::after{background:color-mix(in srgb,#e5344d 35%,transparent)}
-.ql-editor hr.ql-hr-2:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0)}
+.ql-editor hr.ql-hr-2:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4,.ql-box-5)::after{content:"";display:block;height:0;border-top:2px dashed var(--m-bd-aab9e0,#aab9e0)}
 .ql-editor hr.ql-hr-2.ql-box-3::after{border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
 .ql-editor hr.ql-hr-2.ql-box-4::after{border-top-color:color-mix(in srgb,#e5344d 42%,transparent)}
-.ql-editor hr:is(.ql-hr-3,.ql-hr-4):is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{display:block;text-align:center;line-height:1}
-.ql-editor hr.ql-hr-5:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4)::after{content:"";display:block;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
+.ql-editor hr:is(.ql-hr-3,.ql-hr-4):is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4,.ql-box-5)::after{display:block;text-align:center;line-height:1}
+.ql-editor hr.ql-hr-5:is(.ql-box-1,.ql-box-2,.ql-box-3,.ql-box-4,.ql-box-5)::after{content:"";display:block;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--fx-accent,var(--pt2,#7aa5ff)),var(--fx-color,var(--pt,#33fff8)),#c4b5ff,var(--fx-accent,var(--pt2,#7aa5ff)));background-size:200% 100%}
 @media (prefers-reduced-motion:reduce){.ql-fx-holo{animation:none}}
 
 /* FX popover */

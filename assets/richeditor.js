@@ -76,7 +76,7 @@
     const Font = Quill.import('attributors/style/font'); Font.whitelist = FONTS.map(f => f[1]); Quill.register(Font, true);
     Quill.register(new P.Attributor.Style('lineheight', 'line-height', { scope: P.Scope.BLOCK, whitelist: LINES.map(l => l[0]) }), true);
     Quill.register(new P.Attributor.Class('qstyle', 'ql-qs', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3'] }), true);
-    Quill.register(new P.Attributor.Class('box', 'ql-box', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3', '4'] }), true);
+    Quill.register(new P.Attributor.Class('box', 'ql-box', { scope: P.Scope.BLOCK, whitelist: ['1', '2', '3', '4', '5'] }), true);
     Quill.register(new P.Attributor.Class('spoiler', 'ql-sp', { scope: P.Scope.BLOCK, whitelist: ['1'] }), true);   // 보는 화면에서는 NHActivity.foldSpoilers가 접어요
     Quill.register(new P.Attributor.Class('fx', 'ql-fx', { scope: P.Scope.INLINE, whitelist: FX.map(f => f[0]) }), true);
     class FxColorStyle extends P.Attributor.Style {
@@ -235,9 +235,9 @@
     // ---- quote / box / divider styles (sample cards, applied instantly)
     function styleMenu(btnHtml, title, cls, kind, apply, active) {
       const btn = button(btnHtml, title, () => {}, active), panel = el('div', 'rt-styles'); let dd;
-      for (const n of kind === 'hr' ? ['1', '2', '3', '4', '5'] : kind === 'box' ? ['1', '2', '3', '4'] : ['1', '2', '3']) {
+      for (const n of kind === 'quote' ? ['1', '2', '3'] : ['1', '2', '3', '4', '5']) {
         const it = el('button', 'rt-style'); it.type = 'button';
-        const sample = el(kind === 'hr' ? 'hr' : 'div', `${cls}${n} rt-sample`); if (kind !== 'hr') sample.textContent = kind === 'quote' ? '인용구 스타일 ' + n : n === '4' ? '스포일러 주의' : '박스 스타일 ' + n;
+        const sample = el(kind === 'hr' ? 'hr' : 'div', `${cls}${n} rt-sample`); if (kind !== 'hr') sample.textContent = kind === 'quote' ? '인용구 스타일 ' + n : n === '4' ? '스포일러 주의' : n === '5' ? '대사' : '박스 스타일 ' + n;
         it.append(sample); it.onclick = () => choose(dd, () => apply(n)); panel.append(it);
       }
       const off = el('button', 'rt-link', '스타일 해제'); off.type = 'button'; off.onclick = () => choose(dd, () => apply(false)); panel.append(off);
